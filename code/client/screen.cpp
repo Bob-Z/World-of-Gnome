@@ -249,11 +249,17 @@ void screen_display(Context * ctx)
 	{
 		frame_start(ctx);
 
-		if (compose == true)
+		// Consume the request before rebuilding. A network thread may call
+		// screen_compose() while compose_scr() runs (e.g. right after an image
+		// was received); clearing the flag afterwards would lose that
+		// notification and leave the new graphics undrawn until some later
+		// event happens to trigger another compose.
+		if (compose.exchange(false) == true)
 		{
-			if (compose_scr(ctx) == true)
+			if (compose_scr(ctx) == false)
 			{
-				compose = false;
+				// Nothing was composed (screen still waiting for data).
+				compose = true;
 			}
 		}
 
