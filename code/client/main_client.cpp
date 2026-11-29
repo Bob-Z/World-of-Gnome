@@ -24,13 +24,11 @@
 #include "DataManager/DataManagerClient.h"
 #include "file_client.h"
 #include "file.h"
-#include "Headless.h"
-#include "imageDB.h"
 #include "log.h"
 #include "lua_client.h"
 #include "mutex.h"
-#include "network.h"
 #include "network_client.h"
+#include "network.h"
 #include "screen.h"
 #include "sdl.h"
 #include "syntax.h"
@@ -39,9 +37,10 @@
 #include <stdlib.h>
 #include <string.h>
 #include <string>
+#include <Testing.h>
 #include <unistd.h>
 
-const char optstring[] = "?i:u:p:l:f:F:tPmc:HO:E:";
+const char optstring[] = "?i:u:p:l:f:F:tPmc:DEH";
 const struct option longopts[] =
 {
 { "ip", required_argument, nullptr, 'i' },
@@ -54,9 +53,9 @@ const struct option longopts[] =
 { "fps", no_argument, nullptr, 'P' },
 { "maxfps", no_argument, nullptr, 'm' },
 { "character", required_argument, nullptr, 'c' },
+{ "dump_UI", no_argument, nullptr, 'D' },
+{ "events", no_argument, nullptr, 'E' },
 { "headless", no_argument, nullptr, 'H' },
-{ "headless-log", required_argument, nullptr, 'O' },
-{ "events", required_argument, nullptr, 'E' },
 { nullptr, 0, nullptr, 0 } };
 
 ContextContainer contextContainer;
@@ -89,9 +88,9 @@ int main(int argc, char **argv)
 	std::string user;
 	std::string pass;
 	std::string character;
+	bool dumpUi = false;
 	bool headless = false;
-	std::string headlessLog;
-	std::string eventsFile;
+	bool events = false;
 	int opt_ret = 0;
 	while ((opt_ret = getopt_long(argc, argv, optstring, longopts, nullptr))
 			!= -1)
@@ -128,14 +127,14 @@ int main(int argc, char **argv)
 		case 'c':
 			character = std::string(optarg);
 			break;
+		case 'D':
+			dumpUi = true;
+			break;
 		case 'H':
 			headless = true;
 			break;
-		case 'O':
-			headlessLog = std::string(optarg);
-			break;
 		case 'E':
-			eventsFile = std::string(optarg);
+			events = true;
 			break;
 		default:
 			printf("HELP:\n\n");
@@ -149,16 +148,17 @@ int main(int argc, char **argv)
 			printf("-P --fps: Show FPS\n");
 			printf("-m --maxfps: Display at maximum FPS\n");
 			printf("-c --character: Start directly with this character ID\n");
-			printf("-H --headless: Log SDL media calls instead of using display/audio\n");
-			printf("-O --headless-log <file>: Write the headless log to a file (default stdout)\n");
-			printf("-E --events <file>: Read synthetic SDL events from a file (default stdin)\n");
+			printf("-D --dump_ui: Dump UI calls to stdout\n");
+			printf("-H --headless: Don't call the real UI functions (Game window won't appear)\n");
+			printf("   -D and -H are independent and can be combined\n");
+			printf("-E --events: Read synthetic UI events from stdin\n");
 			printf("   Event format: mouse_move X Y | mouse_down|up BUTTON X Y | key_down|up CODE | wait MS | quit\n");
 			exit(0);
 		}
 	}
 
-	headless_init(headless, headlessLog, eventsFile);
-	if (headless_enabled() == false)
+	testing_init(dumpUi, headless, events);
+	if (testing_headless_enabled() == false)
 	{
 		sdl_init(TITLE_NAME, !maxfps);
 	}

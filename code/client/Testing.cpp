@@ -8,15 +8,13 @@
  (at your option) any later version.
  */
 
-#include "Headless.h"
+#include <Testing.h>
 #include <SDL.h>
 #include <chrono>
 #include <ctime>
 #include <deque>
 #include <iomanip>
-#include <fstream>
 #include <iostream>
-#include <memory>
 #include <mutex>
 #include <sstream>
 #include <string>
@@ -24,14 +22,12 @@
 
 namespace
 {
-bool enabled = false;
+bool dumpEnabled = false;
+bool headlessEnabled = false;
+bool eventsEnabled = false;
 
 std::mutex logMutex;
-std::ostream *logStream = &std::cout;
-std::unique_ptr<std::ofstream> g_logFile;
 
-std::istream *eventStream = &std::cin;
-std::unique_ptr<std::ifstream> g_eventFile;
 std::deque<SDL_Event> eventQueue;
 bool eventsStarted = false;
 bool quitQueued = false;
@@ -161,66 +157,48 @@ void queueLine(const std::string &line)
 	}
 	else if (command[0] != '#')
 	{
-		headless_log("unknown event command: " + line);
+		testing_log("unknown event command: " + line);
 	}
 }
 }
 
-bool headless_enabled()
+bool testing_dump_enabled()
 {
-	return enabled;
+	return dumpEnabled;
 }
 
-void headless_init(bool isEnabled, const std::string &logFile,
-		const std::string &eventsFile)
+bool testing_headless_enabled()
 {
-	enabled = isEnabled;
-	if (enabled == false)
-	{
-		return;
-	}
-
-	if (logFile.empty() == false)
-	{
-		auto file = std::make_unique<std::ofstream>(logFile);
-		if (file->is_open())
-		{
-			g_logFile = std::move(file);
-			logStream = g_logFile.get();
-		}
-		else
-		{
-			std::cerr << "headless: cannot open log file " << logFile
-					<< ", using stdout" << std::endl;
-		}
-	}
-
-	if (eventsFile.empty() == false)
-	{
-		auto file = std::make_unique<std::ifstream>(eventsFile);
-		if (file->is_open())
-		{
-			g_eventFile = std::move(file);
-			eventStream = g_eventFile.get();
-		}
-		else
-		{
-			std::cerr << "headless: cannot open events file " << eventsFile
-					<< ", using stdin" << std::endl;
-		}
-	}
-
-	// Timers and the keyboard state table are still provided by SDL; only
-	// video/audio/font rendering is replaced by logging stubs.
-	SDL_Init(SDL_INIT_TIMER | SDL_INIT_EVENTS);
-
-	headless_log("enabled (events from "
-			+ std::string((g_eventFile != nullptr) ? eventsFile : "stdin")
-			+ ", log to "
-			+ std::string((g_logFile != nullptr) ? logFile : "stdout") + ")");
+	return headlessEnabled;
 }
 
-void headless_log(const std::string &message)
+bool testing_events_enabled()
+{
+	return eventsEnabled;
+}
+
+void testing_init(bool isDumpEnabled, bool isHeadlessEnabled,
+		bool isEventsEnabled)
+{
+	dumpEnabled = isDumpEnabled;
+	headlessEnabled = isHeadlessEnabled;
+	eventsEnabled = isEventsEnabled;
+
+	if (headlessEnabled == true)
+	{
+		// Timers and the keyboard state table are still provided by SDL;
+		// only video/audio/font rendering is replaced by stubs. With real
+		// SDL calls enabled, main() performs the full sdl_init() instead.
+		SDL_Init(SDL_INIT_TIMER | SDL_INIT_EVENTS);
+	}
+
+	testing_log("started (events from "
+			+ std::string(eventsEnabled ? "stdin" : "SDL")
+			+ ", dump " + std::string(dumpEnabled ? "on" : "off")
+			+ ", headless " + std::string(headlessEnabled ? "on" : "off") + ")");
+}
+
+void testing_log(const std::string &message)
 {
 	const auto now = std::chrono::system_clock::now();
 	const std::time_t time = std::chrono::system_clock::to_time_t(now);
@@ -235,11 +213,11 @@ void headless_log(const std::string &message)
 			<< '.' << std::setfill('0') << std::setw(3) << milliseconds;
 
 	std::lock_guard<std::mutex> guard(logMutex);
-	*logStream << '[' << timestamp.str() << "] [headless] " << message
+	std::cout << '[' << timestamp.str() << "] [headless] " << message
 			<< std::endl;
 }
 
-int headless_poll_event(void *voidEvent)
+int testing_poll_event(void *voidEvent)
 {
 	SDL_Event *event = static_cast<SDL_Event*>(voidEvent);
 
@@ -256,7 +234,7 @@ int headless_poll_event(void *voidEvent)
 	{
 		std::string line;
 		while ((eventQueue.empty() == true)
-				&& static_cast<bool>(std::getline(*eventStream, line)))
+				&& static_cast<bool>(std::getline(std::cin, line)))
 		{
 			queueLine(line);
 		}
