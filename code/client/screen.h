@@ -27,13 +27,16 @@ class Camera;
 
 enum class Screen
 {
-	SELECT, CREATE, PLAY, LAST
+	// LOGIN is appended so numeric values exported to Lua (camera scripts)
+	// keep their historical meaning: 0=SELECT, 1=CREATE, 2=PLAY.
+	SELECT, CREATE, PLAY, LOGIN, LAST
 };
 
 const std::unordered_map<enum Screen,std::string> SCREEN_NAME = {
 	{Screen::SELECT,"SELECT"},
 	{Screen::CREATE,"CREATE"},
 	{Screen::PLAY,"PLAY"},
+	{Screen::LOGIN,"LOGIN"},
 	{Screen::LAST,"LAST"}
 };
 

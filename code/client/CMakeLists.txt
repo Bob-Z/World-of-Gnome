@@ -60,6 +60,7 @@ add_executable(
 	network_client.cpp
 	parser_client.cpp
 	screen.cpp
+	scr_login.cpp
 	scr_play.cpp
 	scr_select.cpp
 	scr_create.cpp
@@ -71,6 +72,13 @@ add_executable(
 	ui/ChatHistoryBox.cpp
 	${PROTO_SRCS} ${PROTO_HDRS}
 )
+
+# Bundle a font next to the binary: the LOGIN screen is shown before any
+# server connection exists, so it cannot rely on on-demand file fetching.
+add_custom_command(TARGET ${PROJECT_NAME} POST_BUILD
+	COMMAND ${CMAKE_COMMAND} -E copy_if_different
+		${CMAKE_CURRENT_SOURCE_DIR}/../../data/demo00/Ubuntu-C.ttf
+		$<TARGET_FILE_DIR:${PROJECT_NAME}>/Ubuntu-C.ttf)
 
 target_link_libraries (
 	${PROJECT_NAME}

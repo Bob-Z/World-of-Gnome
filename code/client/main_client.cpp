@@ -29,6 +29,7 @@
 #include "mutex.h"
 #include "network_client.h"
 #include "network.h"
+#include "scr_login.h"
 #include "screen.h"
 #include "sdl.h"
 #include "syntax.h"
@@ -38,7 +39,6 @@
 #include <string.h>
 #include <string>
 #include <Testing.h>
-#include <unistd.h>
 
 const char optstring[] = "?i:u:p:l:f:F:tPmc:DEH";
 const struct option longopts[] =
@@ -177,39 +177,15 @@ int main(int argc, char **argv)
 	Context *context = context_new();
 
 	Connection connection;
-	connection.setUserName(user);
-
 	context->setConnection(&connection);
 
-	LOG_USER("Trying to connect user " + user + " to IP " + ip);
-	if (network_connect(connection, ip) == true)
-	{
-		LOG_USER("Logging in...");
-		network_login(connection, user, pass);
-	}
-	else
-	{
-		ERR_USER(
-				"Can't connect to server. Check server IP address. This error may be due to a service outage on server side. Re-try in a few seconds.");
-		return 0;
-	}
-
-	while (connection.isConnected() == false)
-	{
-		usleep(10000);
-	}
-
-	LOG_USER("Logged");
-
-	// --character: skip the selection screen and start the given character directly
-	if (character.empty() == false)
-	{
-		LOG_USER("Starting with character " + character);
-		context->setId(character);
-		context->setInGame(true);
-		file_request_from_network(connection, CHARACTER_TABLE, character);
-		screen_set_screen(Screen::PLAY);
-	}
+	// The login form is pre-filled by the command line options. Login itself
+	// happens from the GUI thread when the user presses Login/Enter, so the
+	// window can be shown and credentials corrected without restarting.
+	scr_login_set_credentials(ip, user, pass);
+	scr_login_set_character(character);
+	scr_login_init();
+	screen_set_screen(Screen::LOGIN);
 
 	//Run the main loop
 	screen_display(context);

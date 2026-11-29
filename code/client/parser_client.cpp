@@ -27,6 +27,7 @@
 #include "network_client.h"
 #include "protocol.h"
 #include "scr_create.h"
+#include "scr_login.h"
 #include "scr_select.h"
 #include "screen.h"
 #include "Selection.h"
@@ -49,8 +50,7 @@ static int manage_login_ok(Connection & connection, const pb::LoginOk & login_ok
 	}
 	connection.setConnected(true);
 	LOG_USER("Successfully connected");
-	network_request_user_character_list(connection);
-	LOG("Character list requested");
+	scr_login_login_ok();
 
 	return true;
 }
@@ -60,10 +60,12 @@ static int manage_login_ok(Connection & connection, const pb::LoginOk & login_ok
  **************************************/
 static int manage_login_nok(Connection & connection, const pb::LoginNok & login_nok)
 {
+	// Keep the TCP socket open so the user can retry from the LOGIN screen.
+	// The next LOGIN message on this connection replaces the failed attempt.
 	connection.setConnected(false);
 
-	ERR_USER("Check your login and password (they are case sensitive)\n");
-	exit(-1);
+	ERR_USER("Check your login and password (they are case sensitive)");
+	scr_login_login_nok();
 
 	return true;
 }

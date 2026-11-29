@@ -28,6 +28,7 @@
 #include "lua_client.h"
 #include "lua_script.h"
 #include "scr_create.h"
+#include "scr_login.h"
 #include "scr_play.h"
 #include "scr_select.h"
 #include "screen.h"
@@ -85,6 +86,9 @@ static void frame_start(Context * context)
 	case Screen::PLAY:
 		scr_play_frame_start(context);
 		break;
+	case Screen::LOGIN:
+		scr_login_frame_start(context);
+		break;
 	default:
 		break;
 	}
@@ -110,6 +114,9 @@ static bool compose_scr(Context * context)
 		break;
 	case Screen::PLAY:
 		scr_play_compose(context, itemArray);
+		break;
+	case Screen::LOGIN:
+		scr_login_compose(context, itemArray);
 		break;
 	default:
 		break;
@@ -141,6 +148,9 @@ static void init_scr()
 		break;
 	case Screen::PLAY:
 		scr_play_init();
+		break;
+	case Screen::LOGIN:
+		scr_login_init();
 		break;
 	default:
 		break;
@@ -258,6 +268,19 @@ void screen_display(Context * ctx)
 
 			compose |= sdl_screen_manager(&event);
 			compose |= sdl_mouse_manager(&event, itemArray);
+			// The login form handles its own keys (Tab between fields,
+			// printable characters, Enter to submit). Ensure no editable
+			// item from a previous screen still has focus.
+			if ((camera.getScreen() == Screen::LOGIN) && (event.type == SDL_KEYDOWN))
+			{
+				sdl_init_screen();
+			}
+			if ((camera.getScreen() == Screen::LOGIN)
+					&& (scr_login_handle_event(&event) == true))
+			{
+				compose = true;
+				continue;
+			}
 			compose |= sdl_keyboard_manager(&event);
 		}
 
