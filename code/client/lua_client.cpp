@@ -31,6 +31,7 @@
 #include "util.h"
 
 #include <lua.hpp>
+#include <memory>
 
 static lua_State *luaVm = nullptr;
 static Lock luaVmLock;
@@ -242,7 +243,7 @@ static int l_item_set_anim(lua_State *luaState)
 
 	const char *fileName = luaL_checkstring(luaState, -1);
 
-	SiAnim *anim = imageDB_get_anim(context_get_player(),
+	std::shared_ptr<SiAnim> anim = imageDB_get_anim(context_get_player(),
 			std::string(fileName));
 	item->setAnim(anim);
 
@@ -299,10 +300,10 @@ static const std::string& getKey(const bool isMoving, const char orientation)
 }
 
 /*****************************************************************************/
-static std::vector<SiAnim*> getAnimArray(const std::string &id,
+static std::vector<std::shared_ptr<SiAnim>> getAnimArray(const std::string &id,
 		const std::string &key)
 {
-	std::vector<SiAnim*> animArray;
+	std::vector<std::shared_ptr<SiAnim>> animArray;
 
 	// Try single image anim
 	std::string spriteName;
@@ -310,7 +311,8 @@ static std::vector<SiAnim*> getAnimArray(const std::string &id,
 	{
 		if (!spriteName.empty())
 		{
-			SiAnim *anim = imageDB_get_anim(context_get_player(), spriteName);
+			std::shared_ptr<SiAnim> anim = imageDB_get_anim(context_get_player(),
+					spriteName);
 			animArray.push_back(anim);
 			return animArray;
 		}
@@ -385,7 +387,7 @@ static int l_item_set_anim_from_context(lua_State *luaState)
 
 	// Try regular moving flag with main orientation
 	std::string key = getKey(isMoving, mainOrientation[0]);
-	std::vector<SiAnim*> animArray = getAnimArray(id, key);
+	std::vector<std::shared_ptr<SiAnim>> animArray = getAnimArray(id, key);
 
 	// Try secondary orientation
 	if (animArray.size() == 0)

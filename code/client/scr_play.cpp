@@ -122,7 +122,7 @@ static void cb_unzoom()
  Return nullptr if no sprite can be found
  Returned anim_t ** must be FREED
  *****************************************************************************/
-static std::vector<SiAnim*> select_sprite(Context *ctx)
+static std::vector<std::shared_ptr<SiAnim>> select_sprite(Context *ctx)
 {
 	std::vector<std::string> spriteList;
 	Context *playerContext = context_get_player();
@@ -207,7 +207,7 @@ static std::vector<SiAnim*> select_sprite(Context *ctx)
 
 	ERR_DESIGN("Can't read sprite name for \"" + ctx->getId() + "\"");
 
-	std::vector<SiAnim*> empty;
+	std::vector<std::shared_ptr<SiAnim>> empty;
 	return empty;
 }
 
@@ -296,7 +296,7 @@ static void set_up_sprite(Context *ctx, ItemArray &itemArray)
 	}
 
 	// Select sprite to display
-	std::vector<SiAnim*> animArray;
+	std::vector<std::shared_ptr<SiAnim>> animArray;
 
 	animArray = select_sprite(ctx);
 	if (animArray.size() == 0)
@@ -561,7 +561,7 @@ static void compose_item(int layerIndex, ItemArray &itemArray)
 		SdlItem *item = itemOwner.get();
 		itemArray.push_back(std::move(itemOwner));
 
-		SiAnim *anim = imageDB_get_anim(ctx, spriteName);
+		std::shared_ptr<SiAnim> anim = imageDB_get_anim(ctx, spriteName);
 
 		int tempX = map_t2p_x(x, y, defaultLayer.get());
 		int tempY = map_t2p_y(x, y, defaultLayer.get());
@@ -643,7 +643,7 @@ static void compose_map_button(ItemArray &itemArray)
 {
 	Context *ctx = context_get_player();
 
-	SiAnim *anim = nullptr;
+	std::shared_ptr<SiAnim> anim;
 
 	try
 	{

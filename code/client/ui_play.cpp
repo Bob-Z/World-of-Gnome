@@ -87,7 +87,7 @@ static int numAction = 0;
 /*****************************************************************************/
 static void draw_background(Context *ctx, ItemArray &itemArray)
 {
-	static std::unique_ptr<SiAnim> bgAnim;
+	static std::shared_ptr<SiAnim> bgAnim;
 
 	int sw = 0;
 	int sh = 0;
@@ -99,7 +99,7 @@ static void draw_background(Context *ctx, ItemArray &itemArray)
 	itemArray.push_back(std::move(itemOwner));
 
 	item->setPos(0, 0);
-	item->setAnim(bgAnim.get());
+	item->setAnim(bgAnim);
 	item->setOverlay(true);
 }
 
@@ -570,7 +570,7 @@ static int compose_action(Context *ctx, ItemArray &itemArray)
 		{	cb_wheel_down_action();});
 
 		// load image
-		std::vector<SiAnim*> animArray = imageDB_get_anim_array(ctx,
+		std::vector<std::shared_ptr<SiAnim>> animArray = imageDB_get_anim_array(ctx,
 				iconArrayStd);
 		item->setAnim(animArray);
 		item->setPos(x, sh - animArray[0]->getHeight());
@@ -647,9 +647,9 @@ static void show_inventory()
 /*****************************************************************************/
 static void compose_equipment(Context *ctx, ItemArray &itemArray)
 {
-	SiAnim *anim;
-	SiAnim *anim2;
-	SiAnim *anim3;
+	std::shared_ptr<SiAnim> anim;
+	std::shared_ptr<SiAnim> anim2;
+	std::shared_ptr<SiAnim> anim3;
 
 	std::string mytemplate;
 #if 0
@@ -662,7 +662,7 @@ static void compose_equipment(Context *ctx, ItemArray &itemArray)
 #endif
 	std::string equippedIconName;
 	std::string inventoryIconName;
-	static std::unique_ptr<SiAnim> inventoryIconAnim;
+	static std::shared_ptr<SiAnim> inventoryIconAnim;
 
 	int sw = 0;
 	int sh = 0;
@@ -897,7 +897,7 @@ static void compose_equipment(Context *ctx, ItemArray &itemArray)
 
 		item->setOverlay(true);
 		item->setPos(sw - inventoryIconAnim->getWidth(), y);
-		item->setAnim(inventoryIconAnim.get());
+		item->setAnim(inventoryIconAnim);
 
 		item->setClickLeftCb([]()
 		{	show_inventory();});
@@ -1026,7 +1026,7 @@ static void compose_inventory(Context *ctx, ItemArray &itemArray)
 	{
 		std::string mytemplate = item_is_resource(inventoryId);
 
-		SiAnim *anim = nullptr;
+		std::shared_ptr<SiAnim> anim;
 		std::string value;
 		if (mytemplate.empty())
 		{
@@ -1146,7 +1146,7 @@ static void compose_inventory_select(Context *ctx,
 		return;
 	}
 
-	SiAnim *animCursor = imageDB_get_anim(ctx, cursor_inventory);
+	std::shared_ptr<SiAnim> animCursor = imageDB_get_anim(ctx, cursor_inventory);
 
 	inventoryArray.clear();
 
@@ -1165,7 +1165,7 @@ static void compose_inventory_select(Context *ctx,
 	int x = 0;
 	std::string mytemplate;
 	bool isItemFound = false;
-	SiAnim *iconAnim = nullptr;
+	std::shared_ptr<SiAnim> iconAnim;
 
 	for (auto &&inventory : inventoryArray)
 	{
@@ -1302,7 +1302,7 @@ static void compose_popup(Context *ctx, ItemArray &itemArray)
 			{
 				break;
 			}
-			SiAnim *anim = imageDB_get_anim(ctx, *iter);
+			std::shared_ptr<SiAnim> anim = imageDB_get_anim(ctx, *iter);
 
 			auto itemOwner = std::make_unique<SdlItem>();
 			SdlItem *item = itemOwner.get();

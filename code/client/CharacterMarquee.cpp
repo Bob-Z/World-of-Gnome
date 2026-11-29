@@ -33,13 +33,13 @@ CharacterMarquee::~CharacterMarquee()
 }
 
 /*****************************************************************************/
-const std::vector<SiAnim*>& CharacterMarquee::getAnim() const
+const std::vector<std::shared_ptr<SiAnim>>& CharacterMarquee::getAnim() const
 {
 	return m_anim;
 }
 
 /*****************************************************************************/
-void CharacterMarquee::setAnim(const std::vector<SiAnim*>& anim)
+void CharacterMarquee::setAnim(const std::vector<std::shared_ptr<SiAnim>>& anim)
 {
 	m_anim = anim;
 }

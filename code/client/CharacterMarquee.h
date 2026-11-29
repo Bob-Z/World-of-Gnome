@@ -21,6 +21,7 @@
 #define CLIENT_CHARACTERMARQUEE_H_
 
 #include <limits>
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -35,8 +36,8 @@ public:
 	CharacterMarquee();
 	virtual ~CharacterMarquee();
 
-	const std::vector<SiAnim*>& getAnim() const;
-	void setAnim(const std::vector<SiAnim*>& anim);
+	const std::vector<std::shared_ptr<SiAnim>>& getAnim() const;
+	void setAnim(const std::vector<std::shared_ptr<SiAnim>>& anim);
 
 	const std::string& getId() const;
 	void setId(const std::string& id);
@@ -66,7 +67,7 @@ private:
 	std::string m_id;
 	std::string m_name;
 	std::string m_type;
-	std::vector<SiAnim *> m_anim;
+	std::vector<std::shared_ptr<SiAnim>> m_anim;
 	SdlItem * m_item;
 	int m_width;
 	int m_height;

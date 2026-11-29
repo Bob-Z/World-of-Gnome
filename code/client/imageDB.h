@@ -17,12 +17,13 @@
  Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301  USA
  */
 
+#include <memory>
 #include <string>
 #include <vector>
 
 class SiAnim;
 class Context;
 
-SiAnim * imageDB_get_anim(Context * context, const std::string & imageName);
-std::vector<SiAnim*> imageDB_get_anim_array(Context * context, const std::vector<std::string> & imageNameArray);
+std::shared_ptr<SiAnim> imageDB_get_anim(Context * context, const std::string & imageName);
+std::vector<std::shared_ptr<SiAnim>> imageDB_get_anim_array(Context * context, const std::vector<std::string> & imageNameArray);
 void image_DB_remove(const std::string & fileName);

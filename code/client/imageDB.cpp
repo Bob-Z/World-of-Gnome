@@ -33,15 +33,16 @@
 #include "syntax.h"
 #include <memory>
 #include <string>
+#include <vector>
 
 static Lock imageDbLock;
 
-static std::map<std::string, std::unique_ptr<SiAnim>> imageArray;
+static std::map<std::string, std::shared_ptr<SiAnim>> imageArray;
 
-static std::unique_ptr<SiAnim> def_anim = sdl_get_minimal_anim();
+static std::shared_ptr<SiAnim> def_anim = sdl_get_minimal_anim();
 
 /*****************************************************************************/
-static std::unique_ptr<SiAnim> image_load(const std::string &fileName)
+static std::shared_ptr<SiAnim> image_load(const std::string &fileName)
 {
 	const std::string filePath = base_directory + "/" + fileName;
 
@@ -49,7 +50,8 @@ static std::unique_ptr<SiAnim> image_load(const std::string &fileName)
 }
 
 /*****************************************************************************/
-SiAnim* imageDB_get_anim(Context *context, const std::string &imageName)
+std::shared_ptr<SiAnim> imageDB_get_anim(Context *context,
+		const std::string &imageName)
 {
 	const std::string fileName = IMAGE_TABLE + "/" + imageName;
 
@@ -59,7 +61,7 @@ SiAnim* imageDB_get_anim(Context *context, const std::string &imageName)
 	auto iter = imageArray.find(fileName);
 	if (iter != imageArray.end())
 	{
-		return iter->second.get();
+		return iter->second;
 	}
 
 	// Try to load from a file
@@ -69,10 +71,9 @@ SiAnim* imageDB_get_anim(Context *context, const std::string &imageName)
 
 	if (anim != nullptr)
 	{
-		SiAnim *result = anim.get();
-		imageArray[fileName] = std::move(anim);
+		imageArray[fileName] = anim;
 		file_unlock(fileName);
-		return result;
+		return anim;
 	}
 
 	// Request an update to the server
@@ -80,14 +81,14 @@ SiAnim* imageDB_get_anim(Context *context, const std::string &imageName)
 
 	file_unlock(fileName);
 
-	return def_anim.get();
+	return def_anim;
 }
 
 /*****************************************************************************/
-std::vector<SiAnim*> imageDB_get_anim_array(Context *context,
+std::vector<std::shared_ptr<SiAnim>> imageDB_get_anim_array(Context *context,
 		const std::vector<std::string> &imageNameArray)
 {
-	std::vector<SiAnim*> animArray;
+	std::vector<std::shared_ptr<SiAnim>> animArray;
 
 	for (auto &&imageName : imageNameArray)
 	{
@@ -105,9 +106,7 @@ void image_DB_remove(const std::string &fileName)
 	// Clean-up old anim if any
 	LockGuard guard(imageDbLock);
 
-	auto iter = imageArray.find(fileName);
-	if (iter != imageArray.end())
-	{
-		imageArray.erase(iter);
-	}
+	// Dropping the cache entry does not destroy the anim if it is still
+	// referenced by an SdlItem: those items hold shared_ptrs to it.
+	imageArray.erase(fileName);
 }

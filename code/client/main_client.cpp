@@ -184,7 +184,7 @@ int main(int argc, char **argv)
 	LOG_USER("Trying to connect user " + user + " to IP " + ip);
 	if (network_connect(connection, ip) == true)
 	{
-		LOG_USER("Loging in...");
+		LOG_USER("Logging in...");
 		network_login(connection, user, pass);
 	}
 	else

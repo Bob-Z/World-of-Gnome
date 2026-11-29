@@ -205,7 +205,7 @@ static void compose_add_icon(Context * context, ItemArray &itemArray)
 {
 	try
 	{
-		SiAnim *anim = imageDB_get_anim(context, getDataManager().get<std::string>("", CLIENT_CONF_FILE,
+		std::shared_ptr<SiAnim> anim = imageDB_get_anim(context, getDataManager().get<std::string>("", CLIENT_CONF_FILE,
 		{ CLIENT_KEY_SELECT_CHARACTER_ADD_ICON }));
 
 		auto itemOwner = std::make_unique<SdlItem>();
