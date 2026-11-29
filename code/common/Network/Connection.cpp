@@ -25,7 +25,9 @@
 
 /*****************************************************************************/
 Connection::Connection() :
-		m_socket(0), m_lockSend(), m_socketData(0), m_lockSendData(), m_hostName(), m_userName(), m_connected(false), m_socketReader(0), m_socketDataReader(0)
+		m_socket(0), m_lockSend(), m_socketData(0), m_lockSendData(),
+		m_lockHostName(), m_hostName(), m_lockUserName(), m_userName(),
+		m_connected(false), m_socketReader(0), m_socketDataReader(0)
 {
 }
 
@@ -36,14 +38,16 @@ Connection::~Connection()
 }
 
 /*****************************************************************************/
-const std::string& Connection::getHostName() const
+std::string Connection::getHostName() const
 {
+	LockGuard guard(m_lockHostName);
 	return m_hostName;
 }
 
 /*****************************************************************************/
 void Connection::setHostName(const std::string& hostName)
 {
+	LockGuard guard(m_lockHostName);
 	m_hostName = hostName;
 }
 
@@ -84,14 +88,16 @@ void Connection::setConnected(bool connected)
 }
 
 /*****************************************************************************/
-const std::string& Connection::getUserName() const
+std::string Connection::getUserName() const
 {
+	LockGuard guard(m_lockUserName);
 	return m_userName;
 }
 
 /*****************************************************************************/
 void Connection::setUserName(const std::string& userName)
 {
+	LockGuard guard(m_lockUserName);
 	m_userName = userName;
 }
 

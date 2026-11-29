@@ -22,6 +22,7 @@
 
 #include "Lock.h"
 #include <SDL2/SDL_net.h>
+#include <atomic>
 #include <string>
 #include <thread>
 
@@ -40,7 +41,9 @@ public:
 	void closeSocket(bool isData);
 	void setSocketReader(bool isData, std::thread::id readerThread);
 
-	const std::string& getHostName() const;
+	// Return by value: the string is protected by a mutex, so a reference
+	// would be invalid as soon as the lock is released.
+	std::string getHostName() const;
 	void setHostName(const std::string& hostName);
 
 	TCPsocket getSocket() const;
@@ -52,7 +55,7 @@ public:
 	bool isConnected() const;
 	void setConnected(bool connected);
 
-	const std::string& getUserName() const;
+	std::string getUserName() const;
 	void setUserName(const std::string& userName);
 
 	const std::string& getContextId() const;
@@ -64,10 +67,14 @@ private:
 	TCPsocket m_socketData;
 	Lock m_lockSendData;
 
+	mutable Lock m_lockHostName;
 	std::string m_hostName;
+	mutable Lock m_lockUserName;
 	std::string m_userName;
 
-	bool m_connected; // User logged with the correct password, or NPC activated
+	// User logged with the correct password, or NPC activated. Written from
+	// the GUI thread and read/written by the network threads.
+	std::atomic<bool> m_connected;
 
 	std::thread::id m_socketReader;
 	std::thread::id m_socketDataReader;

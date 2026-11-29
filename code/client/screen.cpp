@@ -34,12 +34,14 @@
 #include "screen.h"
 #include "sdl.h"
 #include "syntax.h"
+#include <atomic>
 #include <limits.h>
 #include <memory>
 
 static bool screenRunning = true;
 static ItemArray itemArray;
-static bool compose = true;
+// Written by network receive threads (screen_compose) and by the GUI loop.
+static std::atomic<bool> compose{true};
 
 #define ITEM_FONT "Ubuntu-C.ttf"
 #define ITEM_FONT_SIZE 15
@@ -266,22 +268,29 @@ void screen_display(Context * ctx)
 				continue;
 			}
 
-			compose |= sdl_screen_manager(&event);
-			compose |= sdl_mouse_manager(&event, itemArray);
-			// The login form handles its own keys (Tab between fields,
-			// printable characters, Enter to submit). Ensure no editable
-			// item from a previous screen still has focus.
-			if ((camera.getScreen() == Screen::LOGIN) && (event.type == SDL_KEYDOWN))
-			{
-				sdl_init_screen();
-			}
-			if ((camera.getScreen() == Screen::LOGIN)
-					&& (scr_login_handle_event(&event) == true))
+			if (sdl_screen_manager(&event) == true)
 			{
 				compose = true;
-				continue;
 			}
-			compose |= sdl_keyboard_manager(&event);
+			if (sdl_mouse_manager(&event, itemArray) == true)
+			{
+				compose = true;
+			}
+			if (camera.getScreen() == Screen::LOGIN)
+			{
+				// The login form owns all its keys. Never pass them to
+				// sdl_keyboard_manager: held keys generate auto-repeat
+				// SDL_KEYDOWN events that dereference focusedItem, which is
+				// null because the form has no editable SdlItem.
+				if (scr_login_handle_event(&event) == true)
+				{
+					compose = true;
+				}
+			}
+			else if (sdl_keyboard_manager(&event) == true)
+			{
+				compose = true;
+			}
 		}
 
 		sdl_mouse_position_manager(itemArray);

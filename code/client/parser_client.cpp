@@ -46,6 +46,8 @@ static int manage_login_ok(Connection & connection, const pb::LoginOk & login_ok
 {
 	if (network_open_data_connection(connection) == false)
 	{
+		// Do not leave the LOGIN screen stuck in "Logging in...".
+		scr_login_login_error("Could not open the data connection to the server.");
 		return false;
 	}
 	connection.setConnected(true);
@@ -60,10 +62,9 @@ static int manage_login_ok(Connection & connection, const pb::LoginOk & login_ok
  **************************************/
 static int manage_login_nok(Connection & connection, const pb::LoginNok & login_nok)
 {
-	// Keep the TCP socket open so the user can retry from the LOGIN screen.
-	// The next LOGIN message on this connection replaces the failed attempt.
-	connection.setConnected(false);
-
+	// Keep the connection marked as connected: the TCP socket stays open so
+	// the user can retry from the LOGIN screen. The next LOGIN message on
+	// this connection replaces the failed attempt.
 	ERR_USER("Check your login and password (they are case sensitive)");
 	scr_login_login_nok();
 
