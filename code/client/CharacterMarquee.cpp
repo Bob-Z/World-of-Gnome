@@ -164,6 +164,13 @@ void marquee_update_bounds(CharacterMarquee & marquee, int x, int y)
 void marquee_load_anim(Context * ctx, CharacterMarquee & marquee,
 		const std::string & table, TTF_Font * nameFont, TTF_Font * typeFont)
 {
+	// Bounds are recomputed from scratch on every compose (marquee_add_items()
+	// only ever shrinks them via min). Without this reset, coordinates from an
+	// earlier compose - e.g. when images were still 1x1 placeholders - linger
+	// and center_item() can never reach a marquee whose real position moved.
+	marquee.setX(CharacterMarquee::NO_COORD);
+	marquee.setY(CharacterMarquee::NO_COORD);
+
 	std::vector<std::string> nameArray;
 	std::string marqueeName;
 	if (entry_read_string(table, marquee.getId(), marqueeName, { CHARACTER_KEY_MARQUEE }) == true)

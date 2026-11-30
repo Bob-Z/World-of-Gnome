@@ -91,12 +91,14 @@ void queueMouseMotion(int x, int y)
 	eventQueue.push_back(event);
 }
 
-void queueLine(const std::string &line)
+// Returns true when the caller should stop reading more input before
+// returning from testing_poll_event (event queued, or wait yielded).
+bool queueLine(const std::string &line)
 {
 	std::vector<std::string> words = splitWords(line);
 	if (words.empty())
 	{
-		return;
+		return false;
 	}
 
 	const std::string &command = words[0];
@@ -152,6 +154,7 @@ void queueLine(const std::string &line)
 		{
 			SDL_Delay(static_cast<Uint32>(parseInt(words[1], 0)));
 		}
+		return true;
 	}
 	else if (command == "quit")
 	{
@@ -164,6 +167,7 @@ void queueLine(const std::string &line)
 	{
 		testing_log("unknown event command: " + line);
 	}
+	return false;
 }
 }
 
@@ -338,13 +342,18 @@ int testing_poll_event(void *voidEvent)
 	if (eventQueue.empty() == true)
 	{
 		std::string line;
+		bool yielded = false;
 		while ((eventQueue.empty() == true)
 				&& static_cast<bool>(std::getline(std::cin, line)))
 		{
-			queueLine(line);
+			if (queueLine(line) == true)
+			{
+				yielded = true;
+				break;
+			}
 		}
 
-		if ((eventQueue.empty() == true) && (quitQueued == false))
+		if ((eventQueue.empty() == true) && (quitQueued == false) && (yielded == false))
 		{
 			quitQueued = true;
 			SDL_Event quit = {};

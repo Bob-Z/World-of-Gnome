@@ -456,6 +456,11 @@ int entry_remove_from_list(const char *table, const char *file,
 int entry_list_create(const char *table, const char *file,
 		const std::vector<std::string> &path)
 {
+	if (getDataManager().has(table, file, path))
+	{
+		return true;
+	}
+
 	return getDataManager().set<std::vector<std::string> >(table, file, path,
 			std::vector<std::string>());
 }
@@ -464,6 +469,11 @@ int entry_list_create(const char *table, const char *file,
 int entry_group_create(const char *table, const char *file,
 		const std::vector<std::string> &path)
 {
+	if (getDataManager().has(table, file, path))
+	{
+		return true;
+	}
+
 	return getDataManager().set<json>(table, file, path, json::object());
 }
 

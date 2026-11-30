@@ -214,16 +214,37 @@ void DataManager::requestMissingFile(const std::string & filePath)
 json & DataManager::loadJsonFile(const std::string & filePath)
 {
 	json object;
-	std::ifstream stream(base_directory + "/" + filePath);
-	try
+	const std::string fullPath = base_directory + "/" + filePath;
+	std::ifstream stream(fullPath);
+	if (!stream.good())
 	{
-		stream >> object;
-	} catch (const std::exception &e)
-	{
-		// Missing files / directory paths / unreadable files are treated as an
-		// empty JSON value instead of terminating the process.
-		ERR("JSON : cannot read " + filePath + " : " + e.what());
 		object = nullptr;
+	}
+	else
+	{
+		stream.seekg(0, std::ios::end);
+		const std::streampos size = stream.tellg();
+		stream.seekg(0, std::ios::beg);
+
+		if (size <= 0)
+		{
+			// Newly created files are empty; treat as an empty object so the
+			// first write can populate them without a spurious parse error.
+			object = json::object();
+		}
+		else
+		{
+			try
+			{
+				stream >> object;
+			} catch (const std::exception &e)
+			{
+				// Missing files / directory paths / unreadable files are treated as an
+				// empty JSON value instead of terminating the process.
+				ERR("JSON : cannot read " + filePath + " : " + e.what());
+				object = nullptr;
+			}
+		}
 	}
 
 	try
