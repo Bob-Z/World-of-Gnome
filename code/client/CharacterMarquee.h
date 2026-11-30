@@ -20,11 +20,15 @@
 #ifndef CLIENT_CHARACTERMARQUEE_H_
 #define CLIENT_CHARACTERMARQUEE_H_
 
+#include <functional>
 #include <limits>
 #include <memory>
 #include <string>
 #include <vector>
 
+#include <SDL2/SDL_ttf.h>
+
+class Context;
 class SiAnim;
 class SdlItem;
 
@@ -74,5 +78,21 @@ private:
 	int m_x;
 	int m_y;
 };
+
+// Shared character-marquee pipeline used by the select and create screens.
+// marquee_load_anim() reads CHARACTER_KEY_MARQUEE (string or list) from the
+// given table, loads the animation(s), and derives the marquee size from the
+// first animation plus the name/type text sizes.
+void marquee_load_anim(Context * ctx, CharacterMarquee & marquee,
+		const std::string & table, TTF_Font * nameFont, TTF_Font * typeFont);
+
+// Creates the animation item and the name/type text items for one marquee.
+// midX is the horizontal center of this marquee; maxHeight is shared by all
+// marquees on the screen. onClick is installed as the animation's left-click
+// callback (screens may add further callbacks through marquee.getItem()).
+void marquee_add_items(std::vector<std::unique_ptr<SdlItem>> & items,
+		CharacterMarquee & marquee, int midX, int maxHeight,
+		TTF_Font * nameFont, TTF_Font * typeFont,
+		const std::function<void()> & onClick);
 
 #endif /* CLIENT_CHARACTERMARQUEE_H_ */

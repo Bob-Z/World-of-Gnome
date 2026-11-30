@@ -28,22 +28,19 @@
 #include "network_client.h"
 #include "screen.h"
 #include "syntax.h"
+#include "ui_items.h"
 #include <atomic>
-#include <memory>
 #include <mutex>
 
-static const constexpr int FONT_SIZE = 22;
-static const constexpr int TITLE_FONT_SIZE = 30;
-static const std::string FONT = "Ubuntu-C.ttf";
 static const constexpr int MARGIN = 30;
 static const constexpr Uint32 CURSOR_BLINK_MS = 500;
+static const std::string LOGIN_FAILED_MESSAGE = "Login failed: check user and password (case sensitive).";
 
 // Background colors for anim_create_color. The surface masks in sdl_item
 // make the rendered result non-obvious; these values were chosen empirically
 // to give readable dark boxes and a slightly brighter active field.
 static const constexpr Uint32 BOX_COLOR = 0x40404040U;
 static const constexpr Uint32 ACTIVE_BOX_COLOR = 0x40404080U;
-static const constexpr Uint32 BUTTON_COLOR = 0x80404040U;
 
 namespace
 {
@@ -240,7 +237,7 @@ void scr_login_frame_start(Context * context)
 			std::lock_guard<std::mutex> guard(errorMessageLock);
 			if (errorMessage.empty() == true)
 			{
-				errorMessage = "Login failed: check user and password (case sensitive).";
+				errorMessage = LOGIN_FAILED_MESSAGE;
 			}
 		}
 		status = Status::FAILED;
@@ -380,17 +377,8 @@ bool scr_login_handle_event(const SDL_Event * event)
 /*****************************************************************************/
 void scr_login_compose(Context * context, ItemArray & itemArray)
 {
-	static TTF_Font * font = nullptr;
-	static TTF_Font * titleFont = nullptr;
-
-	if (font == nullptr)
-	{
-		font = font_get(context, FONT, FONT_SIZE);
-	}
-	if (titleFont == nullptr)
-	{
-		titleFont = font_get(context, FONT, TITLE_FONT_SIZE);
-	}
+	TTF_Font * font = font_get(context, WOG_FONT_FILE, WOG_LOGIN_FONT_SIZE);
+	TTF_Font * titleFont = font_get(context, WOG_FONT_FILE, WOG_TITLE_FONT_SIZE);
 
 	int sw = 0;
 	int sh = 0;
@@ -410,23 +398,11 @@ void scr_login_compose(Context * context, ItemArray & itemArray)
 		startY = MARGIN;
 	}
 
-	auto addText = [&](const std::string & text, TTF_Font * textFont, int x, int y)
-	{
-		auto owner = std::make_unique<SdlItem>();
-		SdlItem * item = owner.get();
-		itemArray.push_back(std::move(owner));
-		item->setOverlay(true);
-		item->setFont(textFont);
-		item->setText(text);
-		item->setPos(x, y);
-		return item;
-	};
-
 	const std::string title = "World of Gnome - Login";
 	int titleWidth = 0;
 	int titleHeight = 0;
 	sdl_get_string_size(titleFont, title, &titleWidth, &titleHeight);
-	addText(title, titleFont, centerX - titleWidth / 2, startY - titleHeight - MARGIN);
+	add_text(itemArray, titleFont, title, centerX - titleWidth / 2, startY - titleHeight - MARGIN);
 
 	const std::string labels[] = { "Server :", "User :", "Password :" };
 	for (int i = 0; i < static_cast<int>(Field::COUNT); i++)
@@ -436,7 +412,7 @@ void scr_login_compose(Context * context, ItemArray & itemArray)
 		int labelWidth = 0;
 		int labelHeight = 0;
 		sdl_get_string_size(font, labels[i], &labelWidth, &labelHeight);
-		addText(labels[i], font, centerX - boxWidth / 2 - labelWidth - 12, y);
+		add_text(itemArray, font, labels[i], centerX - boxWidth / 2 - labelWidth - 12, y);
 
 		std::string displayText;
 		if (static_cast<Field>(i) == Field::PASSWORD)
@@ -452,9 +428,7 @@ void scr_login_compose(Context * context, ItemArray & itemArray)
 			displayText = userName;
 		}
 
-		auto boxOwner = std::make_unique<SdlItem>();
-		SdlItem * box = boxOwner.get();
-		itemArray.push_back(std::move(boxOwner));
+		SdlItem * box = &add_item(itemArray);
 		box->setOverlay(true);
 		box->setFont(font);
 		box->setBackGroudColor(activeField == static_cast<Field>(i) ? ACTIVE_BOX_COLOR : BOX_COLOR);
@@ -476,52 +450,36 @@ void scr_login_compose(Context * context, ItemArray & itemArray)
 			int textWidth = 0;
 			int textHeight = 0;
 			sdl_get_string_size(font, displayText, &textWidth, &textHeight);
-			addText("|", font, boxX + textWidth + 1, y);
+			add_text(itemArray, font, "|", boxX + textWidth + 1, y);
 		}
 	}
 
 	const int buttonY = startY + static_cast<int>(Field::COUNT) * rowHeight + MARGIN / 2;
-	auto addButton = [&](const std::string & text, int x, const std::function<void()> & callback)
-	{
-		auto owner = std::make_unique<SdlItem>();
-		SdlItem * button = owner.get();
-		itemArray.push_back(std::move(owner));
-
-		int buttonWidth = 0;
-		int buttonHeight = 0;
-		sdl_get_string_size(font, text, &buttonWidth, &buttonHeight);
-		buttonWidth += 30;
-		buttonHeight += 16;
-
-		button->setOverlay(true);
-		button->setFont(font);
-		button->setText(text);
-		button->setBackGroudColor(BUTTON_COLOR);
-		button->setPos(x, buttonY);
-		button->setShape(buttonWidth, buttonHeight);
-		button->setClickLeftCb(callback);
-		return button;
-	};
 
 	int loginWidth = 0;
-	int dummyHeight = 0;
-	sdl_get_string_size(font, "Login", &loginWidth, &dummyHeight);
+	int loginHeight = 0;
+	sdl_get_string_size(font, "Login", &loginWidth, &loginHeight);
 	loginWidth += 30;
+	loginHeight += 16;
 	int quitWidth = 0;
-	sdl_get_string_size(font, "Quit", &quitWidth, &dummyHeight);
+	int quitHeight = 0;
+	sdl_get_string_size(font, "Quit", &quitWidth, &quitHeight);
 	quitWidth += 30;
+	quitHeight += 16;
 	const int buttonGap = 20;
 	const int buttonsWidth = loginWidth + buttonGap + quitWidth;
 
-	addButton("Login", centerX - buttonsWidth / 2, []()
+	add_button(itemArray, font, "Login", centerX - buttonsWidth / 2, buttonY,
+			loginWidth, loginHeight, []()
 	{	submit();});
-	addButton("Quit", centerX - buttonsWidth / 2 + loginWidth + buttonGap, []()
+	add_button(itemArray, font, "Quit", centerX - buttonsWidth / 2 + loginWidth + buttonGap,
+			buttonY, quitWidth, quitHeight, []()
 	{	screen_quit();});
 
 	const std::string message = status_message();
 	int messageWidth = 0;
 	int messageHeight = 0;
 	sdl_get_string_size(font, message, &messageWidth, &messageHeight);
-	addText(message, font, centerX - messageWidth / 2,
-			buttonY + dummyHeight + 16 + MARGIN);
+	add_text(itemArray, font, message, centerX - messageWidth / 2,
+			buttonY + quitHeight + MARGIN);
 }

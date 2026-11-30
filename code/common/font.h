@@ -25,6 +25,14 @@
 
 class Context;
 
+// Shared font resources. font_get() caches by (file, size), so callers should
+// use these constants directly instead of keeping their own static pointers.
+static const std::string WOG_FONT_FILE = "Ubuntu-C.ttf";
+static constexpr int WOG_FONT_SIZE = 15;
+static constexpr int WOG_MENU_FONT_SIZE = 30;
+static constexpr int WOG_LOGIN_FONT_SIZE = 22;
+static constexpr int WOG_TITLE_FONT_SIZE = 30;
+
 TTF_Font * font_get(Context * ctx, const std::string & filename, int size);
 
 #endif

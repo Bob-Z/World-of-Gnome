@@ -43,9 +43,6 @@ static ItemArray itemArray;
 // Written by network receive threads (screen_compose) and by the GUI loop.
 static std::atomic<bool> compose{true};
 
-#define ITEM_FONT "Ubuntu-C.ttf"
-#define ITEM_FONT_SIZE 15
-
 static std::unique_ptr<SdlItem> frameRateItem;
 static constexpr int FPS_DISPLAY_PERIOD = 1000;
 static Camera camera;
@@ -164,10 +161,9 @@ static void display_fps(Context * ctx)
 {
 	if (client_conf_get().show_fps == true)
 	{
-		static TTF_Font * font = nullptr;
+		TTF_Font * font = font_get(ctx, WOG_FONT_FILE, WOG_FONT_SIZE);
 		if (font == nullptr)
 		{
-			font = font_get(ctx, ITEM_FONT, ITEM_FONT_SIZE);
 			return;
 		}
 
@@ -264,6 +260,7 @@ void screen_display(Context * ctx)
 		}
 
 		SDL_Event event;
+		bool needCompose = false;
 
 		while (SDL_PollEvent(&event) == 1)
 		{
@@ -276,11 +273,11 @@ void screen_display(Context * ctx)
 
 			if (sdl_screen_manager(&event) == true)
 			{
-				compose = true;
+				needCompose = true;
 			}
 			if (sdl_mouse_manager(&event, itemArray) == true)
 			{
-				compose = true;
+				needCompose = true;
 			}
 			if (camera.getScreen() == Screen::LOGIN)
 			{
@@ -290,13 +287,18 @@ void screen_display(Context * ctx)
 				// null because the form has no editable SdlItem.
 				if (scr_login_handle_event(&event) == true)
 				{
-					compose = true;
+					needCompose = true;
 				}
 			}
 			else if (sdl_keyboard_manager(&event) == true)
 			{
-				compose = true;
+				needCompose = true;
 			}
+		}
+
+		if (needCompose == true)
+		{
+			screen_compose();
 		}
 
 		sdl_mouse_position_manager(itemArray);

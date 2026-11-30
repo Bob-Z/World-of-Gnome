@@ -70,6 +70,8 @@ add_executable(
 	ui/ChatBox.cpp
 	ui/ChatEditBox.cpp
 	ui/ChatHistoryBox.cpp
+	ui/ui_items.cpp
+	ui/ui_input.cpp
 	${PROTO_SRCS} ${PROTO_HDRS}
 )
 

@@ -28,79 +28,14 @@
 
 #include <lua.hpp>
 
+namespace
+{
 /*******************************************************************************
  Execute the given script with its parameters
  return -1 on error or return value from execution
  *******************************************************************************/
-int lua_execute_script(lua_State* lua_vm, Lock & lock, const char * script, const char ** parameters)
+int execute_script(lua_State* lua_vm, const std::string & script, const std::vector<std::string> & parameters)
 {
-	LockGuard guard(lock);
-
-	// Load script
-	const std::string file_path = base_directory + "/" + SCRIPT_TABLE + "/" + std::string(script);
-
-	if (luaL_loadfile(lua_vm, file_path.c_str()) != 0)
-	{
-		// If something went wrong, error message is at the top of the stack
-		ERR_USER("Couldn't load LUA script " + file_path + ": " + std::string(lua_tostring(lua_vm, -1)) + "\n");
-		lua_pop(lua_vm, 1);
-		return -1;
-	}
-
-	// Fake call to read global variable from the script file (i.e. the f function
-	if (lua_pcall(lua_vm, 0, 0, 0) != 0)
-	{
-		ERR("Error calling lua_pcall: " + std::string(lua_tostring(lua_vm, -1)));
-		lua_pop(lua_vm, 1);
-	}
-
-	// push f function on LUA VM stack
-	lua_getglobal(lua_vm, "f");
-
-	// push parameters on LUA VM stack (only strings parameters are supported)
-	int param_qty = 0;
-	if (parameters != nullptr)
-	{
-		while (parameters[param_qty] != nullptr)
-		{
-			lua_pushstring(lua_vm, parameters[param_qty]);
-			param_qty++;
-		}
-	}
-
-	// Ask LUA to call the f function with the given parameters
-	// number of argument = param_qty, number of result = 1
-	if (lua_pcall(lua_vm, param_qty, 1, 0) != 0)
-	{
-		ERR_USER("Error running LUA script " + file_path + ": " + std::string(lua_tostring(lua_vm, -1)) + "\n");
-		lua_pop(lua_vm, 1);
-		return -1;
-	}
-
-	// we expect a number as the result
-	if (lua_isnumber(lua_vm, -1) == 0)
-	{
-		lua_pop(lua_vm, 1);
-		return -1;
-	}
-
-	int l_ReturnValue;
-	l_ReturnValue = lua_tonumber(lua_vm, -1);
-
-	// Remove returned value from stack
-	lua_pop(lua_vm, 1);
-
-	return l_ReturnValue;
-}
-
-/*******************************************************************************
- Execute the given script with its parameters
- return -1 on error or return value from execution
- *******************************************************************************/
-int lua_execute_script(lua_State* lua_vm, Lock & lock, const std::string & script, const std::vector<std::string> & parameterArray)
-{
-	LockGuard guard(lock);
-
 	// Load script
 	const std::string file_path = base_directory + "/" + SCRIPT_TABLE + "/" + script;
 
@@ -124,14 +59,14 @@ int lua_execute_script(lua_State* lua_vm, Lock & lock, const std::string & scrip
 
 	// push parameters on LUA VM stack (only strings parameters are supported)
 	int paramQty = 0;
-	for (auto && parameter : parameterArray)
+	for (auto && parameter : parameters)
 	{
 		lua_pushstring(lua_vm, parameter.c_str());
 		paramQty++;
 	}
 
 	// Ask LUA to call the f function with the given parameters
-	// number of argument = l_ParamNum, number of result = 1
+	// number of argument = paramQty, number of result = 1
 	if (lua_pcall(lua_vm, paramQty, 1, 0) != 0)
 	{
 		ERR_USER("Error running LUA script " + file_path + ": " + std::string(lua_tostring(lua_vm, -1)) + "\n");
@@ -153,4 +88,44 @@ int lua_execute_script(lua_State* lua_vm, Lock & lock, const std::string & scrip
 	lua_pop(lua_vm, 1);
 
 	return l_ReturnValue;
+}
+
+/*******************************************************************************
+ Convert a null-terminated array of parameters into the vector form
+ *******************************************************************************/
+std::vector<std::string> to_parameter_vector(const char ** parameters)
+{
+	std::vector<std::string> result;
+	if (parameters != nullptr)
+	{
+		while (*parameters != nullptr)
+		{
+			result.emplace_back(*parameters);
+			++parameters;
+		}
+	}
+	return result;
+}
+} // namespace
+
+/*******************************************************************************
+ Execute the given script with its parameters
+ return -1 on error or return value from execution
+ *******************************************************************************/
+int lua_execute_script(lua_State* lua_vm, Lock & lock, const char * script, const char ** parameters)
+{
+	LockGuard guard(lock);
+
+	return execute_script(lua_vm, script, to_parameter_vector(parameters));
+}
+
+/*******************************************************************************
+ Execute the given script with its parameters
+ return -1 on error or return value from execution
+ *******************************************************************************/
+int lua_execute_script(lua_State* lua_vm, Lock & lock, const std::string & script, const std::vector<std::string> & parameterArray)
+{
+	LockGuard guard(lock);
+
+	return execute_script(lua_vm, script, parameterArray);
 }

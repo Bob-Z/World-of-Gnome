@@ -18,7 +18,7 @@
  */
 
 #include "ChatEditBox.h"
-#include <memory>
+#include "ui_items.h"
 #include "SdlItemCore.h"
 
 static constexpr Uint32 BACKGROUND_COLOR = 0xFFFFFF40;
@@ -50,19 +50,17 @@ int ChatEditBox::compose(ItemArray &itemArray, const int upperBorderHeight, cons
 		return 0;
 	}
 
-	auto itemOwner = std::make_unique<SdlItem>();
-	SdlItem *item = itemOwner.get();
-	itemArray.push_back(std::move(itemOwner));
+	SdlItem & item = add_item(itemArray);
 
-	item->setOverlay(true);
-	item->setBackGroudColor(BACKGROUND_COLOR);
-	item->setFont(m_font);
-	item->setEditable(true);
-	item->setEditCb(m_editCallBack);
+	item.setOverlay(true);
+	item.setBackGroudColor(BACKGROUND_COLOR);
+	item.setFont(m_font);
+	item.setEditable(true);
+	item.setEditCb(m_editCallBack);
 
 	int textWidth = 0;
 	int textHeight = 0;
-	sdl_get_string_size(item->getFont(), item->getText(), &textWidth, &textHeight);
+	sdl_get_string_size(item.getFont(), item.getText(), &textWidth, &textHeight);
 
 	int chatBoxWidth = 0;
 	chatBoxWidth = textWidth;
@@ -83,8 +81,8 @@ int ChatEditBox::compose(ItemArray &itemArray, const int upperBorderHeight, cons
 	sdl_get_output_size(&screenWidth, &screenHeight);
 	int chatBoxY = screenHeight - lowerBorderHeight - chatBoxHeight;
 
-	item->setPos(0, chatBoxY);
-	item->setShape(chatBoxWidth, chatBoxHeight);
+	item.setPos(0, chatBoxY);
+	item.setShape(chatBoxWidth, chatBoxHeight);
 
 	//if (upperBorderHeight > chatBoxY)
 	//{

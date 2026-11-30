@@ -18,8 +18,12 @@
  */
 
 #include "CharacterMarquee.h"
+#include "entry.h"
+#include "imageDB.h"
 #include "log.h"
 #include "SdlItemCore.h"
+#include "syntax.h"
+#include "ui_items.h"
 
 /*****************************************************************************/
 CharacterMarquee::CharacterMarquee() :
@@ -138,4 +142,143 @@ int CharacterMarquee::getY() const
 void CharacterMarquee::setY(int y)
 {
 	m_y = y;
+}
+
+/*****************************************************************************/
+namespace
+{
+void marquee_update_bounds(CharacterMarquee & marquee, int x, int y)
+{
+	if (x < marquee.getX())
+	{
+		marquee.setX(x);
+	}
+	if (y < marquee.getY())
+	{
+		marquee.setY(y);
+	}
+}
+}
+
+/*****************************************************************************/
+void marquee_load_anim(Context * ctx, CharacterMarquee & marquee,
+		const std::string & table, TTF_Font * nameFont, TTF_Font * typeFont)
+{
+	std::vector<std::string> nameArray;
+	std::string marqueeName;
+	if (entry_read_string(table, marquee.getId(), marqueeName, { CHARACTER_KEY_MARQUEE }) == true)
+	{
+		nameArray.push_back(marqueeName);
+	}
+	else
+	{
+		std::vector<std::string> marqueeList;
+		if (entry_read_list(table, marquee.getId(), marqueeList, { CHARACTER_KEY_MARQUEE }) == false)
+		{
+			LOG_DESIGN(marquee.getId() + " has no marquee");
+			return;
+		}
+
+		nameArray = marqueeList;
+	}
+
+	marquee.setAnim(imageDB_get_anim_array(ctx, nameArray));
+	if (marquee.getAnim().empty() == true)
+	{
+		LOG_DESIGN(marquee.getId() + " has no marquee");
+		return;
+	}
+
+	marquee.setWidth(marquee.getAnim()[0]->getWidth());
+	marquee.setHeight(marquee.getAnim()[0]->getHeight());
+
+	int w = 0;
+	int h = 0;
+	if ((nameFont != nullptr) && (marquee.getName().empty() == false))
+	{
+		sdl_get_string_size(nameFont, marquee.getName(), &w, &h);
+		if (w > marquee.getWidth())
+		{
+			marquee.setWidth(w);
+		}
+		marquee.setHeight(marquee.getHeight() + h);
+	}
+
+	if ((typeFont != nullptr) && (marquee.getType().empty() == false))
+	{
+		sdl_get_string_size(typeFont, marquee.getType(), &w, &h);
+		if (w > marquee.getWidth())
+		{
+			marquee.setWidth(w);
+		}
+		marquee.setHeight(marquee.getHeight() + h);
+	}
+}
+
+/*****************************************************************************/
+void marquee_add_items(ItemArray & items, CharacterMarquee & marquee,
+		int midX, int maxHeight, TTF_Font * nameFont, TTF_Font * typeFont,
+		const std::function<void()> & onClick)
+{
+	if (marquee.getAnim().empty() == true)
+	{
+		return;
+	}
+
+	// Character picture.
+	SdlItem & animItem = add_item(items);
+	marquee.setItem(&animItem);
+
+	int x = midX - (marquee.getAnim()[0]->getWidth() / 2);
+	int y = maxHeight / 2 - (marquee.getAnim()[0]->getHeight() / 2);
+
+	marquee_update_bounds(marquee, x, y);
+	marquee.setHeight(maxHeight);
+
+	animItem.setPos(x, y);
+	animItem.setAnim(marquee.getAnim());
+	if (onClick != nullptr)
+	{
+		animItem.setClickLeftCb(onClick);
+	}
+
+	// Character name, centered above the picture.
+	if ((nameFont != nullptr) && (marquee.getName().empty() == false))
+	{
+		int w = 0;
+		int h = 0;
+		sdl_get_string_size(nameFont, marquee.getName(), &w, &h);
+
+		x = midX - (w / 2);
+		y = -h;
+
+		marquee_update_bounds(marquee, x, y);
+		marquee.setHeight(marquee.getHeight() + h);
+
+		SdlItem & nameItem = add_item(items);
+		nameItem.setText(marquee.getName());
+		nameItem.setFont(nameFont);
+		nameItem.setPos(x, y);
+		nameItem.setShape(w, h);
+	}
+
+	// Character type, centered below the picture.
+	if (typeFont != nullptr)
+	{
+		int w = 0;
+		int h = 0;
+		sdl_get_string_size(typeFont, marquee.getType(), &w, &h);
+
+		x = midX - (w / 2);
+		y = maxHeight;
+
+		marquee_update_bounds(marquee, x, y);
+		marquee.setHeight(marquee.getHeight() + h);
+
+		SdlItem & typeItem = add_item(items);
+		typeItem.setText(marquee.getType());
+		typeItem.setFont(typeFont);
+		typeItem.setPos(x, y);
+		typeItem.setShape(w, h);
+	}
 }

@@ -36,14 +36,13 @@
 #include "sfx.h"
 #include "syntax.h"
 #include "textview.h"
+#include "ui_input.h"
+#include "ui_items.h"
 #include "ui_play.h"
 #include "util.h"
 #include <limits.h>
 
 static constexpr int SFX_VOLUME_MAX = 100;
-
-static const std::string ITEM_FONT = "Ubuntu-C.ttf";
-#define ITEM_FONT_SIZE (15)
 
 #define NORTH (1<<0)
 #define SOUTH (1<<1)
@@ -341,9 +340,7 @@ static void set_up_sprite(Context *ctx, ItemArray &itemArray)
 	py += spriteOffsetY;
 
 	// Set sprite to item
-	auto itemOwner = std::make_unique<SdlItem>();
-	SdlItem *item = itemOwner.get();
-	itemArray.push_back(std::move(itemOwner));
+	SdlItem *item = &add_item(itemArray);
 
 	item->setPos(px, py);
 	item->setAnimStartTick(ctx->getAnimationTick());
@@ -476,14 +473,9 @@ static void compose_sprite(int layerIndex, ItemArray &itemArray)
 /*****************************************************************************/
 static void compose_item(int layerIndex, ItemArray &itemArray)
 {
-	static TTF_Font *font = nullptr;
-
 	Context *ctx = context_get_player();
 
-	if (font == nullptr)
-	{
-		font = font_get(ctx, ITEM_FONT, ITEM_FONT_SIZE);
-	}
+	TTF_Font *font = font_get(ctx, WOG_FONT_FILE, WOG_FONT_SIZE);
 
 	std::string layerName;
 	layerName = MAP_KEY_LAYER + std::to_string(layerIndex);
@@ -557,9 +549,7 @@ static void compose_item(int layerIndex, ItemArray &itemArray)
 					{ ITEM_OFFSET_Y }, 0);
 		}
 
-		auto itemOwner = std::make_unique<SdlItem>();
-		SdlItem *item = itemOwner.get();
-		itemArray.push_back(std::move(itemOwner));
+		SdlItem *item = &add_item(itemArray);
 
 		std::shared_ptr<SiAnim> anim = imageDB_get_anim(ctx, spriteName);
 
@@ -660,9 +650,7 @@ static void compose_map_button(ItemArray &itemArray)
 	{
 		for (x = 0; x < defaultLayer->map_w; x++)
 		{
-			auto itemOwner = std::make_unique<SdlItem>();
-			SdlItem *item = itemOwner.get();
-			itemArray.push_back(std::move(itemOwner));
+			SdlItem *item = &add_item(itemArray);
 
 			item->setPos(map_t2p_x(x, y, defaultLayer.get()),
 					map_t2p_y(x, y, defaultLayer.get()));
@@ -706,9 +694,7 @@ static void compose_map_set(int layerIndex, ItemArray &itemArray)
 		// Skip empty tile
 		if (tileSet[i][0] != 0)
 		{
-			auto itemOwner = std::make_unique<SdlItem>();
-			SdlItem *item = itemOwner.get();
-			itemArray.push_back(std::move(itemOwner));
+			SdlItem *item = &add_item(itemArray);
 
 			item->setPos(map_t2p_x(x, y, layer.get()), map_t2p_y(x, y, layer.get()));
 
@@ -758,9 +744,7 @@ static void compose_map_scenery(int layerIndex,
 			continue;
 		}
 
-		auto itemOwner = std::make_unique<SdlItem>();
-		SdlItem *item = itemOwner.get();
-		itemArray.push_back(std::move(itemOwner));
+		SdlItem *item = &add_item(itemArray);
 
 		item->setPos(x, y);
 		item->setAnim(imageDB_get_anim(ctx, imageName));
@@ -771,8 +755,6 @@ static void compose_map_scenery(int layerIndex,
 /*****************************************************************************/
 static void compose_type(int layerIndex, ItemArray &itemArray)
 {
-	static TTF_Font *font = nullptr;
-
 	if (client_conf_get().show_tile_type == false)
 	{
 		return;
@@ -787,11 +769,7 @@ static void compose_type(int layerIndex, ItemArray &itemArray)
 		return;
 	}
 
-	if (font == nullptr)
-	{
-		font_get(ctx, ITEM_FONT, ITEM_FONT_SIZE);
-
-	}
+	TTF_Font *font = font_get(ctx, WOG_FONT_FILE, WOG_FONT_SIZE);
 
 	int x = 0;
 	int y = 0;
@@ -811,9 +789,7 @@ static void compose_type(int layerIndex, ItemArray &itemArray)
 				continue;
 			}
 
-			auto itemOwner = std::make_unique<SdlItem>();
-			SdlItem *item = itemOwner.get();
-			itemArray.push_back(std::move(itemOwner));
+			SdlItem *item = &add_item(itemArray);
 			item->setText(type);
 			item->setFont(font);
 
@@ -848,9 +824,7 @@ static void compose_select(ItemArray &itemArray)
 
 			if (pos_tx != -1 && pos_ty != -1)
 			{
-				auto itemOwner = std::make_unique<SdlItem>();
-				SdlItem *item = itemOwner.get();
-				itemArray.push_back(std::move(itemOwner));
+				SdlItem *item = &add_item(itemArray);
 
 				item->setAnim(imageDB_get_anim(ctx, cursor_tile));
 
@@ -877,9 +851,7 @@ static void compose_select(ItemArray &itemArray)
 			return;
 		}
 
-		auto itemOwner = std::make_unique<SdlItem>();
-		SdlItem *item = itemOwner.get();
-		itemArray.push_back(std::move(itemOwner));
+		SdlItem *item = &add_item(itemArray);
 
 		item->setUserPtr(selected_context);
 		item->setUserString(cursorCharacterDrawScript);
@@ -912,9 +884,7 @@ void scr_play_compose(Context *context, ItemArray &itemArray)
 	}
 
 	sdl_clean_key_cb();
-	sdl_free_mousecb();
-	sdl_add_mousecb(MOUSE_WHEEL_UP, cb_zoom);
-	sdl_add_mousecb(MOUSE_WHEEL_DOWN, cb_unzoom);
+	register_wheel_cbs(cb_zoom, cb_unzoom);
 
 	isMapChanged = context->isMapChanged();
 

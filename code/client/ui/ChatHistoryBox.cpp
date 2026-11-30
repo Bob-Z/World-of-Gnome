@@ -18,8 +18,8 @@
  */
 
 #include "ChatHistoryBox.h"
-#include <memory>
 
+#include "ui_items.h"
 #include "SdlItemCore.h"
 #include "textview.h"
 
@@ -64,21 +64,19 @@ void ChatHistoryBox::compose(ItemArray &itemArray, const int upperBorderHeight, 
 			return;
 		}
 
-		auto itemOwner = std::make_unique<SdlItem>();
-		SdlItem *item = itemOwner.get();
-		itemArray.push_back(std::move(itemOwner));
+		SdlItem & item = add_item(itemArray);
 
-		item->setOverlay(true);
-		item->setText(iter->text);
-		item->setBackGroudColor(BACKGROUND_COLOR);
-		item->setFont(m_font);
+		item.setOverlay(true);
+		item.setText(iter->text);
+		item.setBackGroudColor(BACKGROUND_COLOR);
+		item.setFont(m_font);
 
 		int textWidth = 0;
 		int textHeight = 0;
 		sdl_get_string_size(m_font, iter->text, &textWidth, &textHeight);
 
-		item->setPos(0, historyBoxY - textHeight);
-		item->setShape(textWidth, textHeight);
+		item.setPos(0, historyBoxY - textHeight);
+		item.setShape(textWidth, textHeight);
 		historyBoxY -= textHeight;
 		if (upperBorderHeight > historyBoxY)
 		{

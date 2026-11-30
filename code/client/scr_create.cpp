@@ -18,13 +18,13 @@
  */
 
 #include "Camera.h"
+#include <algorithm>
 #include <memory>
 #include "CharacterMarquee.h"
 #include "entry.h"
 #include "file.h"
 #include "font.h"
 #include "global.h"
-#include "imageDB.h"
 #include "item.h"
 #include "LockGuard.h"
 #include "log.h"
@@ -34,11 +34,11 @@
 #include "SdlItemCore.h"
 #include "sfx.h"
 #include "syntax.h"
+#include "ui_input.h"
+#include "ui_items.h"
 #include "util.h"
 
 static const constexpr int BORDER = 20;
-static const constexpr int FONT_SIZE = 30;
-static const std::string FONT = "Ubuntu-C.ttf";
 static constexpr unsigned long BACKGROUND_COLOR = 0xFFFFFF40U;
 static bool isMusicPlaying = false;
 static std::vector<CharacterMarquee> characterMarqueeArray;
@@ -185,95 +185,6 @@ static void init_sfx(Connection & connection)
 	}
 }
 /*****************************************************************************/
-static void fill_character_marquee(Context * context, TTF_Font * fontName, TTF_Font * fontType, int & maxHeight)
-{
-	// Load all anim compute max height and width of anim + string
-	for (auto && characterMarquee : characterMarqueeArray)
-	{
-		// Compute the marquee file name
-		std::string marqueeName;
-		if (entry_read_string(CHARACTER_TEMPLATE_TABLE, characterMarquee.getId(), marqueeName, { CHARACTER_KEY_MARQUEE }) == true)
-		{
-			std::vector<std::string> nameArray;
-			nameArray.push_back(marqueeName);
-
-			characterMarquee.setAnim(imageDB_get_anim_array(context, nameArray));
-		}
-		else
-		{
-			std::vector<std::string> marqueeList;
-			if (entry_read_list(CHARACTER_TEMPLATE_TABLE, characterMarquee.getId(), marqueeList, { CHARACTER_KEY_MARQUEE }) == false)
-			{
-				LOG_DESIGN(characterMarquee.getId() + " has no marquee");
-				continue;
-			}
-
-			std::vector<std::string> nameArray;
-			for (size_t i = 0; i < marqueeList.size(); i++)
-			{
-				nameArray.push_back(marqueeList[i]);
-			}
-			characterMarquee.setAnim(imageDB_get_anim_array(context, nameArray));
-		}
-
-		if (characterMarquee.getAnim().empty() == true)
-		{
-			LOG_DESIGN(characterMarquee.getId() + " has no marquee");
-			continue;
-		}
-
-		characterMarquee.setWidth(characterMarquee.getAnim()[0]->getWidth());
-		characterMarquee.setHeight(characterMarquee.getAnim()[0]->getHeight());
-
-		std::string name;
-		entry_read_string(CHARACTER_TEMPLATE_TABLE, characterMarquee.getId(), name, { CHARACTER_KEY_NAME });
-		if (!name.empty())
-		{
-			characterMarquee.setName(name);
-		}
-
-		std::string type;
-		entry_read_string(CHARACTER_TEMPLATE_TABLE, characterMarquee.getId(), type, { CHARACTER_KEY_TYPE });
-		if (!type.empty())
-		{
-			characterMarquee.setType(type);
-		}
-
-		if ((fontName != nullptr) && (characterMarquee.getName().size() != 0))
-		{
-			int w = 0;
-			int h = 0;
-			sdl_get_string_size(fontName, characterMarquee.getName(), &w, &h);
-
-			if (w > characterMarquee.getWidth())
-			{
-				characterMarquee.setWidth(w);
-			}
-
-			characterMarquee.setHeight(characterMarquee.getHeight() + h);
-		}
-
-		if ((fontType != nullptr) && (characterMarquee.getType().size() != 0))
-		{
-			int w = 0;
-			int h = 0;
-			sdl_get_string_size(fontType, characterMarquee.getType(), &w, &h);
-			if (w > characterMarquee.getWidth())
-			{
-				characterMarquee.setWidth(w);
-			}
-
-			characterMarquee.setHeight(characterMarquee.getHeight() + h);
-		}
-
-		if (characterMarquee.getHeight() > maxHeight)
-		{
-			maxHeight = characterMarquee.getHeight();
-		}
-	}
-}
-
-/*****************************************************************************/
 static void sort_characterMarqueeArray()
 {
 	std::sort(characterMarqueeArray.begin(), characterMarqueeArray.end(), [](const auto c1, const auto c2)
@@ -288,136 +199,8 @@ static void sort_characterMarqueeArray()
 }
 
 /*****************************************************************************/
-static void fill_itemArray(ItemArray &itemArray, const int maxHeight, TTF_Font * fontName, TTF_Font * fontType)
-{
-	// Create item list
-	int currentX = 0;
-	int characterIndex = -1;
-
-	for (auto && characterMarquee : characterMarqueeArray)
-	{
-		characterIndex++;
-
-		if (characterMarquee.getAnim().size() == 0)
-		{
-			continue;
-		}
-
-		// Character picture
-		auto itemAnimOwner = std::make_unique<SdlItem>();
-		SdlItem *itemAnim = itemAnimOwner.get();
-		itemArray.push_back(std::move(itemAnimOwner));
-
-		characterMarquee.setItem(itemAnim);
-
-		int characterMarqueeMidX = currentX + (characterMarquee.getWidth() / 2);
-
-		int x = characterMarqueeMidX - (characterMarquee.getAnim()[0]->getWidth() / 2);
-		int y = maxHeight / 2 - (characterMarquee.getAnim()[0]->getHeight() / 2);
-
-		if (x < characterMarquee.getX())
-		{
-			characterMarquee.setX(x);
-		}
-		if (y < characterMarquee.getY())
-		{
-			characterMarquee.setY(y);
-		}
-		characterMarquee.setHeight(maxHeight);
-
-		itemAnim->setPos(x, y);
-		itemAnim->setAnim(characterMarquee.getAnim());
-
-		itemAnim->setClickLeftCb([itemAnim]()
-		{	cb_show_item(*itemAnim);});
-
-		itemAnim->setOverCb([characterIndex](int x, int y)
-		{	cb_over(characterIndex);});
-
-		currentX += characterMarquee.getWidth() + BORDER;
-		// character name
-		if (fontName == nullptr)
-		{
-			ERR_DESIGN("Can't open TTF font " + FONT);
-		}
-		else
-		{
-			if (characterMarquee.getName().size() != 0)
-			{
-				auto itemNameOwner = std::make_unique<SdlItem>();
-				SdlItem *itemName = itemNameOwner.get();
-				itemArray.push_back(std::move(itemNameOwner));
-
-				itemName->setText(characterMarquee.getName());
-				itemName->setFont(fontName);
-				// display string just above the picture
-
-				int w = 0;
-				int h = 0;
-				sdl_get_string_size(itemName->getFont(), itemName->getText(), &w, &h);
-
-				x = characterMarqueeMidX - (w / 2);
-				y = -h;
-
-				if (x < characterMarquee.getX())
-				{
-					characterMarquee.setX(x);
-				}
-				if (y < characterMarquee.getY())
-				{
-					characterMarquee.setY(y);
-				}
-				characterMarquee.setHeight(characterMarquee.getHeight() + h);
-
-				itemName->setPos(x, y);
-				itemName->setShape(w, h);
-			}
-		}
-
-		// character type
-		if (fontType == nullptr)
-		{
-			ERR_DESIGN("Can't open TTF font " + FONT);
-		}
-		else
-		{
-			auto itemTypeOwner = std::make_unique<SdlItem>();
-			SdlItem *itemType = itemTypeOwner.get();
-			itemArray.push_back(std::move(itemTypeOwner));
-
-			itemType->setText(characterMarquee.getType());
-			itemType->setFont(fontType);
-
-			// display string just below the picture
-			int w = 0;
-			int h = 0;
-			sdl_get_string_size(itemType->getFont(), itemType->getText(), &w, &h);
-
-			x = characterMarqueeMidX - (w / 2);
-			y = maxHeight;
-
-			if (x < characterMarquee.getX())
-			{
-				characterMarquee.setX(x);
-			}
-			if (y < characterMarquee.getY())
-			{
-				characterMarquee.setY(y);
-			}
-			characterMarquee.setHeight(characterMarquee.getHeight() + h);
-
-			itemType->setPos(x, y);
-			itemType->setShape(w, h);
-		}
-	}
-}
-
-/*****************************************************************************/
 void scr_create_compose(Context * context, ItemArray &itemArray)
 {
-	static TTF_Font * fontName = nullptr;
-	static TTF_Font * fontType = nullptr;
-
 	if (characterMarqueeArray.size() == 0)
 	{
 		return;
@@ -425,72 +208,77 @@ void scr_create_compose(Context * context, ItemArray &itemArray)
 
 	init_sfx(*(context->getConnection()));
 
-	if (fontName == nullptr)
-	{
-		fontName = font_get(context, FONT, FONT_SIZE);
-	}
+	TTF_Font * fontName = font_get(context, WOG_FONT_FILE, WOG_MENU_FONT_SIZE);
+	TTF_Font * fontType = font_get(context, WOG_FONT_FILE, WOG_MENU_FONT_SIZE);
+	TTF_Font * font = font_get(context, WOG_FONT_FILE, WOG_MENU_FONT_SIZE);
 
-	if (fontType == nullptr)
-	{
-		fontType = font_get(context, FONT, FONT_SIZE);
-	}
-
-	sdl_free_mousecb();
-	sdl_add_mousecb(MOUSE_WHEEL_UP, cb_wheel_up);
-	sdl_add_mousecb(MOUSE_WHEEL_DOWN, cb_wheel_down);
+	register_wheel_cbs(cb_wheel_up, cb_wheel_down);
 
 	// Name box
-	static TTF_Font * font = nullptr;
-	font = font_get(context, FONT, FONT_SIZE);
-	if (font == nullptr)
-	{
-		ERR_DESIGN("Can't open TTF font " + FONT);
-	}
-
 	int sw = 0;
 	int sh = 0;
 	sdl_get_output_size(&sw, &sh);
 
-	auto itemNameBoxOwner = std::make_unique<SdlItem>();
-	SdlItem *itemNameBox = itemNameBoxOwner.get();
-	itemArray.push_back(std::move(itemNameBoxOwner));
+	SdlItem & itemNameBox = add_item(itemArray);
 
-	itemNameBox->setOverlay(true);
-	itemNameBox->setBackGroudColor(BACKGROUND_COLOR);
-	itemNameBox->setFont(font);
-	itemNameBox->setEditable(true);
-	itemNameBox->setEditCb([](const std::string &text)
+	itemNameBox.setOverlay(true);
+	itemNameBox.setBackGroudColor(BACKGROUND_COLOR);
+	itemNameBox.setFont(font);
+	itemNameBox.setEditable(true);
+	itemNameBox.setEditCb([](const std::string &text)
 	{	cb_keyboard_text(text);});
 
 	int w = 0;
 	int h = 0;
 	sdl_get_string_size(font, "111111111122222222223333333333", &w, &h);
-	itemNameBox->setPos(sw / 2 - w / 2, sh - FONT_SIZE);
-	itemNameBox->setShape(w, h);
+	itemNameBox.setPos(sw / 2 - w / 2, sh - WOG_MENU_FONT_SIZE);
+	itemNameBox.setShape(w, h);
 
 	LockGuard guard(characterMarqueeArrayLock);
 
 	int maxHeight = 0;
-
-	fill_character_marquee(context, fontName, fontType, maxHeight);
+	for (auto && characterMarquee : characterMarqueeArray)
+	{
+		marquee_load_anim(context, characterMarquee, CHARACTER_TEMPLATE_TABLE, fontName, fontType);
+		if (characterMarquee.getAnim().empty() == false)
+		{
+			maxHeight = std::max(maxHeight, characterMarquee.getHeight());
+		}
+	}
 
 	sort_characterMarqueeArray();
 
-	fill_itemArray(itemArray, maxHeight, fontName, fontType);
+	int currentX = 0;
+	int characterIndex = -1;
+	for (auto && characterMarquee : characterMarqueeArray)
+	{
+		characterIndex++;
+
+		if (characterMarquee.getAnim().empty() == true)
+		{
+			continue;
+		}
+
+		int midX = currentX + (characterMarquee.getWidth() / 2);
+		CharacterMarquee * marqueePtr = &characterMarquee;
+
+		marquee_add_items(itemArray, characterMarquee, midX, maxHeight,
+				fontName, fontType,
+				[marqueePtr]()
+				{	cb_show_item(*marqueePtr->getItem());});
+
+		characterMarquee.getItem()->setOverCb([characterIndex](int, int)
+		{	cb_over(characterIndex);});
+
+		currentX += characterMarquee.getWidth() + BORDER;
+	}
 
 	if ((currentCharacter != -1) && (characterMarqueeArray[0].getItem() != nullptr))
 	{
 		cb_show_item(*(characterMarqueeArray[0].getItem()));
 	}
 
-	sdl_clean_key_cb();
-	sdl_add_down_key_cb(SDL_SCANCODE_ESCAPE, []()
-	{	cb_quit();});
-	sdl_add_down_key_cb(SDL_SCANCODE_RIGHT, []()
-	{	cb_next_character();});
-	sdl_add_down_key_cb(SDL_SCANCODE_LEFT, []()
-	{	cb_previous_character();});
-	//sdl_add_keycb(SDL_SCANCODE_RETURN,cb_select,nullptr,(void *)context);
+	register_navigation_keys(cb_quit, cb_next_character, cb_previous_character);
 }
 
 /*****************************************************************************/

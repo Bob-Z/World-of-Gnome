@@ -35,6 +35,8 @@
 #include "syntax.h"
 #include "textview.h"
 #include "ui_play.h"
+#include "ui_input.h"
+#include "ui_items.h"
 #include "util.h"
 #include <stack>
 #include <string>
@@ -94,13 +96,11 @@ static void draw_background(Context *ctx, ItemArray &itemArray)
 	sdl_get_output_size(&sw, &sh);
 	bgAnim = anim_create_color(sw, sh, BACKGROUND_COLOR);
 
-	auto itemOwner = std::make_unique<SdlItem>();
-	SdlItem *item = itemOwner.get();
-	itemArray.push_back(std::move(itemOwner));
+	SdlItem &item = add_item(itemArray);
 
-	item->setPos(0, 0);
-	item->setAnim(bgAnim);
-	item->setOverlay(true);
+	item.setPos(0, 0);
+	item.setAnim(bgAnim);
+	item.setOverlay(true);
 }
 
 /*****************************************************************************/
@@ -160,253 +160,33 @@ static void cb_main_quit()
 }
 
 /*****************************************************************************/
-static void key_up()
+struct MovementKey
 {
-	Context *ctx = context_get_player();
+	SDL_Scancode down;
+	SDL_Scancode up;
+	const char *actionKey;
+};
 
-	try
-	{
-		network_send_action(*(ctx->getConnection()),
-				getDataManager().get<std::string>("", CLIENT_CONF_FILE,
-				{ CLIENT_KEY_ACTION_MOVE_UP }), {});
-	} catch (...)
-	{
-	}
-}
-
-/*****************************************************************************/
-static void key_up_released()
+static const MovementKey movementKeys[] =
 {
-	Context *ctx = context_get_player();
-
-	try
-	{
-		network_send_action_stop(*(ctx->getConnection()),
-				getDataManager().get<std::string>("", CLIENT_CONF_FILE,
-				{ CLIENT_KEY_ACTION_MOVE_UP }));
-	} catch (...)
-	{
-	}
-}
-
-/*****************************************************************************/
-static void key_down()
-{
-	Context *ctx = context_get_player();
-
-	try
-	{
-		network_send_action(*(ctx->getConnection()),
-				getDataManager().get<std::string>("", CLIENT_CONF_FILE,
-				{ CLIENT_KEY_ACTION_MOVE_DOWN }), {});
-	} catch (...)
-	{
-	}
-}
-
-/*****************************************************************************/
-static void key_down_released()
-{
-	Context *ctx = context_get_player();
-
-	try
-	{
-		network_send_action_stop(*(ctx->getConnection()),
-				getDataManager().get<std::string>("", CLIENT_CONF_FILE,
-				{ CLIENT_KEY_ACTION_MOVE_DOWN }));
-	} catch (...)
-	{
-	}
-}
-
-/*****************************************************************************/
-static void key_left()
-{
-	Context *ctx = context_get_player();
-
-	try
-	{
-		network_send_action(*(ctx->getConnection()),
-				getDataManager().get<std::string>("", CLIENT_CONF_FILE,
-				{ CLIENT_KEY_ACTION_MOVE_LEFT }), {});
-	} catch (...)
-	{
-	}
-}
-
-/*****************************************************************************/
-static void key_left_released()
-{
-	Context *ctx = context_get_player();
-
-	try
-	{
-		network_send_action_stop(*(ctx->getConnection()),
-				getDataManager().get<std::string>("", CLIENT_CONF_FILE,
-				{ CLIENT_KEY_ACTION_MOVE_LEFT }));
-	} catch (...)
-	{
-	}
-}
-
-/*****************************************************************************/
-static void key_right()
-{
-	Context *ctx = context_get_player();
-
-	try
-	{
-		network_send_action(*(ctx->getConnection()),
-				getDataManager().get<std::string>("", CLIENT_CONF_FILE,
-				{ CLIENT_KEY_ACTION_MOVE_RIGHT }), {});
-	} catch (...)
-	{
-	}
-}
-
-/*****************************************************************************/
-static void key_right_released()
-{
-	Context *ctx = context_get_player();
-
-	try
-	{
-		network_send_action_stop(*(ctx->getConnection()),
-				getDataManager().get<std::string>("", CLIENT_CONF_FILE,
-				{ CLIENT_KEY_ACTION_MOVE_RIGHT }));
-	} catch (...)
-	{
-	}
-}
-
-/*****************************************************************************/
-static void key_up_left()
-{
-	Context *ctx = context_get_player();
-
-	try
-	{
-		network_send_action(*(ctx->getConnection()),
-				getDataManager().get<std::string>("", CLIENT_CONF_FILE,
-				{ CLIENT_KEY_ACTION_MOVE_UP_LEFT }), {});
-	} catch (...)
-	{
-	}
-}
-
-/*****************************************************************************/
-static void key_up_left_released()
-{
-	Context *ctx = context_get_player();
-
-	try
-	{
-		network_send_action_stop(*(ctx->getConnection()),
-				getDataManager().get<std::string>("", CLIENT_CONF_FILE,
-				{ CLIENT_KEY_ACTION_MOVE_UP_LEFT }));
-	} catch (...)
-	{
-	}
-}
-
-/*****************************************************************************/
-static void key_up_right()
-{
-	Context *ctx = context_get_player();
-
-	try
-	{
-		network_send_action(*(ctx->getConnection()),
-				getDataManager().get<std::string>("", CLIENT_CONF_FILE,
-				{ CLIENT_KEY_ACTION_MOVE_UP_RIGHT }), {});
-	} catch (...)
-	{
-	}
-}
-
-/*****************************************************************************/
-static void key_up_right_released()
-{
-	Context *ctx = context_get_player();
-
-	try
-	{
-		network_send_action_stop(*(ctx->getConnection()),
-				getDataManager().get<std::string>("", CLIENT_CONF_FILE,
-				{ CLIENT_KEY_ACTION_MOVE_UP_RIGHT }));
-	} catch (...)
-	{
-	}
-}
-
-/*****************************************************************************/
-static void key_down_left()
-{
-	Context *ctx = context_get_player();
-
-	try
-	{
-		network_send_action(*(ctx->getConnection()),
-				getDataManager().get<std::string>("", CLIENT_CONF_FILE,
-				{ CLIENT_KEY_ACTION_MOVE_DOWN_LEFT }), {});
-	} catch (...)
-	{
-	}
-}
-
-/*****************************************************************************/
-static void key_down_left_released()
-{
-	Context *ctx = context_get_player();
-
-	try
-	{
-		network_send_action_stop(*(ctx->getConnection()),
-				getDataManager().get<std::string>("", CLIENT_CONF_FILE,
-				{ CLIENT_KEY_ACTION_MOVE_DOWN_LEFT }));
-	} catch (...)
-	{
-	}
-}
-
-/*****************************************************************************/
-static void key_down_right()
-{
-	Context *ctx = context_get_player();
-
-	try
-	{
-		network_send_action(*(ctx->getConnection()),
-				getDataManager().get<std::string>("", CLIENT_CONF_FILE,
-				{ CLIENT_KEY_ACTION_MOVE_DOWN_RIGHT }), {});
-	} catch (...)
-	{
-	}
-}
-
-/*****************************************************************************/
-static void key_down_right_released()
-{
-	Context *ctx = context_get_player();
-
-	try
-	{
-		network_send_action_stop(*(ctx->getConnection()),
-				getDataManager().get<std::string>("", CLIENT_CONF_FILE,
-				{ CLIENT_KEY_ACTION_MOVE_DOWN_RIGHT }));
-	} catch (...)
-	{
-	}
-}
+	{ SDL_SCANCODE_UP, SDL_SCANCODE_UP, CLIENT_KEY_ACTION_MOVE_UP.c_str() },
+	{ SDL_SCANCODE_KP_8, SDL_SCANCODE_KP_8, CLIENT_KEY_ACTION_MOVE_UP.c_str() },
+	{ SDL_SCANCODE_DOWN, SDL_SCANCODE_DOWN, CLIENT_KEY_ACTION_MOVE_DOWN.c_str() },
+	{ SDL_SCANCODE_KP_2, SDL_SCANCODE_KP_2, CLIENT_KEY_ACTION_MOVE_DOWN.c_str() },
+	{ SDL_SCANCODE_LEFT, SDL_SCANCODE_LEFT, CLIENT_KEY_ACTION_MOVE_LEFT.c_str() },
+	{ SDL_SCANCODE_KP_4, SDL_SCANCODE_KP_4, CLIENT_KEY_ACTION_MOVE_LEFT.c_str() },
+	{ SDL_SCANCODE_RIGHT, SDL_SCANCODE_RIGHT, CLIENT_KEY_ACTION_MOVE_RIGHT.c_str() },
+	{ SDL_SCANCODE_KP_6, SDL_SCANCODE_KP_6, CLIENT_KEY_ACTION_MOVE_RIGHT.c_str() },
+	{ SDL_SCANCODE_KP_7, SDL_SCANCODE_KP_7, CLIENT_KEY_ACTION_MOVE_UP_LEFT.c_str() },
+	{ SDL_SCANCODE_KP_9, SDL_SCANCODE_KP_9, CLIENT_KEY_ACTION_MOVE_UP_RIGHT.c_str() },
+	{ SDL_SCANCODE_KP_1, SDL_SCANCODE_KP_1, CLIENT_KEY_ACTION_MOVE_DOWN_LEFT.c_str() },
+	{ SDL_SCANCODE_KP_3, SDL_SCANCODE_KP_3, CLIENT_KEY_ACTION_MOVE_DOWN_RIGHT.c_str() },
+};
 
 /*****************************************************************************/
 static int compose_attribute(Context *ctx, ItemArray &itemArray)
 {
-	static TTF_Font *font = nullptr;
-	if (font == nullptr)
-	{
-		font = font_get(ctx, FONT, FONT_SIZE);
-	}
+	TTF_Font *font = font_get(ctx, FONT, FONT_SIZE);
 
 	attributeText.clear();
 
@@ -430,20 +210,18 @@ static int compose_attribute(Context *ctx, ItemArray &itemArray)
 		attributeText.push_back(
 				nameArray[index] + ": " + std::to_string(value));
 
-		auto itemOwner = std::make_unique<SdlItem>();
-		SdlItem *item = itemOwner.get();
-		itemArray.push_back(std::move(itemOwner));
+		SdlItem &item = add_item(itemArray);
 
-		item->setOverlay(true);
-		item->setText(attributeText.back());
-		item->setFont(font);
+		item.setOverlay(true);
+		item.setText(attributeText.back());
+		item.setFont(font);
 
 		int w = 0;
 		int h = 0;
-		sdl_get_string_size(item->getFont(), item->getText(), &w, &h);
+		sdl_get_string_size(item.getFont(), item.getText(), &w, &h);
 
-		item->setPos(0, y);
-		item->setShape(w, h);
+		item.setPos(0, y);
+		item.setShape(w, h);
 
 		y += h;
 		if (attributeHeight < y)
@@ -547,8 +325,7 @@ static int compose_action(Context *ctx, ItemArray &itemArray)
 			continue;
 		}
 
-		auto itemOwner = std::make_unique<SdlItem>();
-		SdlItem *item = itemOwner.get();
+		SdlItem &item = add_item(itemArray);
 
 		// icon_layout is optional; default to TOP_LEFT
 		SdlItem::Layout layout = SdlItem::Layout::TOP_LEFT;
@@ -556,24 +333,24 @@ static int compose_action(Context *ctx, ItemArray &itemArray)
 		getDataManager().tryGet<int>(ACTION_TABLE, actionArray[i],
 				{ ACTION_KEY_ICON_LAYOUT }, layoutRead);
 		layout = static_cast<SdlItem::Layout>(layoutRead);
-		item->setLayout(layout);
+		item.setLayout(layout);
 
-		item->setOverlay(true);
+		item.setOverlay(true);
 
 		std::string action = actionArray[i];
-		item->setClickLeftCb([action]()
+		item.setClickLeftCb([action]()
 		{	ui_play_cb_action(action);});
 
-		item->setWheelUpCb([]()
+		item.setWheelUpCb([]()
 		{	cb_wheel_up_action();});
-		item->setWheelDownCb([]()
+		item.setWheelDownCb([]()
 		{	cb_wheel_down_action();});
 
 		// load image
 		std::vector<std::shared_ptr<SiAnim>> animArray = imageDB_get_anim_array(ctx,
 				iconArrayStd);
-		item->setAnim(animArray);
-		item->setPos(x, sh - animArray[0]->getHeight());
+		item.setAnim(animArray);
+		item.setPos(x, sh - animArray[0]->getHeight());
 
 		// calculate next icon start X
 		x += animArray[0]->getWidth();
@@ -595,7 +372,7 @@ static int compose_action(Context *ctx, ItemArray &itemArray)
 
 			animArray.clear();
 			animArray = imageDB_get_anim_array(ctx, iconOverStd);
-			item->setAnimOver(animArray);
+			item.setAnimOver(animArray);
 		}
 
 		std::vector<std::string> iconClick;
@@ -611,10 +388,8 @@ static int compose_action(Context *ctx, ItemArray &itemArray)
 
 			animArray.clear();
 			animArray = imageDB_get_anim_array(ctx, iconClickStd);
-			item->setAnimClick(animArray);
+			item.setAnimClick(animArray);
 		}
-
-		itemArray.push_back(std::move(itemOwner));
 
 	}
 
@@ -701,18 +476,16 @@ static void compose_equipment(Context *ctx, ItemArray &itemArray)
 			// load image
 			anim = imageDB_get_anim(ctx, iconName);
 
-			auto itemOwner = std::make_unique<SdlItem>();
-			SdlItem *item = itemOwner.get();
-			itemArray.push_back(std::move(itemOwner));
+			SdlItem &item = add_item(itemArray);
 
 			x = sw - anim->getWidth();
 			h1 = anim->getHeight();
-			item->setOverlay(true);
-			item->setPos(x, y);
-			item->setAnim(anim);
+			item.setOverlay(true);
+			item.setPos(x, y);
+			item.setAnim(anim);
 
 			std::string slot = slot_list[index];
-			item->setClickLeftCb([slot]()
+			item.setClickLeftCb([slot]()
 			{	cb_select_slot(slot);});
 
 			if (anim->getWidth() > max_w)
@@ -771,18 +544,16 @@ static void compose_equipment(Context *ctx, ItemArray &itemArray)
 
 			if (equippedIconName.empty() == false)
 			{
-				auto itemOwner = std::make_unique<SdlItem>();
-				SdlItem *item = itemOwner.get();
-				itemArray.push_back(std::move(itemOwner));
+				SdlItem &item = add_item(itemArray);
 
 				anim2 = imageDB_get_anim(ctx, equippedIconName);
 
-				item->setOverlay(true);
-				item->setPos(x - anim->getWidth(), y);
-				item->setAnim(anim2);
+				item.setOverlay(true);
+				item.setPos(x - anim->getWidth(), y);
+				item.setAnim(anim2);
 
 				std::string slot = slot_list[index];
-				item->setClickLeftCb([slot]()
+				item.setClickLeftCb([slot]()
 				{	cb_select_slot(slot);});
 
 				if (h1 < anim->getHeight())
@@ -803,15 +574,13 @@ static void compose_equipment(Context *ctx, ItemArray &itemArray)
 			{
 				anim3 = imageDB_get_anim(ctx, cursor_equipment);
 
-				auto itemOwner = std::make_unique<SdlItem>();
-				SdlItem *item = itemOwner.get();
-				itemArray.push_back(std::move(itemOwner));
+				SdlItem &item = add_item(itemArray);
 
 				// Center on icon
-				item->setOverlay(true);
-				item->setPos(x - (anim3->getWidth() - anim->getWidth()) / 2,
+				item.setOverlay(true);
+				item.setPos(x - (anim3->getWidth() - anim->getWidth()) / 2,
 						y - (anim3->getHeight() - anim->getWidth()) / 2);
-				item->setAnim(anim3);
+				item.setAnim(anim3);
 			}
 		}
 
@@ -861,17 +630,15 @@ static void compose_equipment(Context *ctx, ItemArray &itemArray)
 
 		if (!inventoryIconName.empty())
 		{
-			auto itemOwner = std::make_unique<SdlItem>();
-			SdlItem *item = itemOwner.get();
-			itemArray.push_back(std::move(itemOwner));
+			SdlItem &item = add_item(itemArray);
 
 			anim = imageDB_get_anim(ctx, inventoryIconName);
 
-			item->setOverlay(true);
-			item->setPos(sw - anim->getWidth(), y);
-			item->setAnim(anim);
+			item.setOverlay(true);
+			item.setPos(sw - anim->getWidth(), y);
+			item.setAnim(anim);
 
-			item->setClickLeftCb([]()
+			item.setClickLeftCb([]()
 			{	show_inventory();});
 		}
 	}
@@ -891,15 +658,13 @@ static void compose_equipment(Context *ctx, ItemArray &itemArray)
 			inventoryIconAnim = anim_create_color(max_w, max_h, 0x7f7f7f7f);
 		}
 
-		auto itemOwner = std::make_unique<SdlItem>();
-		SdlItem *item = itemOwner.get();
-		itemArray.push_back(std::move(itemOwner));
+		SdlItem &item = add_item(itemArray);
 
-		item->setOverlay(true);
-		item->setPos(sw - inventoryIconAnim->getWidth(), y);
-		item->setAnim(inventoryIconAnim);
+		item.setOverlay(true);
+		item.setPos(sw - inventoryIconAnim->getWidth(), y);
+		item.setAnim(inventoryIconAnim);
 
-		item->setClickLeftCb([]()
+		item.setClickLeftCb([]()
 		{	show_inventory();});
 	}
 }
@@ -943,30 +708,33 @@ static void main_compose(Context *ctx, ItemArray &itemArray)
 	compose_equipment(ctx, itemArray);
 
 	sdl_add_down_key_cb(SDL_SCANCODE_I, show_inventory);
-	sdl_add_down_key_cb(SDL_SCANCODE_UP, key_up);
-	sdl_add_up_key_cb(SDL_SCANCODE_UP, key_up_released);
-	sdl_add_down_key_cb(SDL_SCANCODE_KP_8, key_up);
-	sdl_add_up_key_cb(SDL_SCANCODE_KP_8, key_up_released);
-	sdl_add_down_key_cb(SDL_SCANCODE_DOWN, key_down);
-	sdl_add_up_key_cb(SDL_SCANCODE_DOWN, key_down_released);
-	sdl_add_down_key_cb(SDL_SCANCODE_KP_2, key_down);
-	sdl_add_up_key_cb(SDL_SCANCODE_KP_2, key_down_released);
-	sdl_add_down_key_cb(SDL_SCANCODE_LEFT, key_left);
-	sdl_add_up_key_cb(SDL_SCANCODE_LEFT, key_left_released);
-	sdl_add_down_key_cb(SDL_SCANCODE_KP_4, key_left);
-	sdl_add_up_key_cb(SDL_SCANCODE_KP_4, key_left_released);
-	sdl_add_down_key_cb(SDL_SCANCODE_RIGHT, key_right);
-	sdl_add_up_key_cb(SDL_SCANCODE_RIGHT, key_right_released);
-	sdl_add_down_key_cb(SDL_SCANCODE_KP_6, key_right);
-	sdl_add_up_key_cb(SDL_SCANCODE_KP_6, key_right_released);
-	sdl_add_down_key_cb(SDL_SCANCODE_KP_7, key_up_left);
-	sdl_add_up_key_cb(SDL_SCANCODE_KP_7, key_up_left_released);
-	sdl_add_down_key_cb(SDL_SCANCODE_KP_9, key_up_right);
-	sdl_add_up_key_cb(SDL_SCANCODE_KP_9, key_up_right_released);
-	sdl_add_down_key_cb(SDL_SCANCODE_KP_1, key_down_left);
-	sdl_add_up_key_cb(SDL_SCANCODE_KP_1, key_down_left_released);
-	sdl_add_down_key_cb(SDL_SCANCODE_KP_3, key_down_right);
-	sdl_add_up_key_cb(SDL_SCANCODE_KP_3, key_down_right_released);
+	for (const MovementKey &key : movementKeys)
+	{
+		const char *actionKey = key.actionKey;
+		sdl_add_down_key_cb(key.down, [actionKey]()
+		{
+			Context *ctx = context_get_player();
+			try
+			{
+				network_send_action(*(ctx->getConnection()),
+						getDataManager().get<std::string>("", CLIENT_CONF_FILE, { actionKey }), {});
+			} catch (...)
+			{
+			}
+		});
+		sdl_add_up_key_cb(key.up, [actionKey]()
+		{
+			Context *ctx = context_get_player();
+			try
+			{
+				network_send_action_stop(*(ctx->getConnection()),
+						getDataManager().get<std::string>("", CLIENT_CONF_FILE, { actionKey }));
+			} catch (...)
+			{
+			}
+		});
+	}
+
 	sdl_add_down_key_cb(SDL_SCANCODE_ESCAPE, cb_main_quit);
 	sdl_add_down_key_cb(SDL_SCANCODE_SCROLLLOCK, cb_print_coord);
 }
@@ -996,12 +764,7 @@ void cb_inventory_select(const std::string &itemId)
 static void compose_inventory(Context *ctx, ItemArray &itemArray)
 {
 	std::string description;
-	static TTF_Font *font = nullptr;
-
-	if (font != nullptr)
-	{
-		font = font_get(ctx, ITEM_FONT, ITEM_FONT_SIZE);
-	}
+	TTF_Font *font = font_get(ctx, ITEM_FONT, ITEM_FONT_SIZE);
 
 	inventoryArray.clear();
 
@@ -1093,23 +856,21 @@ static void compose_inventory(Context *ctx, ItemArray &itemArray)
 			int w = 0;
 			int h = 0;
 
-			auto itemOwner = std::make_unique<SdlItem>();
-			SdlItem *item = itemOwner.get();
-			itemArray.push_back(std::move(itemOwner));
+			SdlItem &item = add_item(itemArray);
 
-			item->setPos(x, 0);
-			item->setAnim(anim);
+			item.setPos(x, 0);
+			item.setAnim(anim);
 			if (quantity > 1)
 			{
-				item->setText(std::to_string(quantity));
+				item.setText(std::to_string(quantity));
 
 				static constexpr Uint32 BACKGROUND_COLOR = 0xFFFFFF40;
-				item->setBackGroudColor(BACKGROUND_COLOR);
-				item->setFont(font);
-				sdl_get_string_size(item->getFont(), item->getText(), &w, &h);
+				item.setBackGroudColor(BACKGROUND_COLOR);
+				item.setFont(font);
+				sdl_get_string_size(item.getFont(), item.getText(), &w, &h);
 			}
 
-			item->setOverlay(true);
+			item.setOverlay(true);
 			if (w > anim->getWidth())
 			{
 				x += w;
@@ -1120,7 +881,7 @@ static void compose_inventory(Context *ctx, ItemArray &itemArray)
 			}
 
 			std::string itemId = inventoryId;
-			item->setClickLeftCb([itemId]()
+			item.setClickLeftCb([itemId]()
 			{	cb_inventory_select(itemId);});
 		}
 	}
@@ -1205,13 +966,11 @@ static void compose_inventory_select(Context *ctx,
 
 	if (isItemFound == true)
 	{
-		auto itemOwner = std::make_unique<SdlItem>();
-		SdlItem *item = itemOwner.get();
-		itemArray.push_back(std::move(itemOwner));
+		SdlItem &item = add_item(itemArray);
 
-		item->setPos(x, 0);
-		item->setAnim(animCursor);
-		item->setOverlay(true);
+		item.setPos(x, 0);
+		item.setAnim(animCursor);
+		item.setOverlay(true);
 	}
 }
 
@@ -1279,11 +1038,9 @@ static void compose_popup(Context *ctx, ItemArray &itemArray)
 
 	draw_background(ctx, itemArray);
 
-	static TTF_Font *font = font_get(ctx, SPEAK_FONT, SPEAK_FONT_SIZE);
+	TTF_Font *font = font_get(ctx, SPEAK_FONT, SPEAK_FONT_SIZE);
 
-	sdl_free_mousecb();
-	sdl_add_mousecb(MOUSE_WHEEL_UP, cb_wheel_up);
-	sdl_add_mousecb(MOUSE_WHEEL_DOWN, cb_wheel_down);
+	register_wheel_cbs(cb_wheel_up, cb_wheel_down);
 
 	std::vector<std::string> popupData = popupFifo.top();
 
@@ -1304,18 +1061,16 @@ static void compose_popup(Context *ctx, ItemArray &itemArray)
 			}
 			std::shared_ptr<SiAnim> anim = imageDB_get_anim(ctx, *iter);
 
-			auto itemOwner = std::make_unique<SdlItem>();
-			SdlItem *item = itemOwner.get();
-			itemArray.push_back(std::move(itemOwner));
+			SdlItem &item = add_item(itemArray);
 
-			item->setPos(x, y - popupOffset);
-			item->setAnim(anim);
-			item->setOverlay(true);
+			item.setPos(x, y - popupOffset);
+			item.setAnim(anim);
+			item.setOverlay(true);
 
 			if (actionParams != nullptr)
 			{
 				ActionParam params = *actionParams;
-				item->setClickLeftCb([params]()
+				item.setClickLeftCb([params]()
 				{	cb_popup(params);});
 				actionParams.reset();
 			}
@@ -1333,22 +1088,20 @@ static void compose_popup(Context *ctx, ItemArray &itemArray)
 				break;
 			}
 
-			auto itemOwner = std::make_unique<SdlItem>();
-			SdlItem *item = itemOwner.get();
-			itemArray.push_back(std::move(itemOwner));
+			SdlItem &item = add_item(itemArray);
 
-			item->setText(*iter);
-			item->setFont(font);
-			sdl_get_string_size(item->getFont(), item->getText(), &width,
+			item.setText(*iter);
+			item.setFont(font);
+			sdl_get_string_size(item.getFont(), item.getText(), &width,
 					&height);
-			item->setPos(x, y - popupOffset);
-			item->setShape(width, height);
-			item->setOverlay(true);
+			item.setPos(x, y - popupOffset);
+			item.setShape(width, height);
+			item.setOverlay(true);
 
 			if (actionParams != nullptr)
 			{
 				ActionParam params = *actionParams;
-				item->setClickLeftCb([params]()
+				item.setClickLeftCb([params]()
 				{	cb_popup(params);});
 				actionParams.reset();
 			}
