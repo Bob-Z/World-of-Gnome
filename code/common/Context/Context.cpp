@@ -333,7 +333,7 @@ void context_add_or_update_from_network_frame(const Context &receivedCtx)
 
 			if (receivedCtx.isInGame() == false)
 			{
-				LOG("Deleting context " + receivedCtx.getConnection()->getUserName() + " / " + receivedCtx.getCharacterName());
+				LOG("Deleting context " + receivedCtx.getId() + " / " + receivedCtx.getCharacterName());
 				context_free(ctx);
 			}
 			context_unlock_list();
@@ -344,6 +344,11 @@ void context_add_or_update_from_network_frame(const Context &receivedCtx)
 	}
 
 	context_unlock_list();
+
+	if (receivedCtx.isInGame() == false)
+	{
+		return;
+	}
 
 	LOG("Creating context " + receivedCtx.getCharacterName());
 	ctx = context_new();

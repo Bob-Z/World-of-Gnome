@@ -154,11 +154,19 @@ int character_disconnect(const char *id)
 {
 	Context *ctx;
 
-	ERR("Disconnecting " + std::string(id));
+	LOG("Disconnecting " + std::string(id));
 
 	ctx = context_find(id);
+	if (ctx == nullptr)
+	{
+		return -1;
+	}
+
 	ctx->setInGame(false);
-	ctx->getConnection()->setConnected(false);
+	if (ctx->getConnection() != nullptr)
+	{
+		ctx->getConnection()->setConnected(false);
+	}
 	context_spread(ctx);
 
 	if (ctx->isNpcActive())

@@ -59,7 +59,7 @@ void network_send_text(const std::string & id, const std::string & text)
 	message.mutable_text()->set_text(text);
 	std::string serialized_data = message.SerializeAsString();
 
-	LOG("[network] Send text to " + id);
+	LOG("[network] Send text " + text + " to " + id);
 	network_send_command(*(context->getConnection()), serialized_data, false);
 }
 
@@ -490,11 +490,6 @@ void network_send_playable_character(Connection & connection, const std::vector<
 void network_send_context_to_context(Context * dest_ctx, Context * src_ctx)
 {
 	if (dest_ctx->isNpc() == true)
-	{
-		return;
-	}
-	// Source context is not ready yet
-	if (src_ctx->isInGame() == false)
 	{
 		return;
 	}
