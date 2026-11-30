@@ -631,9 +631,18 @@ extern "C" const char* SDL_GetError(void)
 extern "C" int SDL_PollEvent(SDL_Event *event)
 {
 	TESTING_REAL(SDL_PollEvent);
+	int ret;
 	if (testing_events_enabled() == true)
 	{
-		return testing_poll_event(event);
+		ret = testing_poll_event(event);
 	}
-	return real_SDL_PollEvent(event);
+	else
+	{
+		ret = real_SDL_PollEvent(event);
+	}
+	if (ret == 1)
+	{
+		testing_record_event(event);
+	}
+	return ret;
 }

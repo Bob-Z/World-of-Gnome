@@ -40,7 +40,7 @@
 #include <string>
 #include <Testing.h>
 
-const char optstring[] = "?i:u:p:l:f:F:tPmc:DEH";
+const char optstring[] = "?i:u:p:l:f:F:tPmc:DEHr:";
 const struct option longopts[] =
 {
 { "ip", required_argument, nullptr, 'i' },
@@ -56,6 +56,7 @@ const struct option longopts[] =
 { "dump_UI", no_argument, nullptr, 'D' },
 { "events", no_argument, nullptr, 'E' },
 { "headless", no_argument, nullptr, 'H' },
+{ "record", required_argument, nullptr, 'r' },
 { nullptr, 0, nullptr, 0 } };
 
 ContextContainer contextContainer;
@@ -91,6 +92,7 @@ int main(int argc, char **argv)
 	bool dumpUi = false;
 	bool headless = false;
 	bool events = false;
+	std::string recordFile;
 	int opt_ret = 0;
 	while ((opt_ret = getopt_long(argc, argv, optstring, longopts, nullptr))
 			!= -1)
@@ -136,6 +138,9 @@ int main(int argc, char **argv)
 		case 'E':
 			events = true;
 			break;
+		case 'r':
+			recordFile = std::string(optarg);
+			break;
 		default:
 			printf("HELP:\n\n");
 			printf("-i --ip : Set a server IP\n");
@@ -153,11 +158,13 @@ int main(int argc, char **argv)
 			printf("   -D and -H are independent and can be combined\n");
 			printf("-E --events: Read synthetic UI events from stdin\n");
 			printf("   Event format: mouse_move X Y | mouse_down|up BUTTON X Y | key_down|up CODE | wait MS | quit\n");
+			printf("-r --record: Record user input to FILE (replay with: -E < FILE, optionally -H)\n");
 			exit(0);
 		}
 	}
 
 	testing_init(dumpUi, headless, events);
+	testing_set_record_file(recordFile);
 	if (testing_headless_enabled() == false)
 	{
 		sdl_init(TITLE_NAME, !maxfps);

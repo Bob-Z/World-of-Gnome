@@ -29,6 +29,11 @@
   SDL session is driven from stdin. Without eventsEnabled, SDL_PollEvent
   uses the real SDL event queue.
 
+  Input recording is independent of the three switches. With a recording
+  file configured, every event returned by SDL_PollEvent is appended to it
+  in the same format accepted by the eventsEnabled switch, so the session
+  can be replayed with: wog_client -H -E < recording_file
+
   Events are read as one command per line (blank lines and # comments are
   ignored):
 
@@ -50,5 +55,12 @@ bool testing_headless_enabled();
 bool testing_events_enabled();
 void testing_log(const std::string &message);
 int testing_poll_event(void *event);
+
+// Record the events returned by SDL_PollEvent into a file using the syntax
+// consumed by -E. An empty path disables recording. Call testing_record_event
+// for each event returned to the client.
+void testing_set_record_file(const std::string & path);
+bool testing_record_enabled();
+void testing_record_event(const void * event);
 
 #endif /* TESTING_H */
