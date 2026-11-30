@@ -141,6 +141,7 @@ static int manage_context(const pb::Context& incoming_context)
 static int manage_text(const pb::Text& text)
 {
 	textview_add_line(text.text());
+	screen_compose();
 
 	return true;
 }
