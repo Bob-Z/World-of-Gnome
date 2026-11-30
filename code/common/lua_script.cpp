@@ -90,34 +90,7 @@ int execute_script(lua_State* lua_vm, const std::string & script, const std::vec
 	return l_ReturnValue;
 }
 
-/*******************************************************************************
- Convert a null-terminated array of parameters into the vector form
- *******************************************************************************/
-std::vector<std::string> to_parameter_vector(const char ** parameters)
-{
-	std::vector<std::string> result;
-	if (parameters != nullptr)
-	{
-		while (*parameters != nullptr)
-		{
-			result.emplace_back(*parameters);
-			++parameters;
-		}
-	}
-	return result;
-}
 } // namespace
-
-/*******************************************************************************
- Execute the given script with its parameters
- return -1 on error or return value from execution
- *******************************************************************************/
-int lua_execute_script(lua_State* lua_vm, Lock & lock, const char * script, const char ** parameters)
-{
-	LockGuard guard(lock);
-
-	return execute_script(lua_vm, script, to_parameter_vector(parameters));
-}
 
 /*******************************************************************************
  Execute the given script with its parameters

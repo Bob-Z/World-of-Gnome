@@ -26,7 +26,6 @@
 #include <string>
 #include <vector>
 
-int lua_execute_script(lua_State* lua_vm, Lock & lock, const char * script, const char ** parameters);
 int lua_execute_script(lua_State* lua_vm, Lock & lock, const std::string & script, const std::vector<std::string> & params);
 
 #endif
