@@ -1,5 +1,7 @@
 {
-"text           ": "Eat an apple",
-"icon           ": [ "action/black.jpg" ],
-"script ": "eat_apple.lua"
+  "text": "Eat an apple",
+  "icon": [
+    "action/black.jpg"
+  ],
+  "script": "eat_apple.lua"
 }

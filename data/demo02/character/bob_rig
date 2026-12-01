@@ -1,10 +1,21 @@
-draw_script     = "draw/smooth.lua"
-marquee		= "goblin_marquee.png";
-sprite		= "goblin.gif";
-name = "Rig";
-inventory = [ "A0006" ];
-type = "gob";
-map = "forest";
-tile_x = 4;
-tile_y = 11;
-action = [ "add_white", "add_black", "get", "drop_item", "get_apple", "eat_apple" ];
+{
+  "draw_script": "draw/smooth.lua",
+  "marquee": "goblin_marquee.png",
+  "sprite": "goblin.gif",
+  "name": "Rig",
+  "inventory": [
+    "A0006"
+  ],
+  "type": "gob",
+  "map": "forest",
+  "tile_x": 4,
+  "tile_y": 11,
+  "action": [
+    "add_white",
+    "add_black",
+    "get",
+    "drop_item",
+    "get_apple",
+    "eat_apple"
+  ]
+}

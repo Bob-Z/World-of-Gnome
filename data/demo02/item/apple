@@ -1,2 +1,4 @@
-template="apple";
-quantity=7;
+{
+  "template": "apple",
+  "quantity": 7
+}

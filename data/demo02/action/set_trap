@@ -1,5 +1,7 @@
 {
-"text           ": "Set a trap on the floor",
-"icon           ": [ "action/gray.jpg" ],
-"script ": "set_trap.lua"
+  "text": "Set a trap on the floor",
+  "icon": [
+    "action/gray.jpg"
+  ],
+  "script": "set_trap.lua"
 }

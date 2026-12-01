@@ -1,9 +1,14 @@
-draw_script     = "draw/smooth.lua"
-marquee         = "knight_marquee.jpg";
-sprite          = "knight.gif";
-map       = "village";
-tile_x         = 0;
-tile_y         = 0;
-#default action for this kind of avatar
-action          = [ "add_white" ];
-allowed_tile	= [ "ground" ];
+{
+  "draw_script": "draw/smooth.lua",
+  "marquee": "knight_marquee.jpg",
+  "sprite": "knight.gif",
+  "map": "village",
+  "tile_x": 0,
+  "tile_y": 0,
+  "action": [
+    "add_white"
+  ],
+  "allowed_tile": [
+    "ground"
+  ]
+}
