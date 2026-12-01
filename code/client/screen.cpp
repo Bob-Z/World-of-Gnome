@@ -338,7 +338,11 @@ void screen_display(Context * ctx)
 
 		display_fps(ctx);
 
-		calculate_camera_position(ctx);
+		// No camera on LOGIN screen
+		if(camera.getScreen() != Screen::LOGIN)
+		{
+			calculate_camera_position(ctx);
+		}
 
 		sdl_blit_to_screen();
 
