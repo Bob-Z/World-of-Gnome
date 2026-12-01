@@ -251,7 +251,10 @@ json & DataManager::loadJsonFile(const std::string & filePath)
 	{
 		m_jsonPool.insert(std::pair<std::string, json>(filePath, object));
 
-		LOG("[DataManager] File " + filePath + " loaded");
+		if(object != nullptr)
+		{
+			LOG("[DataManager] File " + filePath + " loaded");
+		}
 
 		return m_jsonPool.at(filePath);
 	} catch (json::exception& e)
