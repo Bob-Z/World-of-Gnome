@@ -62,11 +62,11 @@ public:
 			return json.get<T>();
 		} catch (json::exception &e)
 		{
-			ERR("JSON error on table:" + table + ", file:" + file + " : " + std::string(e.what()));
+			ERR("JSON error on table: \"" + table + "\", file: \"" + file + "\" : " + std::string(e.what()));
 			throw;
 		} catch (...)
 		{
-			ERR("JSON error on table:" + table + ", file:" + file);
+			ERR("JSON error on table: \"" + table + "\", file: \"" + file + "\"");
 			throw;
 		}
 	}
