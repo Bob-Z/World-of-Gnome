@@ -137,8 +137,8 @@ int inventory_add(const char *ctx_id, const char *item_id)
 }
 
 /***************************************************************************
- return an item ID of an item in inventory with specified name
- the returned string must be freed
+ Return the ID of the first inventory item with the specified name.
+ Returns an empty string if not found.
  ***************************************************************************/
 std::string inventory_get_by_name(const char *id, const char *item_name)
 {
@@ -148,25 +148,22 @@ std::string inventory_get_by_name(const char *id, const char *item_name)
 	if (context == nullptr)
 	{
 		ERR_DESIGN("Could not find context " + std::string(id));
-		return std::string();
+		return {};
 	}
 
 	if (entry_read_list(CHARACTER_TABLE, context->getId(),
 			name_list, { CHARACTER_KEY_INVENTORY }) == false)
 	{
-		return std::string();
+		return {};
 	}
 
 	for (const auto &itemId : name_list)
 	{
-		std::string name = item_get_name(itemId);
-		if (name.empty() == false)
+		const std::string name = item_get_name(itemId);
+		if (!name.empty() && name == item_name)
 		{
-			if (item_name == name)
-			{
-				return itemId;
-			}
+			return itemId;
 		}
 	}
-	return std::string();
+	return {};
 }

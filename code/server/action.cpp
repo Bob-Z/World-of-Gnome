@@ -1600,13 +1600,10 @@ static int l_inventory_add(lua_State *L)
  */
 static int l_inventory_get_by_name(lua_State *L)
 {
-	const char *id;
-	const char *item_name;
-	std::string res;
+	const char *id = luaL_checkstring(L, -2);
+	const char *item_name = luaL_checkstring(L, -1);
+	const std::string res = inventory_get_by_name(id, item_name);
 
-	id = luaL_checkstring(L, -2);
-	item_name = luaL_checkstring(L, -1);
-	res = inventory_get_by_name(id, item_name);
 	if (res.empty())
 	{
 		lua_pushnil(L);
