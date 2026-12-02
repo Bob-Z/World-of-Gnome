@@ -30,7 +30,7 @@
 Connection::Connection() :
 		m_socket(0), m_lockSend(), m_socketData(0), m_lockSendData(),
 		m_lockHostName(), m_hostName(), m_lockUserName(), m_userName(),
-		m_connected(false), m_socketReader(), m_socketDataReader()
+		m_connected(std::make_shared<std::atomic<bool> >(false)), m_socketReader(), m_socketDataReader()
 {
 	m_sendChannel.thread = std::thread(&Connection::sendWorker, this, m_sendChannel.state);
 	m_sendDataChannel.thread = std::thread(&Connection::sendWorker, this, m_sendDataChannel.state);
@@ -83,19 +83,22 @@ void Connection::setSocketData(TCPsocket socketData)
 /*****************************************************************************/
 bool Connection::isConnected() const
 {
-	return m_connected;
+	return m_connected && m_connected->load();
 }
 
 /*****************************************************************************/
 void Connection::setConnected(bool connected)
 {
-	m_connected = connected;
+	if (m_connected)
+	{
+		m_connected->store(connected);
+	}
 }
 
 /*****************************************************************************/
 const std::atomic<bool> * Connection::connectedFlag() const
 {
-	return &m_connected;
+	return m_connected.get();
 }
 
 /*****************************************************************************/
@@ -129,7 +132,8 @@ void Connection::setDataToken(const std::string& dataToken)
 /*****************************************************************************/
 void Connection::send(const std::string &m_serializedData, const bool m_isData)
 {
-	if (isConnected() == false)
+	std::shared_ptr<std::atomic<bool> > connected = m_connected;
+	if (connected == nullptr || connected->load() == false)
 	{
 		return;
 	}
@@ -154,6 +158,8 @@ void Connection::send(const std::string &m_serializedData, const bool m_isData)
 		return;
 	}
 
+	std::string userName = getUserName();
+
 	LockGuard guard(*lock);
 
 	//send frame size
@@ -162,8 +168,8 @@ void Connection::send(const std::string &m_serializedData, const bool m_isData)
 	int l_BytesWritten = SDLNet_TCP_Send(socket, &length, sizeof(length));
 	if (l_BytesWritten != sizeof(length))
 	{
-		ERR_USER("Could not send command to " + getUserName());
-		setConnected(false);
+		ERR_USER("Could not send command to " + userName);
+		connected->store(false);
 	}
 	else
 	{
@@ -173,8 +179,8 @@ void Connection::send(const std::string &m_serializedData, const bool m_isData)
 		l_BytesWritten = SDLNet_TCP_Send(socket, m_serializedData.c_str(), m_serializedData.size());
 		if (l_BytesWritten != static_cast<int>(m_serializedData.size()))
 		{
-			ERR_USER("Could not send command to " + getUserName());
-			setConnected(false);
+			ERR_USER("Could not send command to " + userName);
+			connected->store(false);
 		}
 	}
 
@@ -245,6 +251,7 @@ void Connection::disconnect()
 			}
 			else
 			{
+				channel.state->orphaned.store(true);
 				ERR("Send worker did not stop in time; detaching to avoid shutdown hang");
 				channel.thread.detach();
 			}
@@ -286,8 +293,26 @@ void Connection::enqueueSend(std::string serializedData, bool isData)
 		}
 		if (state.queue.size() >= MAX_SEND_QUEUE_SIZE)
 		{
-			ERR("Dropping outgoing message: send queue full (" + std::to_string(state.queue.size()) + ")");
-			return;
+			bool dropped = false;
+			if (isData == false)
+			{
+				for (auto it = state.queue.begin(); it != state.queue.end(); ++it)
+				{
+					if (it->isData == true)
+					{
+						state.queue.erase(it);
+						ERR("Dropping queued data message to make room for main message");
+						dropped = true;
+						break;
+					}
+				}
+			}
+
+			if (dropped == false)
+			{
+				ERR("Dropping outgoing message: send queue full (" + std::to_string(state.queue.size()) + ")");
+				return;
+			}
 		}
 		SendItem item;
 		item.data = std::move(serializedData);
@@ -318,6 +343,12 @@ void Connection::sendWorker(std::shared_ptr<SendChannelState> state)
 
 			item = std::move(state->queue.front());
 			state->queue.pop_front();
+		}
+
+		if (state->orphaned.load() == true)
+		{
+			state->exited.store(true);
+			return;
 		}
 
 		send(item.data, item.isData);

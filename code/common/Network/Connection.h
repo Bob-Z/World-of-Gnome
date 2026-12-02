@@ -85,7 +85,7 @@ private:
 
 	// User logged with the correct password, or NPC activated. Written from
 	// the GUI thread and read/written by the network threads.
-	std::atomic<bool> m_connected;
+	std::shared_ptr<std::atomic<bool> > m_connected;
 
 	std::thread::id m_socketReader;
 	std::thread::id m_socketDataReader;
@@ -105,6 +105,7 @@ private:
 		std::deque<SendItem> queue;
 		bool stop = false;
 		std::atomic<bool> exited{false};
+		std::atomic<bool> orphaned{false};
 	};
 
 	struct SendChannel
