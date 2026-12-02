@@ -23,6 +23,7 @@
 #include "context_server.h"
 #include "Context.h"
 #include "LockGuard.h"
+#include <algorithm>
 #include <const.h>
 #include <cstdio>
 #include <cstring>
@@ -380,14 +381,9 @@ int map_set_tile_array(const char *map, int layer, const char **tile_array)
 		i++;
 	}
 
-	std::vector<char *> data;
-	for (auto &tile : previous_tile)
-	{
-		data.push_back(const_cast<char*>(tile.c_str()));
-	}
-	data.push_back(nullptr);
+	std::vector<std::string> data = previous_tile;
 
-	if (entry_write_list(MAP_TABLE.c_str(), map, data.data(), { layer_name, MAP_KEY_SET }) == true)
+	if (entry_write_list(MAP_TABLE, map, data, { layer_name, MAP_KEY_SET }) == true)
 	{
 		context_broadcast_map(map);
 	}
@@ -1070,29 +1066,16 @@ int map_add_layer(const char *map_name, int layer, int w, int h, int tile_w,
 		}
 	}
 
-	int i;
-	std::vector<char *> tile_array((w * h) + 1, nullptr);
+	std::vector<std::string> tile_array(w * h, default_tile);
 
-	// Write default tile
-	for (i = 0; i < (w * h); i++)
-	{
-		tile_array[i] = const_cast<char *>(default_tile);
-	}
-	tile_array[i] = nullptr; // End of list
-
-	if (entry_write_list(MAP_TABLE.c_str(), map_name, tile_array.data(), { layer_name, MAP_KEY_SET }) == false)
+	if (entry_write_list(MAP_TABLE, map_name, tile_array, { layer_name, MAP_KEY_SET }) == false)
 	{
 		return false;
 	}
 
-	// Write default type
-	for (i = 0; i < (w * h); i++)
-	{
-		tile_array[i] = const_cast<char *>(default_type);
-	}
-	tile_array[i] = nullptr; // End of list
+	std::fill(tile_array.begin(), tile_array.end(), default_type);
 
-	if (entry_write_list(MAP_TABLE.c_str(), map_name, tile_array.data(), { layer_name, MAP_KEY_TYPE }) == false)
+	if (entry_write_list(MAP_TABLE, map_name, tile_array, { layer_name, MAP_KEY_TYPE }) == false)
 	{
 		return false;
 	}

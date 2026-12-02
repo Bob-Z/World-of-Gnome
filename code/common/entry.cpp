@@ -59,7 +59,7 @@ static std::vector<std::string> splitPath(const std::string &path)
 }
 
 /*****************************************************************************/
-static bool containsKey(DataManager &dm, const char *table, const char *file,
+static bool containsKey(DataManager &dm, const std::string &table, const std::string &file,
 		const std::vector<std::string> &path, const std::string &key)
 {
 	try
@@ -79,7 +79,7 @@ static bool containsKey(DataManager &dm, const char *table, const char *file,
 }
 
 /*****************************************************************************/
-static bool groupExists(DataManager &dm, const char *table, const char *file,
+static bool groupExists(DataManager &dm, const std::string &table, const std::string &file,
 		const std::vector<std::string> &path)
 {
 	try
@@ -93,7 +93,7 @@ static bool groupExists(DataManager &dm, const char *table, const char *file,
 }
 
 /*****************************************************************************/
-static std::string __get_unused_group_on_path(const char *table, const char *file,
+static std::string __get_unused_group_on_path(const std::string &table, const std::string &file,
 		const std::vector<std::string> &path)
 {
 	DataManager &dm = getDataManager();
@@ -111,7 +111,7 @@ static std::string __get_unused_group_on_path(const char *table, const char *fil
 }
 
 /*****************************************************************************/
-static std::string __get_unused_group(const char *table, const char *file,
+static std::string __get_unused_group(const std::string &table, const std::string &file,
 		const std::vector<std::string> &path)
 {
 	DataManager &dm = getDataManager();
@@ -138,8 +138,8 @@ static std::string __get_unused_group(const char *table, const char *file,
 }
 
 /*****************************************************************************/
-static std::string __copy_group(const char *src_table, const char *src_file,
-		const char *dst_table, const char *dst_file, const char *group_name,
+static std::string __copy_group(const std::string &src_table, const std::string &src_file,
+		const std::string &dst_table, const std::string &dst_file, const std::string &group_name,
 		const std::vector<std::string> &path)
 {
 	std::vector<std::string> srcPath = path;
@@ -309,26 +309,15 @@ int entry_write_list_index(const std::string &table, const std::string &file,
 }
 
 /*****************************************************************************/
-int entry_write_list(const char *table, const char *file, char **data,
-		const std::vector<std::string> &path)
+int entry_write_list(const std::string &table, const std::string &file,
+		const std::vector<std::string> &data, const std::vector<std::string> &path)
 {
-	int ret = false;
-
-	std::vector<std::string> list;
-	for (int i = 0; data[i] != nullptr; i++)
-	{
-		list.push_back(data[i]);
-	}
-
-	ret = getDataManager().set<std::vector<std::string> >(table, file, path,
-			list);
-
-	return ret;
+	return getDataManager().set<std::vector<std::string> >(table, file, path, data);
 }
 
 /*****************************************************************************/
-int entry_add_to_list(const char *table, const char *file,
-		const char *to_be_added, const std::vector<std::string> &path)
+int entry_add_to_list(const std::string &table, const std::string &file,
+		const std::string &to_be_added, const std::vector<std::string> &path)
 {
 	int ret = false;
 
@@ -349,7 +338,7 @@ int entry_add_to_list(const char *table, const char *file,
 }
 
 /*****************************************************************************/
-int entry_remove_group(const char *table, const char *file, const char *group,
+int entry_remove_group(const std::string &table, const std::string &file, const std::string &group,
 		const std::vector<std::string> &parentPath)
 {
 	std::vector<std::string> path = parentPath;
@@ -359,7 +348,7 @@ int entry_remove_group(const char *table, const char *file, const char *group,
 }
 
 /*****************************************************************************/
-std::string entry_get_unused_list_entry(const char *table, const char *file,
+std::string entry_get_unused_list_entry(const std::string &table, const std::string &file,
 		const std::vector<std::string> &path)
 {
 	char tag[16];
@@ -397,7 +386,7 @@ std::string entry_get_unused_list_entry(const char *table, const char *file,
 }
 
 /*****************************************************************************/
-std::string entry_get_unused_group(const char *table, const char *file,
+std::string entry_get_unused_group(const std::string &table, const std::string &file,
 		const std::vector<std::string> &path)
 {
 	return __get_unused_group(table, file, path);
@@ -424,8 +413,8 @@ int entry_get_group_list(const std::string &table, const std::string &file,
 }
 
 /*****************************************************************************/
-int entry_remove_from_list(const char *table, const char *file,
-		const char *to_be_removed, const std::vector<std::string> &path)
+int entry_remove_from_list(const std::string &table, const std::string &file,
+		const std::string &to_be_removed, const std::vector<std::string> &path)
 {
 	int ret = false;
 
@@ -453,7 +442,7 @@ int entry_remove_from_list(const char *table, const char *file,
 }
 
 /*****************************************************************************/
-int entry_list_create(const char *table, const char *file,
+int entry_list_create(const std::string &table, const std::string &file,
 		const std::vector<std::string> &path)
 {
 	if (getDataManager().has(table, file, path))
@@ -466,7 +455,7 @@ int entry_list_create(const char *table, const char *file,
 }
 
 /*****************************************************************************/
-int entry_group_create(const char *table, const char *file,
+int entry_group_create(const std::string &table, const std::string &file,
 		const std::vector<std::string> &path)
 {
 	if (getDataManager().has(table, file, path))
@@ -478,8 +467,8 @@ int entry_group_create(const char *table, const char *file,
 }
 
 /*****************************************************************************/
-std::string entry_copy_group(const char *src_table, const char *src_file,
-		const char *dst_table, const char *dst_file, const char *group_name,
+std::string entry_copy_group(const std::string &src_table, const std::string &src_file,
+		const std::string &dst_table, const std::string &dst_file, const std::string &group_name,
 		const std::vector<std::string> &path)
 {
 	return __copy_group(src_table, src_file, dst_table, dst_file, group_name,
