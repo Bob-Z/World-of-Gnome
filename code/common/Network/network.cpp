@@ -31,14 +31,19 @@
 #include <SDL_net.h>
 #include <atomic>
 #include <memory>
+#include <mutex>
 #include <string>
 #include <thread>
 #include <utility>
+#include <vector>
 #include <wog.pb.h>
 
 namespace
 {
 std::atomic<bool> networkShutdown { false };
+std::mutex fileRequestBatchMutex;
+bool fileRequestBatchActive = false;
+std::vector<pb::FileReq> fileRequestBatch;
 }
 
 void network_request_shutdown()
@@ -64,6 +69,48 @@ void network_send_command(Connection &connection,
 	}).detach();
 }
 
+/*****************************************************************************/
+void network_begin_file_request_batch()
+{
+	std::lock_guard<std::mutex> guard(fileRequestBatchMutex);
+	fileRequestBatchActive = true;
+	fileRequestBatch.clear();
+}
+
+/*****************************************************************************/
+void network_flush_file_request_batch(Connection &connection)
+{
+	std::vector<pb::FileReq> batch;
+	{
+		std::lock_guard<std::mutex> guard(fileRequestBatchMutex);
+		fileRequestBatchActive = false;
+		batch.swap(fileRequestBatch);
+	}
+
+	if (batch.empty() == true)
+	{
+		return;
+	}
+
+	pb::ClientMessage message;
+	pb::FileReqList *list = message.mutable_file_req_list();
+	for (auto &req : batch)
+	{
+		*list->add_file() = std::move(req);
+	}
+
+	LOG("[network] Send FILE request list with " + std::to_string(batch.size()) + " files");
+	network_send_command(connection, message.SerializeAsString(), true);
+}
+
+/*****************************************************************************/
+void network_cancel_file_request_batch()
+{
+	std::lock_guard<std::mutex> guard(fileRequestBatchMutex);
+	fileRequestBatchActive = false;
+	fileRequestBatch.clear();
+}
+
 /*********************************************************************
  Client request a file
  It adds the local file checksum so that the server only send the file if it is different
@@ -82,6 +129,25 @@ void network_send_req_file(Connection &connection, const std::string &file_name)
 		crc.second = "0";
 	}
 
+	{
+		std::lock_guard<std::mutex> guard(fileRequestBatchMutex);
+		if (fileRequestBatchActive == true)
+		{
+			for (const auto &req : fileRequestBatch)
+			{
+				if (req.name() == file_name)
+				{
+					return;
+				}
+			}
+			pb::FileReq req;
+			req.set_name(file_name);
+			req.set_crc(crc.second);
+			fileRequestBatch.push_back(std::move(req));
+			return;
+		}
+	}
+
 	pb::ClientMessage message;
 	message.mutable_file()->set_name(file_name);
 	message.mutable_file()->set_crc(crc.second);
@@ -95,7 +161,7 @@ void network_send_req_file(Connection &connection, const std::string &file_name)
 /*********************************************************************
  Return false on error, true on OK
  *********************************************************************/
-bool network_read_bytes(TCPsocket socket, char *data, int size)
+bool network_read_bytes(TCPsocket socket, char *data, int size, const std::atomic<bool> * running)
 {
 	if (socket == 0)
 	{
@@ -119,6 +185,10 @@ bool network_read_bytes(TCPsocket socket, char *data, int size)
 	while (total != size)
 	{
 		if (networkShutdown == true)
+		{
+			break;
+		}
+		if (running != nullptr && running->load() == false)
 		{
 			break;
 		}
@@ -157,7 +227,7 @@ void network_send_file_data(Connection &connection, const std::string &name,
 	std::string serialized_data = message.SerializeAsString();
 
 	LOG("[network] Send file data for " + name);
-	network_send_command(connection, serialized_data, false);
+	network_send_command(connection, serialized_data, true);
 }
 
 /*********************************************************************

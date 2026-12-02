@@ -27,6 +27,7 @@
 #include "log.h"
 #include "lua_client.h"
 #include "lua_script.h"
+#include "network.h"
 #include "scr_create.h"
 #include "scr_login.h"
 #include "scr_play.h"
@@ -243,6 +244,12 @@ void screen_display(Context * ctx)
 {
 	while (screenRunning == true)
 	{
+		Connection *connection = ctx->getConnection();
+		if (connection != nullptr)
+		{
+			network_begin_file_request_batch();
+		}
+
 		frame_start(ctx);
 
 		// Consume the request before rebuilding. A network thread may call
@@ -345,6 +352,16 @@ void screen_display(Context * ctx)
 		}
 
 		sdl_blit_to_screen();
+
+		Connection *flushConnection = ctx->getConnection();
+		if (flushConnection != nullptr)
+		{
+			network_flush_file_request_batch(*flushConnection);
+		}
+		else
+		{
+			network_cancel_file_request_batch();
+		}
 
 		sdl_loop_manager();
 	}

@@ -54,9 +54,13 @@ public:
 
 	bool isConnected() const;
 	void setConnected(bool connected);
+	const std::atomic<bool> * connectedFlag() const;
 
 	std::string getUserName() const;
 	void setUserName(const std::string& userName);
+
+	std::string getDataToken() const;
+	void setDataToken(const std::string& dataToken);
 
 	const std::string& getContextId() const;
 	void setContextId(const std::string& contextId);
@@ -71,6 +75,8 @@ private:
 	std::string m_hostName;
 	mutable Lock m_lockUserName;
 	std::string m_userName;
+	mutable Lock m_lockDataToken;
+	std::string m_dataToken;
 
 	// User logged with the correct password, or NPC activated. Written from
 	// the GUI thread and read/written by the network threads.

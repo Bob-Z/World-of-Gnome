@@ -20,6 +20,7 @@
 #ifndef NETWORK_SERVER
 #define NETWORK_SERVER
 
+#include "Connection.h"
 #include "Context.h"
 #include <string>
 #include <vector>
@@ -35,8 +36,12 @@ void network_init(void);
 void network_server_stop();
 void network_send_popup(const std::string & p_rCtxId, const std::vector<std::string> & p_rPopupData);
 void network_broadcast_effect(EffectManager::EffectType p_Type, const std::string & p_TargetId, const std::vector<std::string> & p_Param);
-void network_send_login_ok(Connection & connection);
+void network_send_login_ok(Connection & connection, const std::string & dataToken);
 void network_send_login_nok(Connection & connection);
+std::string network_generate_data_token();
+void network_register_data_connection(Connection & connection);
+void network_unregister_data_connection(Connection & connection);
+Connection * network_find_connection_by_data_token(const std::string & token);
 void network_send_playable_character(Connection & connection, const std::vector<std::string> & id_list);
 void network_send_context_to_context(Context * dest_ctx, Context * src_ctx);
 void network_send_text(const std::string & id, const std::string & string);

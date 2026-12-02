@@ -22,15 +22,21 @@
 #include <const.h>
 #include "Context.h"
 #include <cstring>
+#include <iomanip>
 #include <log.h>
+#include <mutex>
 #include <netinet/in.h>
 #include <network.h>
+#include "network_server.h"
 #include <protocol.h>
+#include <random>
 #include <SDL_net.h>
+#include <sstream>
 #include <thread>
 #include <stdlib.h>
 #include <string>
 #include <syntax.h>
+#include <unordered_map>
 #include <util.h>
 #include <vector>
 #include <wog.pb.h>
@@ -215,10 +221,47 @@ void network_broadcast_entry_int(const char * table, const char * file, const ch
 
 /*******************************************************************************
  ******************************************************************************/
+static void data_connection_loop(Connection *boundConnection, TCPsocket socket)
+{
+	boundConnection->setSocketData(socket);
+	boundConnection->setSocketReader(true, std::this_thread::get_id());
+
+	while (boundConnection->isConnected() == true)
+	{
+		uint32_t frame_size = 0U;
+
+		if (network_read_bytes(socket, (char *) &frame_size, sizeof(uint32_t),
+				boundConnection->connectedFlag()) == false)
+		{
+			break;
+		}
+
+		frame_size = ntohl(frame_size);
+		char frame[frame_size];
+
+		if (network_read_bytes(socket, (char *) frame, frame_size,
+				boundConnection->connectedFlag()) == false)
+		{
+			break;
+		}
+
+		std::string serialized_data(frame, frame_size);
+		if (parse_incoming_data(*boundConnection, serialized_data) == false)
+		{
+			break;
+		}
+	}
+
+	boundConnection->closeSocket(true);
+	LOG("[network] Data socket closed");
+}
+
+/*******************************************************************************
+ ******************************************************************************/
 static void new_connection(TCPsocket socket)
 {
-
 	Connection connection;
+	bool dataBound = false;
 
 	connection.setSocket(socket);
 	connection.setConnected(true);
@@ -227,27 +270,54 @@ static void new_connection(TCPsocket socket)
 	{
 		uint32_t frame_size = 0U;
 
-		if (network_read_bytes(socket, (char *) &frame_size, sizeof(uint32_t)) == false)
+		if (network_read_bytes(socket, (char *) &frame_size, sizeof(uint32_t),
+				connection.connectedFlag()) == false)
 		{
 			break;
 		}
 
+		frame_size = ntohl(frame_size);
+		char frame[frame_size];
+
+		if (network_read_bytes(socket, (char *) frame, frame_size,
+				connection.connectedFlag()) == false)
 		{
-			frame_size = ntohl(frame_size);
-			char frame[frame_size];
+			break;
+		}
 
-			if (network_read_bytes(socket, (char *) frame, frame_size) == false)
+		std::string serialized_data(frame, frame_size);
+
+		pb::ClientMessage message;
+		if (message.ParseFromString(serialized_data) == true && message.has_data_login())
+		{
+			Connection *boundConnection =
+					network_find_connection_by_data_token(message.data_login().token());
+			if (boundConnection == nullptr)
 			{
+				ERR_USER("[network] Unknown data login token");
 				break;
 			}
 
-			std::string serialized_data(frame, frame_size);
-			if (parse_incoming_data(connection, serialized_data) == false)
-			{
-				break;
-			}
+			LOG("[network] Data socket bound for user " + boundConnection->getUserName());
+			dataBound = true;
+			data_connection_loop(boundConnection, socket);
+			break;
+		}
+
+		if (parse_incoming_data(connection, serialized_data) == false)
+		{
+			break;
 		}
 	}
+
+	if (dataBound == true)
+	{
+		connection.setSocket(0);
+		connection.setConnected(false);
+		return;
+	}
+
+	network_unregister_data_connection(connection);
 
 	std::string contextId = connection.getContextId();
 
@@ -268,6 +338,8 @@ static void new_connection(TCPsocket socket)
 namespace
 {
 std::atomic<bool> serverStopRequested { false };
+std::mutex connectionRegistryMutex;
+std::unordered_map<std::string, Connection*> connectionByToken;
 }
 
 /*****************************************************************************/
@@ -446,10 +518,63 @@ void network_broadcast_effect(EffectManager::EffectType type, const std::string 
 
 /*********************************************************************
  **********************************************************************/
-void network_send_login_ok(Connection & connection)
+std::string network_generate_data_token()
+{
+	std::random_device rd;
+	std::mt19937 gen(rd());
+	std::uniform_int_distribution<uint32_t> dist(0, 0xffffffffU);
+
+	std::ostringstream oss;
+	for (int i = 0; i < 4; ++i)
+	{
+		oss << std::hex << std::setfill('0') << std::setw(8) << dist(gen);
+	}
+	return oss.str();
+}
+
+/*****************************************************************************/
+void network_register_data_connection(Connection & connection)
+{
+	std::lock_guard<std::mutex> guard(connectionRegistryMutex);
+	const std::string token = connection.getDataToken();
+	if (token.empty() == false)
+	{
+		connectionByToken[token] = &connection;
+	}
+}
+
+/*****************************************************************************/
+void network_unregister_data_connection(Connection & connection)
+{
+	std::lock_guard<std::mutex> guard(connectionRegistryMutex);
+	const std::string token = connection.getDataToken();
+	if (token.empty() == false)
+	{
+		auto it = connectionByToken.find(token);
+		if (it != connectionByToken.end() && it->second == &connection)
+		{
+			connectionByToken.erase(it);
+		}
+	}
+}
+
+/*****************************************************************************/
+Connection * network_find_connection_by_data_token(const std::string & token)
+{
+	std::lock_guard<std::mutex> guard(connectionRegistryMutex);
+	auto it = connectionByToken.find(token);
+	if (it == connectionByToken.end())
+	{
+		return nullptr;
+	}
+	return it->second;
+}
+
+/*****************************************************************************/
+void network_send_login_ok(Connection & connection, const std::string & dataToken)
 {
 	pb::ServerMessage message;
-	message.mutable_login_ok()->Clear();
+	message.mutable_login_ok()->set_data_token(dataToken);
 	std::string serialized_data = message.SerializeAsString();
 
 	LOG("[network] Send LOGIN OK");

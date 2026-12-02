@@ -14,6 +14,8 @@ message ClientMessage
      Action action = 7;
      ActionStop action_stop = 8;
      File file = 9;
+     FileReqList file_req_list = 10;
+     DataLogin data_login = 11;
   }
 }
 
@@ -30,6 +32,11 @@ message Start
 
 message Stop
 {
+}
+
+message DataLogin
+{
+  string token = 1;
 }
 
 message PlayableCharacterList
@@ -65,6 +72,17 @@ message File
   bytes data = 3;
 }
 
+message FileReq
+{
+  string name = 1;
+  string crc = 2;
+}
+
+message FileReqList
+{
+  repeated FileReq file = 1;
+}
+
 message ServerMessage
 {
   oneof messages {
@@ -83,6 +101,7 @@ message ServerMessage
 
 message LoginOk
 {
+  string data_token = 1;
 }
 
 message LoginNok

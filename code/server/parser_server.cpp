@@ -58,10 +58,13 @@ static void manage_login(Connection &connection, const pb::Login &login)
 		else
 		{
 			connection.setUserName(login.user());
-
 			connection.setConnected(true);
 
-			network_send_login_ok(connection);
+			const std::string dataToken = network_generate_data_token();
+			connection.setDataToken(dataToken);
+			network_register_data_connection(connection);
+
+			network_send_login_ok(connection, dataToken);
 
 			LOG_USER(
 					"[network] Login successful for user "
@@ -202,9 +205,10 @@ static void manage_action_stop(Connection &connection,
 }
 
 /*****************************************************************************/
-static void manage_file(Connection &connection, const pb::File &file)
+static void manage_file(Connection &connection, const std::string &name,
+		const std::string &clientCrc)
 {
-	const std::string file_path = base_directory + "/" + file.name();
+	const std::string file_path = base_directory + "/" + name;
 
 	std::pair<bool, std::string> crc = checksum_file(file_path);
 
@@ -214,13 +218,13 @@ static void manage_file(Connection &connection, const pb::File &file)
 		return;
 	}
 
-	if (file.crc() == crc.second)
+	if (clientCrc == crc.second)
 	{
-		LOG("Client has already newest " + file.name() + " file");
+		LOG("Client has already newest " + name + " file");
 		return;
 	}
 
-	network_send_file(connection, file.name());
+	network_send_file(connection, name);
 }
 
 /**************************************
@@ -239,7 +243,18 @@ int parse_incoming_data(Connection &connection,
 		if (message.has_file())
 		{
 			LOG("[network] Received file request for " + message.file().name());
-			manage_file(connection, message.file());
+			manage_file(connection, message.file().name(), message.file().crc());
+		}
+		else if (message.has_file_req_list())
+		{
+			LOG("[network] Received file request list with "
+					+ std::to_string(message.file_req_list().file_size())
+					+ " files");
+			for (int i = 0; i < message.file_req_list().file_size(); ++i)
+			{
+				const pb::FileReq &fileReq = message.file_req_list().file(i);
+				manage_file(connection, fileReq.name(), fileReq.crc());
+			}
 		}
 		else if (message.has_login())
 		{

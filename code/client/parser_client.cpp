@@ -44,6 +44,7 @@
  **************************************/
 static int manage_login_ok(Connection & connection, const pb::LoginOk & login_ok)
 {
+	connection.setDataToken(login_ok.data_token());
 	if (network_open_data_connection(connection) == false)
 	{
 		// Do not leave the LOGIN screen stuck in "Logging in...".

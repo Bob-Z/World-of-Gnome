@@ -88,6 +88,12 @@ void Connection::setConnected(bool connected)
 }
 
 /*****************************************************************************/
+const std::atomic<bool> * Connection::connectedFlag() const
+{
+	return &m_connected;
+}
+
+/*****************************************************************************/
 std::string Connection::getUserName() const
 {
 	LockGuard guard(m_lockUserName);
@@ -102,6 +108,20 @@ void Connection::setUserName(const std::string& userName)
 }
 
 /*****************************************************************************/
+std::string Connection::getDataToken() const
+{
+	LockGuard guard(m_lockDataToken);
+	return m_dataToken;
+}
+
+/*****************************************************************************/
+void Connection::setDataToken(const std::string& dataToken)
+{
+	LockGuard guard(m_lockDataToken);
+	m_dataToken = dataToken;
+}
+
+/*****************************************************************************/
 void Connection::send(const std::string &m_serializedData, const bool m_isData)
 {
 	if (isConnected() == false)
@@ -112,13 +132,10 @@ void Connection::send(const std::string &m_serializedData, const bool m_isData)
 	TCPsocket socket = 0;
 	Lock * lock = nullptr;
 
-	if (m_isData == true)
+	if (m_isData == true && getSocketData() != 0)
 	{
-		//socket = getSocketData();  FIXME
-		//mutex = m_mutexSendData;
-
-		socket = getSocket();
-		lock = &m_lockSend;
+		socket = getSocketData();
+		lock = &m_lockSendData;
 	}
 	else
 	{

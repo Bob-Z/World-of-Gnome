@@ -174,7 +174,8 @@ static void async_recv(Connection * connection)
 	{
 		uint32_t frame_size = 0U;
 
-		if (network_read_bytes(connection->getSocket(), (char *) &frame_size, sizeof(uint32_t)) == false)
+		if (network_read_bytes(connection->getSocket(), (char *) &frame_size, sizeof(uint32_t),
+				connection->connectedFlag()) == false)
 		{
 			break;
 		}
@@ -183,7 +184,8 @@ static void async_recv(Connection * connection)
 			frame_size = ntohl(frame_size);
 			char frame[frame_size];
 
-			if (network_read_bytes(connection->getSocket(), (char *) frame, frame_size) == false)
+			if (network_read_bytes(connection->getSocket(), (char *) frame, frame_size,
+					connection->connectedFlag()) == false)
 			{
 				break;
 			}
@@ -216,7 +218,8 @@ static void async_data_recv(Connection * connection)
 	{
 		uint32_t frame_size = 0U;
 
-		if (network_read_bytes(connection->getSocketData(), (char *) &frame_size, sizeof(uint32_t)) == false)
+		if (network_read_bytes(connection->getSocketData(), (char *) &frame_size, sizeof(uint32_t),
+				connection->connectedFlag()) == false)
 		{
 			break;
 		}
@@ -225,7 +228,8 @@ static void async_data_recv(Connection * connection)
 			frame_size = ntohl(frame_size);
 			char frame[frame_size];
 
-			if (network_read_bytes(connection->getSocketData(), (char *) frame, frame_size) == false)
+			if (network_read_bytes(connection->getSocketData(), (char *) frame, frame_size,
+					connection->connectedFlag()) == false)
 			{
 				break;
 			}
@@ -307,6 +311,10 @@ int network_open_data_connection(Connection & connection)
 
 	dataRecvThread = std::thread(async_data_recv, &connection);
 	connection.setSocketReader(true, dataRecvThread.get_id());
+
+	pb::ClientMessage message;
+	message.mutable_data_login()->set_token(connection.getDataToken());
+	network_send_command(connection, message.SerializeAsString(), true);
 
 	return true;
 }
