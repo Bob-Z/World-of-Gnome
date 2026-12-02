@@ -28,12 +28,12 @@
 
 /*****************************************************************************/
 Connection::Connection() :
-		m_socket(0), m_lockSend(), m_socketData(0), m_lockSendData(),
+		m_io(std::make_shared<SharedIoState>()),
 		m_lockHostName(), m_hostName(), m_lockUserName(), m_userName(),
 		m_connected(std::make_shared<std::atomic<bool> >(false)), m_socketReader(), m_socketDataReader()
 {
-	m_sendChannel.thread = std::thread(&Connection::sendWorker, this, m_sendChannel.state);
-	m_sendDataChannel.thread = std::thread(&Connection::sendWorker, this, m_sendDataChannel.state);
+	m_sendChannel.thread = std::thread(&Connection::sendWorker, this, m_sendChannel.state, m_io, m_connected);
+	m_sendDataChannel.thread = std::thread(&Connection::sendWorker, this, m_sendDataChannel.state, m_io, m_connected);
 }
 
 /*****************************************************************************/
@@ -59,25 +59,25 @@ void Connection::setHostName(const std::string& hostName)
 /*****************************************************************************/
 TCPsocket Connection::getSocket() const
 {
-	return m_socket;
+	return m_io->socket;
 }
 
 /*****************************************************************************/
 void Connection::setSocket(TCPsocket socket)
 {
-	m_socket = socket;
+	m_io->socket = socket;
 }
 
 /*****************************************************************************/
 TCPsocket Connection::getSocketData() const
 {
-	return m_socketData;
+	return m_io->socketData;
 }
 
 /*****************************************************************************/
 void Connection::setSocketData(TCPsocket socketData)
 {
-	m_socketData = socketData;
+	m_io->socketData = socketData;
 }
 
 /*****************************************************************************/
@@ -130,10 +130,13 @@ void Connection::setDataToken(const std::string& dataToken)
 }
 
 /*****************************************************************************/
-void Connection::send(const std::string &m_serializedData, const bool m_isData)
+void Connection::sendOnIo(const std::shared_ptr<SharedIoState> & io,
+		const std::shared_ptr<std::atomic<bool> > & connected,
+		const std::string & userName,
+		const std::string & data,
+		bool isData)
 {
-	std::shared_ptr<std::atomic<bool> > connected = m_connected;
-	if (connected == nullptr || connected->load() == false)
+	if (io == nullptr || connected == nullptr || connected->load() == false)
 	{
 		return;
 	}
@@ -141,50 +144,48 @@ void Connection::send(const std::string &m_serializedData, const bool m_isData)
 	TCPsocket socket = 0;
 	Lock * lock = nullptr;
 
-	if (m_isData == true && getSocketData() != 0)
+	if (isData == true && io->socketData != 0)
 	{
-		socket = getSocketData();
-		lock = &m_lockSendData;
+		socket = io->socketData;
+		lock = &io->lockSendData;
 	}
 	else
 	{
-		socket = getSocket();
-		lock = &m_lockSend;
+		socket = io->socket;
+		lock = &io->lockSend;
 	}
 
 	if (socket == 0)
 	{
-		LOG("socket " + std::to_string(reinterpret_cast<intptr_t>(socket)) + " is disconnected");
 		return;
 	}
-
-	std::string userName = getUserName();
 
 	LockGuard guard(*lock);
 
 	//send frame size
-	uint32_t length = htonl(static_cast<uint32_t>(m_serializedData.size()));
+	uint32_t length = htonl(static_cast<uint32_t>(data.size()));
 
 	int l_BytesWritten = SDLNet_TCP_Send(socket, &length, sizeof(length));
 	if (l_BytesWritten != sizeof(length))
 	{
 		ERR_USER("Could not send command to " + userName);
 		connected->store(false);
+		return;
 	}
-	else
+
+	//send frame
+	l_BytesWritten = SDLNet_TCP_Send(socket, data.c_str(), data.size());
+	if (l_BytesWritten != static_cast<int>(data.size()))
 	{
-		//LOG("sent " + std::to_string(l_BytesWritten) + " bytes on socket " + std::to_string(l_Socket));
-
-		//send frame
-		l_BytesWritten = SDLNet_TCP_Send(socket, m_serializedData.c_str(), m_serializedData.size());
-		if (l_BytesWritten != static_cast<int>(m_serializedData.size()))
-		{
-			ERR_USER("Could not send command to " + userName);
-			connected->store(false);
-		}
+		ERR_USER("Could not send command to " + userName);
+		connected->store(false);
 	}
+}
 
-	//LOG("sent " + std::to_string(l_BytesWritten) + " bytes on socket " + std::to_string(l_Socket));
+/*****************************************************************************/
+void Connection::send(const std::string &m_serializedData, const bool m_isData)
+{
+	sendOnIo(m_io, m_connected, getUserName(), m_serializedData, m_isData);
 }
 
 /*****************************************************************************/
@@ -203,9 +204,9 @@ void Connection::setSocketReader(bool isData, std::thread::id readerThread)
 /*****************************************************************************/
 void Connection::closeSocket(bool isData)
 {
-	LockGuard guard(isData ? m_lockSendData : m_lockSend);
+	LockGuard guard(isData ? m_io->lockSendData : m_io->lockSend);
 
-	TCPsocket &socket = isData ? m_socketData : m_socket;
+	TCPsocket &socket = isData ? m_io->socketData : m_io->socket;
 	std::thread::id reader = isData ? m_socketDataReader : m_socketReader;
 
 	/* A reader thread is still inside SDLNet_TCP_Recv() on this socket; only
@@ -261,8 +262,14 @@ void Connection::disconnect()
 	stopChannel(m_sendChannel);
 	stopChannel(m_sendDataChannel);
 
-	closeSocket(false);
-	closeSocket(true);
+	if (m_sendChannel.state->orphaned.load() == false)
+	{
+		closeSocket(false);
+	}
+	if (m_sendDataChannel.state->orphaned.load() == false)
+	{
+		closeSocket(true);
+	}
 }
 
 /*****************************************************************************/
@@ -316,6 +323,7 @@ void Connection::enqueueSend(std::string serializedData, bool isData)
 		}
 		SendItem item;
 		item.data = std::move(serializedData);
+		item.userName = getUserName();
 		item.isData = isData;
 		state.queue.push_back(std::move(item));
 	}
@@ -323,7 +331,9 @@ void Connection::enqueueSend(std::string serializedData, bool isData)
 }
 
 /*****************************************************************************/
-void Connection::sendWorker(std::shared_ptr<SendChannelState> state)
+void Connection::sendWorker(std::shared_ptr<SendChannelState> state,
+		std::shared_ptr<SharedIoState> io,
+		std::shared_ptr<std::atomic<bool> > connected)
 {
 	while (true)
 	{
@@ -345,12 +355,12 @@ void Connection::sendWorker(std::shared_ptr<SendChannelState> state)
 			state->queue.pop_front();
 		}
 
-		if (state->orphaned.load() == true)
+		if (state->orphaned.load() == true || (connected != nullptr && connected->load() == false))
 		{
 			state->exited.store(true);
 			return;
 		}
 
-		send(item.data, item.isData);
+		sendOnIo(io, connected, item.userName, item.data, item.isData);
 	}
 }

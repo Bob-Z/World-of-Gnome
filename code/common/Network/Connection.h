@@ -71,10 +71,21 @@ public:
 	void setContextId(const std::string& contextId);
 
 private:
-	TCPsocket m_socket;
-	Lock m_lockSend;
-	TCPsocket m_socketData;
-	Lock m_lockSendData;
+	struct SharedIoState
+	{
+		TCPsocket socket = 0;
+		Lock lockSend;
+		TCPsocket socketData = 0;
+		Lock lockSendData;
+	};
+
+	static void sendOnIo(const std::shared_ptr<SharedIoState> & io,
+			const std::shared_ptr<std::atomic<bool> > & connected,
+			const std::string & userName,
+			const std::string & data,
+			bool isData);
+
+	std::shared_ptr<SharedIoState> m_io;
 
 	mutable Lock m_lockHostName;
 	std::string m_hostName;
@@ -95,6 +106,7 @@ private:
 	struct SendItem
 	{
 		std::string data;
+		std::string userName;
 		bool isData;
 	};
 
@@ -114,7 +126,9 @@ private:
 		std::thread thread;
 	};
 
-	void sendWorker(std::shared_ptr<SendChannelState> state);
+	void sendWorker(std::shared_ptr<SendChannelState> state,
+			std::shared_ptr<SharedIoState> io,
+			std::shared_ptr<std::atomic<bool> > connected);
 
 	SendChannel m_sendChannel;
 	SendChannel m_sendDataChannel;
