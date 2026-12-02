@@ -18,9 +18,6 @@ include_directories(
         ${SDL2TTF}
 )
 
-pkg_search_module(CONFIG REQUIRED libconfig)
-include_directories(${CONFIG_INCLUDE_DIRS})
-
 pkg_search_module(LUA REQUIRED lua5.5)
 set(LUA_INCLUDE_DIR ${LUA_INCLUDE_DIRS})
 include_directories(${LUA_INCLUDE_DIR})
@@ -72,7 +69,6 @@ add_executable(
 	ui/ChatHistoryBox.cpp
 	ui/ui_items.cpp
 	ui/ui_input.cpp
-	${PROTO_SRCS} ${PROTO_HDRS}
 )
 
 # Bundle a font next to the binary: the LOGIN screen is shown before any
@@ -91,7 +87,6 @@ target_link_libraries (
 	${SDL2NET_LIBRARIES}
 	${SDL2MIXER_LIBRARIES}
 	${SDL2TTF_LIBRARIES}
-	${CONFIG_LIBRARIES}
 	sdl_item
 	${Protobuf_LIBRARIES}
 )

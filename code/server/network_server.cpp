@@ -18,7 +18,6 @@
  */
 
 #include <atomic>
-#include <bits/stdint-uintn.h>
 #include <const.h>
 #include "Context.h"
 #include <cstring>

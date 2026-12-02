@@ -18,9 +18,6 @@ include_directories(
 	${SDL2TTF}
 )
 
-pkg_search_module(CONFIG REQUIRED libconfig)
-include_directories(${CONFIG_INCLUDE_DIRS})
-
 pkg_search_module(LUA REQUIRED lua5.5)
 set(LUA_INCLUDE_DIR ${LUA_INCLUDE_DIRS})
 include_directories(${LUA_INCLUDE_DIR})
@@ -49,7 +46,6 @@ add_executable(
 	npc.cpp
 	parser_server.cpp
 	server.cpp
-	${PROTO_SRCS} ${PROTO_HDRS}
 )
 
 target_link_libraries (${PROJECT_NAME}
@@ -59,7 +55,6 @@ target_link_libraries (${PROJECT_NAME}
 	${SDL2NET_LIBRARIES}
 	${SDL2MIXER_LIBRARIES}
 	${SDL2TTF_LIBRARIES}
-	${CONFIG_LIBRARIES}
 	${Protobuf_LIBRARIES}
 )
 

@@ -24,7 +24,6 @@
 #include "syntax.h"
 #include "util.h"
 #include "network.h"
-#include <bits/stdint-uintn.h>
 #include <LockGuard.h>
 #include <cstdint>
 #include <netinet/in.h>

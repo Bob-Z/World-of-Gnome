@@ -39,9 +39,6 @@ add_library(
 	${PROJECT_NAME}
 	SHARED
 
-	${PROTO_HEADER}
-	${PROTO_SRC}
-
 	Context/Context.cpp
 	Context/ContextContainer.cpp
 	Context/ContextGetter.cpp
