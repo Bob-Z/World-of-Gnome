@@ -22,6 +22,7 @@
 #include "LockGuard.h"
 #include "log.h"
 #include <arpa/inet.h>
+#include <chrono>
 #include <functional>
 #include <utility>
 
@@ -31,8 +32,8 @@ Connection::Connection() :
 		m_lockHostName(), m_hostName(), m_lockUserName(), m_userName(),
 		m_connected(false), m_socketReader(), m_socketDataReader()
 {
-	m_sendChannel.thread = std::thread(&Connection::sendWorker, this, std::ref(m_sendChannel));
-	m_sendDataChannel.thread = std::thread(&Connection::sendWorker, this, std::ref(m_sendDataChannel));
+	m_sendChannel.thread = std::thread(&Connection::sendWorker, this, m_sendChannel.state);
+	m_sendDataChannel.thread = std::thread(&Connection::sendWorker, this, m_sendDataChannel.state);
 }
 
 /*****************************************************************************/
@@ -225,13 +226,28 @@ void Connection::disconnect()
 	auto stopChannel = [this](SendChannel & channel)
 	{
 		{
-			std::lock_guard<std::mutex> guard(channel.mutex);
-			channel.stop = true;
+			std::lock_guard<std::mutex> guard(channel.state->mutex);
+			channel.state->stop = true;
 		}
-		channel.cv.notify_all();
+		channel.state->cv.notify_all();
 		if (channel.thread.joinable() && channel.thread.get_id() != std::this_thread::get_id())
 		{
-			channel.thread.join();
+			const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(2);
+			while (channel.state->exited.load() == false
+					&& std::chrono::steady_clock::now() < deadline)
+			{
+				std::this_thread::sleep_for(std::chrono::milliseconds(10));
+			}
+
+			if (channel.state->exited.load() == true)
+			{
+				channel.thread.join();
+			}
+			else
+			{
+				ERR("Send worker did not stop in time; detaching to avoid shutdown hang");
+				channel.thread.detach();
+			}
 		}
 	};
 
@@ -258,42 +274,50 @@ void Connection::setContextId(const std::string& contextId)
 /*****************************************************************************/
 void Connection::enqueueSend(std::string serializedData, bool isData)
 {
+	static constexpr size_t MAX_SEND_QUEUE_SIZE = 1024;
 	SendChannel & channel = (isData == true) ? m_sendDataChannel : m_sendChannel;
+	SendChannelState & state = *channel.state;
 
 	{
-		std::lock_guard<std::mutex> guard(channel.mutex);
-		if (channel.stop == true)
+		std::lock_guard<std::mutex> guard(state.mutex);
+		if (state.stop == true)
 		{
+			return;
+		}
+		if (state.queue.size() >= MAX_SEND_QUEUE_SIZE)
+		{
+			ERR("Dropping outgoing message: send queue full (" + std::to_string(state.queue.size()) + ")");
 			return;
 		}
 		SendItem item;
 		item.data = std::move(serializedData);
 		item.isData = isData;
-		channel.queue.push_back(std::move(item));
+		state.queue.push_back(std::move(item));
 	}
-	channel.cv.notify_one();
+	state.cv.notify_one();
 }
 
 /*****************************************************************************/
-void Connection::sendWorker(SendChannel & channel)
+void Connection::sendWorker(std::shared_ptr<SendChannelState> state)
 {
 	while (true)
 	{
 		SendItem item;
 		{
-			std::unique_lock<std::mutex> guard(channel.mutex);
-			channel.cv.wait(guard, [&channel]()
+			std::unique_lock<std::mutex> guard(state->mutex);
+			state->cv.wait(guard, [&state]()
 			{
-				return channel.stop == true || channel.queue.empty() == false;
+				return state->stop == true || state->queue.empty() == false;
 			});
 
-			if (channel.stop == true && channel.queue.empty() == true)
+			if (state->stop == true && state->queue.empty() == true)
 			{
+				state->exited.store(true);
 				return;
 			}
 
-			item = std::move(channel.queue.front());
-			channel.queue.pop_front();
+			item = std::move(state->queue.front());
+			state->queue.pop_front();
 		}
 
 		send(item.data, item.isData);

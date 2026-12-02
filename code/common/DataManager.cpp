@@ -103,9 +103,28 @@ bool DataManager::has(const std::string & table, const std::string & file,
 
 	try
 	{
-		json &jsonFile = getJson(getFilePath(table, file));
+		const std::string filePath = getFilePath(table, file);
 
-		json *reference = &jsonFile;
+		json *jsonFile = nullptr;
+		const auto it = m_jsonPool.find(filePath);
+		if (it != m_jsonPool.end())
+		{
+			jsonFile = &it->second;
+		}
+		else
+		{
+			// Avoid network side effects: only check/load files that exist locally.
+			const std::string fullPath = base_directory + "/" + filePath;
+			std::ifstream stream(fullPath);
+			if (stream.good() == false)
+			{
+				return false;
+			}
+
+			jsonFile = &loadJsonFile(filePath);
+		}
+
+		json *reference = jsonFile;
 		for (auto & res : resourcePath)
 		{
 			reference = &(reference->at(res));

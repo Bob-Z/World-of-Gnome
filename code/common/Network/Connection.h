@@ -25,6 +25,7 @@
 #include <atomic>
 #include <condition_variable>
 #include <deque>
+#include <memory>
 #include <mutex>
 #include <string>
 #include <thread>
@@ -97,16 +98,22 @@ private:
 		bool isData;
 	};
 
-	struct SendChannel
+	struct SendChannelState
 	{
 		std::mutex mutex;
 		std::condition_variable cv;
 		std::deque<SendItem> queue;
 		bool stop = false;
+		std::atomic<bool> exited{false};
+	};
+
+	struct SendChannel
+	{
+		std::shared_ptr<SendChannelState> state = std::make_shared<SendChannelState>();
 		std::thread thread;
 	};
 
-	void sendWorker(SendChannel & channel);
+	void sendWorker(std::shared_ptr<SendChannelState> state);
 
 	SendChannel m_sendChannel;
 	SendChannel m_sendDataChannel;
