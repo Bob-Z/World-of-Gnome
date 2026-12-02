@@ -1,13 +1,13 @@
-draw_script     = "draw/smooth.lua"
-marquee         = "marquee/warrior.jpg";
-sprite          = "sprite/warrior.png";
-inventory = [ ];
-type = "warrior";
-map = "cliff";
-tile_x = 14;
-tile_y = 7;
-action = [  ];
-allowed_tile = [ ];
-attribute : 
 {
-};
+  "draw_script": "draw/smooth.lua",
+  "marquee": "marquee/warrior.jpg",
+  "sprite": "sprite/warrior.png",
+  "inventory": [],
+  "type": "warrior",
+  "map": "cliff",
+  "tile_x": 14,
+  "tile_y": 7,
+  "action": [],
+  "allowed_tile": [],
+  "attribute": {}
+}

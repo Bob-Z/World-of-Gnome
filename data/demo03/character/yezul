@@ -1,14 +1,18 @@
-draw_script     = "draw/smooth.lua"
-marquee		= "sprite/oracle.png";
-sprite		= "sprite/oracle.png";
-zoom = "1.25";
-npc = 1;
-name = "Yezul";
-map = "lake";
-type = "oracle";
-tile_x = 6;
-tile_y = 0;
-ai = "ai/ai_dontmove.lua";
-allowed_tile = [ "grd" ];
-aggro_dist = 3;
-aggro_script = "aggro/oracle.lua";
+{
+  "draw_script": "draw/smooth.lua",
+  "marquee": "sprite/oracle.png",
+  "sprite": "sprite/oracle.png",
+  "zoom": "1.25",
+  "npc": 1,
+  "name": "Yezul",
+  "map": "lake",
+  "type": "oracle",
+  "tile_x": 6,
+  "tile_y": 0,
+  "ai": "ai/ai_dontmove.lua",
+  "allowed_tile": [
+    "grd"
+  ],
+  "aggro_dist": 3,
+  "aggro_script": "aggro/oracle.lua"
+}

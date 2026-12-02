@@ -1596,7 +1596,7 @@ static int l_inventory_add(lua_State *L)
  Input:
  - ID of a character
  - name of an item
- Output: ID of an item of that type
+ Output: ID of an item of that type, or nil if not found
  */
 static int l_inventory_get_by_name(lua_State *L)
 {
@@ -1607,7 +1607,14 @@ static int l_inventory_get_by_name(lua_State *L)
 	id = luaL_checkstring(L, -2);
 	item_name = luaL_checkstring(L, -1);
 	res = inventory_get_by_name(id, item_name);
-	lua_pushstring(L, res.c_str());
+	if (res.empty())
+	{
+		lua_pushnil(L);
+	}
+	else
+	{
+		lua_pushstring(L, res.c_str());
+	}
 	return 1;  // number of results
 }
 

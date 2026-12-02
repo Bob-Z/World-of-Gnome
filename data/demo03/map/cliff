@@ -1,43 +1,176 @@
-width = 17;
-height = 8;
-tile_width = 50;
-tile_height = 48;
-sprite_zoom = "0.07";
-
-layer0: {
-        scenery: {
-                bg: {
-                        x = 50;
-                        y = 0;
-                        image = "map/cliff.jpg";
-                };
-        };
-	type = [
-		"no","sky","sky","sky","sky","sky","sky","sky","sky","sky","sky","sky","sky","sky","sky","sky","sky",
-		"no","sky","sky","sky","sky","sky","sky","sky","sky","sky","sky","sky","sky","sky","sky","sky","sky",
-		"no","sky","sky","sky","sky","sky","sky","sky","sky","sky","sky","sky","sky","sky","sky","sky","sky",
-		"no","sky","sky","sky","sky","sky","sky","sky","sky","sky","sky","sky","sky","sky","sky","sky","sky",
-		"no","sky","sky","sky","grd","grd","sky","sky","sky","sky","sky","sky","sky","sky","sky","sky","sky",
-		"no","rok","rok","rok","grd","grd","grd","grd","grd","grd","grd","grd","grd","grd","sky","sky","sky",
-		"goo","grd","grd","grd","grd","grd","grd","grd","grd","grd","grd","grd","grd","grd","grd","grd","grd",
-		"goo","grd","grd","grd","grd","grd","grd","grd","grd","grd","grd","grd","grd","grd","grd","grd","grd"
-];
-
-	event_list :
-	{
-	        go_to_1 :
-	        {
-	                tile_x = 0;
-	                tile_y = 6;
-	                script = "goto.lua";
-	                param = ( "desert", "16", "7" );
-	        };
-	        go_to_2 :
-	        {
-	                tile_x = 0;
-	                tile_y = 7;
-	                script = "goto.lua";
-	                param = ( "desert", "16", "8" );
-	        };
-	};
-};
+{
+  "width": 17,
+  "height": 8,
+  "tile_width": 50,
+  "tile_height": 48,
+  "sprite_zoom": "0.07",
+  "layer0": {
+    "scenery": {
+      "bg": {
+        "x": 50,
+        "y": 0,
+        "image": "map/cliff.jpg"
+      }
+    },
+    "type": [
+      "no",
+      "sky",
+      "sky",
+      "sky",
+      "sky",
+      "sky",
+      "sky",
+      "sky",
+      "sky",
+      "sky",
+      "sky",
+      "sky",
+      "sky",
+      "sky",
+      "sky",
+      "sky",
+      "sky",
+      "no",
+      "sky",
+      "sky",
+      "sky",
+      "sky",
+      "sky",
+      "sky",
+      "sky",
+      "sky",
+      "sky",
+      "sky",
+      "sky",
+      "sky",
+      "sky",
+      "sky",
+      "sky",
+      "sky",
+      "no",
+      "sky",
+      "sky",
+      "sky",
+      "sky",
+      "sky",
+      "sky",
+      "sky",
+      "sky",
+      "sky",
+      "sky",
+      "sky",
+      "sky",
+      "sky",
+      "sky",
+      "sky",
+      "sky",
+      "no",
+      "sky",
+      "sky",
+      "sky",
+      "sky",
+      "sky",
+      "sky",
+      "sky",
+      "sky",
+      "sky",
+      "sky",
+      "sky",
+      "sky",
+      "sky",
+      "sky",
+      "sky",
+      "sky",
+      "no",
+      "sky",
+      "sky",
+      "sky",
+      "grd",
+      "grd",
+      "sky",
+      "sky",
+      "sky",
+      "sky",
+      "sky",
+      "sky",
+      "sky",
+      "sky",
+      "sky",
+      "sky",
+      "sky",
+      "no",
+      "rok",
+      "rok",
+      "rok",
+      "grd",
+      "grd",
+      "grd",
+      "grd",
+      "grd",
+      "grd",
+      "grd",
+      "grd",
+      "grd",
+      "grd",
+      "sky",
+      "sky",
+      "sky",
+      "goo",
+      "grd",
+      "grd",
+      "grd",
+      "grd",
+      "grd",
+      "grd",
+      "grd",
+      "grd",
+      "grd",
+      "grd",
+      "grd",
+      "grd",
+      "grd",
+      "grd",
+      "grd",
+      "grd",
+      "goo",
+      "grd",
+      "grd",
+      "grd",
+      "grd",
+      "grd",
+      "grd",
+      "grd",
+      "grd",
+      "grd",
+      "grd",
+      "grd",
+      "grd",
+      "grd",
+      "grd",
+      "grd",
+      "grd"
+    ],
+    "event_list": {
+      "go_to_1": {
+        "tile_x": 0,
+        "tile_y": 6,
+        "script": "goto.lua",
+        "param": [
+          "desert",
+          "16",
+          "7"
+        ]
+      },
+      "go_to_2": {
+        "tile_x": 0,
+        "tile_y": 7,
+        "script": "goto.lua",
+        "param": [
+          "desert",
+          "16",
+          "8"
+        ]
+      }
+    }
+  }
+}

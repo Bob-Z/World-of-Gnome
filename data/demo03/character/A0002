@@ -1,13 +1,17 @@
-draw_script     = "draw/smooth.lua"
-marquee		= "sprite/tiger.png";
-sprite		= "sprite/tiger.png";
-zoom = "1.0";
-npc = 1;
-name = "foo";
-map = "desert";
-type = "tiger";
-tile_x = 8;
-tile_y = 6;
-flip_e = 1;
-ai = "ai/ai_random.lua";
-allowed_tile = [ "grd" ];
+{
+  "draw_script": "draw/smooth.lua",
+  "marquee": "sprite/tiger.png",
+  "sprite": "sprite/tiger.png",
+  "zoom": "1.0",
+  "npc": 1,
+  "name": "foo",
+  "map": "desert",
+  "type": "tiger",
+  "tile_x": 8,
+  "tile_y": 6,
+  "flip_e": 1,
+  "ai": "ai/ai_random.lua",
+  "allowed_tile": [
+    "grd"
+  ]
+}

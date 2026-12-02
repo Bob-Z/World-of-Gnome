@@ -1,15 +1,18 @@
-draw_script     = "draw/smooth.lua"
-marquee         = "marquee/warrior.jpg";
-sprite          = "sprite/warrior.png";
-name = "Andy";
-inventory = [ ];
-type = "warrior";
-map = "cliff";
-tile_x = 14;
-tile_y = 7;
-action = [  ];
-allowed_tile = [ "grd", "goo" ];
-portrait = "portrait/warrior.jpg";
-attribute : 
 {
-};
+  "draw_script": "draw/smooth.lua",
+  "marquee": "marquee/warrior.jpg",
+  "sprite": "sprite/warrior.png",
+  "name": "Andy",
+  "inventory": [],
+  "type": "warrior",
+  "map": "cliff",
+  "tile_x": 14,
+  "tile_y": 7,
+  "action": [],
+  "allowed_tile": [
+    "grd",
+    "goo"
+  ],
+  "portrait": "portrait/warrior.jpg",
+  "attribute": {}
+}

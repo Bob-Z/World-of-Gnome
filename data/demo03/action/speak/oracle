@@ -1,5 +1,5 @@
 {
-"text ": "Speak to the Oracle",
-"icon ": "none",
-"script ": "speak/oracle.lua"
+  "text": "Speak to the Oracle",
+  "icon": "none",
+  "script": "speak/oracle.lua"
 }
