@@ -732,10 +732,14 @@ lua_State* Context::getLuaVm()
 {
 	if (m_luaVm == nullptr)
 	{
-		m_luaVm = luaL_newstate();
-		luaL_openlibs(m_luaVm);
+		LockGuard guard(m_luaVmLock);
+		if (m_luaVm == nullptr)
+		{
+			m_luaVm = luaL_newstate();
+			luaL_openlibs(m_luaVm);
 
-		register_lua_functions(static_cast<Context*>(this));
+			register_lua_functions(static_cast<Context*>(this));
+		}
 	}
 
 	return m_luaVm;
@@ -769,7 +773,7 @@ bool Context::update_from_file()
 	}
 
 	std::string result;
-	bool ret = false;
+	bool ret = true;
 
 	if (entry_read_string(CHARACTER_TABLE, getId(), result, { CHARACTER_KEY_NAME }) == true)
 	{
@@ -818,7 +822,6 @@ bool Context::update_from_file()
 
 	setTile(pos_tx, pos_ty);
 
-	context_unlock_list();
 	return ret;
 }
 

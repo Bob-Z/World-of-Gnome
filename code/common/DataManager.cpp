@@ -42,18 +42,18 @@ void DataManager::add(const std::string & table, const std::string & file, const
 
 	LockGuard guard(m_poolLock);
 
-	auto jsonFile = getJson(filePath);
+	json &jsonFile = getJson(filePath);
 
 	try
 	{
-		auto reference = jsonFile;
+		json *reference = &jsonFile;
 
 		for (auto & res : resource)
 		{
-			reference = reference.at(res);
+			reference = &reference->at(res);
 		}
 
-		reference.push_back(toAdd);
+		reference->push_back(toAdd);
 	} catch (json::exception& e)
 	{
 		ERR("JSON : " + std::string(e.what()));
@@ -99,6 +99,8 @@ std::vector<std::string> DataManager::getKeys(const std::string & table,
 bool DataManager::has(const std::string & table, const std::string & file,
 		const std::vector<std::string> & resourcePath)
 {
+	LockGuard guard(m_poolLock);
+
 	try
 	{
 		json &jsonFile = getJson(getFilePath(table, file));
