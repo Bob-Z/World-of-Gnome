@@ -19,7 +19,6 @@
 
 #include "client_server.h"
 #include "Context.h"
-#include "DataSent.h"
 #include "file.h"
 #include "log.h"
 #include "syntax.h"
@@ -57,17 +56,7 @@ void network_request_shutdown()
 void network_send_command(Connection &connection,
 		const std::string &serialized_data, const bool is_data)
 {
-	auto data = std::make_unique<DataSent>();
-
-	data->setConnection(&connection);
-	data->setSerializedData(serialized_data);
-	data->setIsData(is_data);
-
-	// The thread owns the DataSent object and frees it when it finishes.
-	std::thread([sent = std::move(data)]()
-	{
-		sent->send();
-	}).detach();
+	connection.enqueueSend(serialized_data, is_data);
 }
 
 /*****************************************************************************/

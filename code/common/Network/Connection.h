@@ -23,6 +23,9 @@
 #include "Lock.h"
 #include <SDL2/SDL_net.h>
 #include <atomic>
+#include <condition_variable>
+#include <deque>
+#include <mutex>
 #include <string>
 #include <thread>
 
@@ -33,6 +36,7 @@ public:
 	virtual ~Connection();
 
 	void send(const std::string &m_serializedData, const bool m_isData);
+	void enqueueSend(std::string serializedData, bool isData);
 	void disconnect();
 
 	/* Close a single socket. Only the thread that reads a socket may close it:
@@ -86,6 +90,26 @@ private:
 	std::thread::id m_socketDataReader;
 
 	std::string m_contextId;
+
+	struct SendItem
+	{
+		std::string data;
+		bool isData;
+	};
+
+	struct SendChannel
+	{
+		std::mutex mutex;
+		std::condition_variable cv;
+		std::deque<SendItem> queue;
+		bool stop = false;
+		std::thread thread;
+	};
+
+	void sendWorker(SendChannel & channel);
+
+	SendChannel m_sendChannel;
+	SendChannel m_sendDataChannel;
 };
 
 #endif /* COMMON_NETWORK_CONNECTION_H_ */

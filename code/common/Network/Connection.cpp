@@ -22,13 +22,17 @@
 #include "LockGuard.h"
 #include "log.h"
 #include <arpa/inet.h>
+#include <functional>
+#include <utility>
 
 /*****************************************************************************/
 Connection::Connection() :
 		m_socket(0), m_lockSend(), m_socketData(0), m_lockSendData(),
 		m_lockHostName(), m_hostName(), m_lockUserName(), m_userName(),
-		m_connected(false), m_socketReader(0), m_socketDataReader(0)
+		m_connected(false), m_socketReader(), m_socketDataReader()
 {
+	m_sendChannel.thread = std::thread(&Connection::sendWorker, this, std::ref(m_sendChannel));
+	m_sendDataChannel.thread = std::thread(&Connection::sendWorker, this, std::ref(m_sendDataChannel));
 }
 
 /*****************************************************************************/
@@ -216,6 +220,24 @@ void Connection::closeSocket(bool isData)
 /*****************************************************************************/
 void Connection::disconnect()
 {
+	setConnected(false);
+
+	auto stopChannel = [this](SendChannel & channel)
+	{
+		{
+			std::lock_guard<std::mutex> guard(channel.mutex);
+			channel.stop = true;
+		}
+		channel.cv.notify_all();
+		if (channel.thread.joinable() && channel.thread.get_id() != std::this_thread::get_id())
+		{
+			channel.thread.join();
+		}
+	};
+
+	stopChannel(m_sendChannel);
+	stopChannel(m_sendDataChannel);
+
 	closeSocket(false);
 	closeSocket(true);
 }
@@ -231,4 +253,49 @@ void Connection::setContextId(const std::string& contextId)
 {
 	LOG("User " + getUserName() + " select ID " + contextId);
 	m_contextId = contextId;
+}
+
+/*****************************************************************************/
+void Connection::enqueueSend(std::string serializedData, bool isData)
+{
+	SendChannel & channel = (isData == true) ? m_sendDataChannel : m_sendChannel;
+
+	{
+		std::lock_guard<std::mutex> guard(channel.mutex);
+		if (channel.stop == true)
+		{
+			return;
+		}
+		SendItem item;
+		item.data = std::move(serializedData);
+		item.isData = isData;
+		channel.queue.push_back(std::move(item));
+	}
+	channel.cv.notify_one();
+}
+
+/*****************************************************************************/
+void Connection::sendWorker(SendChannel & channel)
+{
+	while (true)
+	{
+		SendItem item;
+		{
+			std::unique_lock<std::mutex> guard(channel.mutex);
+			channel.cv.wait(guard, [&channel]()
+			{
+				return channel.stop == true || channel.queue.empty() == false;
+			});
+
+			if (channel.stop == true && channel.queue.empty() == true)
+			{
+				return;
+			}
+
+			item = std::move(channel.queue.front());
+			channel.queue.pop_front();
+		}
+
+		send(item.data, item.isData);
+	}
 }

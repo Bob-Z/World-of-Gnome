@@ -24,6 +24,7 @@
 #include <cstring>
 #include <iomanip>
 #include <log.h>
+#include <memory>
 #include <mutex>
 #include <netinet/in.h>
 #include <network.h>
@@ -37,6 +38,7 @@
 #include <string>
 #include <syntax.h>
 #include <unordered_map>
+#include <utility>
 #include <util.h>
 #include <vector>
 #include <wog.pb.h>
@@ -74,19 +76,15 @@ void network_send_text(const std::string & id, const std::string & text)
  ******************************************************************************/
 void network_broadcast_text(Context * context, const std::string & text)
 {
-	Context * ctx = nullptr;
+	(void)context;
 
+	pb::ServerMessage message;
+	message.mutable_text()->set_text(text);
+	const std::string serialized_data = message.SerializeAsString();
+
+	std::vector<Connection*> targets;
 	context_lock_list();
-
-	ctx = context_get_first();
-
-	if (ctx == nullptr)
-	{
-		context_unlock_list();
-		return;
-	}
-
-	do
+	for (Context * ctx = context_get_first(); ctx != nullptr; ctx = ctx->m_next)
 	{
 		if (ctx->isNpc() == true)
 		{
@@ -99,30 +97,23 @@ void network_broadcast_text(Context * context, const std::string & text)
 			continue;
 		}
 
-		// Skip data context
-		if (ctx->getConnection()->getUserName() == "")
+		Connection * connection = ctx->getConnection();
+		if (connection == nullptr || connection->getUserName() == "")
 		{
 			continue;
 		}
 
-		// Skip if not on the same map
-#if 0
-		if( same_map_only )
-		{
-			if( target == nullptr )
-			{
-				continue;
-			}
-			if( strcmp(target->m_map,ctx->m_map) != 0 )
-			{
-				continue;
-			}
-		}
-#endif
-		network_send_text(ctx->getId(), text);
-	} while ((ctx = ctx->m_next) != nullptr);
-
+		targets.push_back(connection);
+	}
 	context_unlock_list();
+
+	for (Connection * connection : targets)
+	{
+		if (connection->isConnected() == true)
+		{
+			network_send_command(*connection, serialized_data, false);
+		}
+	}
 }
 
 /*******************************************************************************
@@ -173,22 +164,30 @@ void network_send_entry_int(Context * context, const char * table, const char * 
  ******************************************************************************/
 void network_broadcast_entry_int(const char * table, const char * file, const char * path, int value, bool same_map_only)
 {
-	Context * ctx = nullptr;
-	Context * target = nullptr;
+	pb::ServerMessage message;
+	message.mutable_entry()->set_type(ENTRY_TYPE_INT);
+	message.mutable_entry()->set_table(table);
+	message.mutable_entry()->set_file(file);
+	message.mutable_entry()->set_path(path);
+	message.mutable_entry()->set_value(std::to_string(value));
+	const std::string serialized_data = message.SerializeAsString();
 
-	target = context_find(file);
-
+	std::vector<Connection*> targets;
 	context_lock_list();
 
-	ctx = context_get_first();
-
-	if (ctx == nullptr)
+	std::string target_map;
+	if (same_map_only == true)
 	{
-		context_unlock_list();
-		return;
+		Context * target = context_find(file);
+		if (target == nullptr)
+		{
+			context_unlock_list();
+			return;
+		}
+		target_map = target->getMap();
 	}
 
-	do
+	for (Context * ctx = context_get_first(); ctx != nullptr; ctx = ctx->m_next)
 	{
 		if (ctx->isNpc() == true)
 		{
@@ -200,23 +199,27 @@ void network_broadcast_entry_int(const char * table, const char * file, const ch
 			continue;
 		}
 		// Skip if not on the same map
-		if (same_map_only == true)
+		if (same_map_only == true && target_map != ctx->getMap())
 		{
-			if (target == nullptr)
-			{
-				continue;
-			}
-			if (target->getMap() != ctx->getMap())
-			{
-				continue;
-			}
+			continue;
 		}
 
-		network_send_entry_int(ctx, table, file, path, value);
-
-	} while ((ctx = ctx->m_next) != nullptr);
+		Connection * connection = ctx->getConnection();
+		if (connection != nullptr)
+		{
+			targets.push_back(connection);
+		}
+	}
 
 	context_unlock_list();
+
+	for (Connection * connection : targets)
+	{
+		if (connection->isConnected() == true)
+		{
+			network_send_command(*connection, serialized_data, false);
+		}
+	}
 }
 
 /*******************************************************************************
@@ -315,6 +318,52 @@ namespace
 std::atomic<bool> serverStopRequested { false };
 std::mutex connectionRegistryMutex;
 std::unordered_map<std::string, Connection*> connectionByToken;
+
+struct ConnectionThread
+{
+	std::thread thread;
+	std::shared_ptr<std::atomic<bool> > done;
+};
+
+std::mutex connectionThreadsMutex;
+std::vector<ConnectionThread> connectionThreads;
+
+void reap_finished_connection_threads()
+{
+	std::lock_guard<std::mutex> guard(connectionThreadsMutex);
+	for (auto it = connectionThreads.begin(); it != connectionThreads.end();)
+	{
+		if (it->done->load() == true)
+		{
+			if (it->thread.joinable())
+			{
+				it->thread.join();
+			}
+			it = connectionThreads.erase(it);
+		}
+		else
+		{
+			++it;
+		}
+	}
+}
+
+void join_connection_threads()
+{
+	std::vector<ConnectionThread> threads;
+	{
+		std::lock_guard<std::mutex> guard(connectionThreadsMutex);
+		threads.swap(connectionThreads);
+	}
+
+	for (auto & entry : threads)
+	{
+		if (entry.thread.joinable())
+		{
+			entry.thread.join();
+		}
+	}
+}
 }
 
 /*****************************************************************************/
@@ -374,9 +423,25 @@ void network_init(void)
 			//LOG_USER("Host connected: " + std::string(SDLNet_Read32(&remote_IP->host)) + " " + std::to_string(SDLNet_Read16(&remote_IP->port)) + "\n");
 			LOG_USER("Host connected: " + std::string(SDLNet_ResolveIP(remoteIp)) + ":" + std::to_string(SDLNet_Read16(&remoteIp->port)) + " with socket " + std::to_string(reinterpret_cast<intptr_t>(clientSocket)) + "\n");
 
-			std::thread(new_connection, clientSocket).detach();
+			reap_finished_connection_threads();
+
+			auto done = std::make_shared<std::atomic<bool> >(false);
+			std::thread thread([clientSocket, done]()
+			{
+				new_connection(clientSocket);
+				done->store(true);
+			});
+
+			ConnectionThread entry;
+			entry.thread = std::move(thread);
+			entry.done = done;
+
+			std::lock_guard<std::mutex> guard(connectionThreadsMutex);
+			connectionThreads.push_back(std::move(entry));
 		}
 	}
+
+	join_connection_threads();
 
 	SDLNet_FreeSocketSet(server_set);
 	SDLNet_TCP_Close(socket);
@@ -426,13 +491,18 @@ void network_send_popup(const std::string & contextId, const std::vector<std::st
  ******************************************************************************/
 void network_broadcast_effect(EffectManager::EffectType type, const std::string & targetId, const std::vector<std::string> & paramArray)
 {
-	Context * ctx = nullptr;
+	pb::ServerMessage message;
+	for (auto && param : paramArray)
+	{
+		message.mutable_effect()->add_param(param);
+	}
+	const std::string serialized_data = message.SerializeAsString();
 
+	std::vector<std::pair<Connection*, std::string> > targets;
 	context_lock_list();
 
-	ctx = context_get_first();
-
-	if (ctx == nullptr)
+	Context * first = context_get_first();
+	if (first == nullptr)
 	{
 		context_unlock_list();
 		return;
@@ -442,27 +512,18 @@ void network_broadcast_effect(EffectManager::EffectType type, const std::string 
 	switch (type)
 	{
 	case EffectManager::EffectType::CONTEXT:
-		target_map = ctx->getMap();
+		target_map = first->getMap();
 		break;
 	case EffectManager::EffectType::MAP:
 		target_map = targetId;
 		break;
 	default:
 		ERR_DESIGN("network_broadcast_effect: Unknown EffectType");
+		context_unlock_list();
 		return;
-		break;
 	}
 
-	pb::ServerMessage message;
-
-	for (auto && param : paramArray)
-	{
-		message.mutable_effect()->add_param(param);
-	}
-
-	std::string serialized_data = message.SerializeAsString();
-
-	do
+	for (Context * ctx = first; ctx != nullptr; ctx = ctx->m_next)
 	{
 		if (ctx->getMap() == "")
 		{
@@ -484,11 +545,23 @@ void network_broadcast_effect(EffectManager::EffectType type, const std::string 
 			continue;
 		}
 
-		LOG("[network] Send effect to " + ctx->getId());
-		network_send_command(*(ctx->getConnection()), serialized_data, false);
-	} while ((ctx = ctx->m_next) != nullptr);
+		Connection * connection = ctx->getConnection();
+		if (connection != nullptr)
+		{
+			targets.push_back(std::make_pair(connection, ctx->getId()));
+		}
+	}
 
 	context_unlock_list();
+
+	for (auto & target : targets)
+	{
+		if (target.first->isConnected() == true)
+		{
+			LOG("[network] Send effect to " + target.second);
+			network_send_command(*(target.first), serialized_data, false);
+		}
+	}
 }
 
 /*********************************************************************
