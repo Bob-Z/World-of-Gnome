@@ -54,7 +54,6 @@ add_library(
 	map.cpp
 	mutex.cpp
 	Network/Connection.cpp
-	Network/DataSent.cpp
 	Network/network.cpp
 	RunningAction.cpp
 	Serializer.cpp

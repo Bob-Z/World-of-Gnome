@@ -26,8 +26,6 @@ extern Lock context_list_lock;
 extern Lock npc_lock;
 extern Lock attribute_lock;
 extern Lock map_lock;
-extern Lock npc_start_lock;
-extern Lock entry_lock;
 extern Lock characterSelectLock;
 extern Lock character_dir_lock;
 
