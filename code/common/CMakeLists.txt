@@ -17,7 +17,7 @@ include_directories(
 )
 
 # for LUA
-pkg_search_module(LUA REQUIRED lua5.5)
+pkg_search_module(LUA REQUIRED lua5.5 lua5.4 lua-5.4 lua54)
 set(LUA_INCLUDE_DIR ${LUA_INCLUDE_DIRS})
 include_directories(${LUA_INCLUDE_DIR})
 
