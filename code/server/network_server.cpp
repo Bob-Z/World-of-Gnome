@@ -228,24 +228,12 @@ static void data_connection_loop(Connection *boundConnection, TCPsocket socket)
 
 	while (boundConnection->isConnected() == true)
 	{
-		uint32_t frame_size = 0U;
-
-		if (network_read_bytes(socket, (char *) &frame_size, sizeof(uint32_t),
-				boundConnection->connectedFlag()) == false)
+		std::string serialized_data;
+		if (network_read_frame(socket, serialized_data, boundConnection->connectedFlag()) == false)
 		{
 			break;
 		}
 
-		frame_size = ntohl(frame_size);
-		char frame[frame_size];
-
-		if (network_read_bytes(socket, (char *) frame, frame_size,
-				boundConnection->connectedFlag()) == false)
-		{
-			break;
-		}
-
-		std::string serialized_data(frame, frame_size);
 		if (parse_incoming_data(*boundConnection, serialized_data) == false)
 		{
 			break;
@@ -268,24 +256,11 @@ static void new_connection(TCPsocket socket)
 
 	while (connection.isConnected() == true)
 	{
-		uint32_t frame_size = 0U;
-
-		if (network_read_bytes(socket, (char *) &frame_size, sizeof(uint32_t),
-				connection.connectedFlag()) == false)
+		std::string serialized_data;
+		if (network_read_frame(socket, serialized_data, connection.connectedFlag()) == false)
 		{
 			break;
 		}
-
-		frame_size = ntohl(frame_size);
-		char frame[frame_size];
-
-		if (network_read_bytes(socket, (char *) frame, frame_size,
-				connection.connectedFlag()) == false)
-		{
-			break;
-		}
-
-		std::string serialized_data(frame, frame_size);
 
 		pb::ClientMessage message;
 		if (message.ParseFromString(serialized_data) == true && message.has_data_login())

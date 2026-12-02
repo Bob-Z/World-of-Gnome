@@ -23,10 +23,16 @@
 #include "Connection.h"
 #include "Context.h"
 #include <atomic>
+#include <cstdint>
 #include <SDL_net.h>
 #include <string>
 
+constexpr uint32_t NETWORK_MAX_FRAME_SIZE = 64U * 1024U * 1024U;
+
 bool network_read_bytes(TCPsocket socket, char * data, int size, const std::atomic<bool> * running = nullptr);
+// Reads a length-prefixed frame: uint32_t size (network byte order) + payload.
+// Rejects zero or oversized frames to avoid unbounded allocations.
+bool network_read_frame(TCPsocket socket, std::string & serialized_data, const std::atomic<bool> * running = nullptr);
 // Makes blocking reads return false so receive threads can exit at shutdown.
 void network_request_shutdown();
 void network_send_command(Connection & connection, const std::string & serialized_data, const bool p_IsData);

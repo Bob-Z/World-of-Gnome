@@ -172,29 +172,15 @@ static void async_recv(Connection * connection)
 {
 	while (true)
 	{
-		uint32_t frame_size = 0U;
-
-		if (network_read_bytes(connection->getSocket(), (char *) &frame_size, sizeof(uint32_t),
-				connection->connectedFlag()) == false)
+		std::string serialized_data;
+		if (network_read_frame(connection->getSocket(), serialized_data, connection->connectedFlag()) == false)
 		{
 			break;
 		}
 
+		if (parse_incoming_data(*connection, serialized_data) == false)
 		{
-			frame_size = ntohl(frame_size);
-			char frame[frame_size];
-
-			if (network_read_bytes(connection->getSocket(), (char *) frame, frame_size,
-					connection->connectedFlag()) == false)
-			{
-				break;
-			}
-
-			std::string serialized_data(frame, frame_size);
-			if (parse_incoming_data(*connection, serialized_data) == false)
-			{
-				break;
-			}
+			break;
 		}
 	}
 
@@ -216,29 +202,15 @@ static void async_data_recv(Connection * connection)
 
 	while (true)
 	{
-		uint32_t frame_size = 0U;
-
-		if (network_read_bytes(connection->getSocketData(), (char *) &frame_size, sizeof(uint32_t),
-				connection->connectedFlag()) == false)
+		std::string serialized_data;
+		if (network_read_frame(connection->getSocketData(), serialized_data, connection->connectedFlag()) == false)
 		{
 			break;
 		}
 
+		if (parse_incoming_data(*connection, serialized_data) == false)
 		{
-			frame_size = ntohl(frame_size);
-			char frame[frame_size];
-
-			if (network_read_bytes(connection->getSocketData(), (char *) frame, frame_size,
-					connection->connectedFlag()) == false)
-			{
-				break;
-			}
-
-			std::string serialized_data(frame, frame_size);
-			if (parse_incoming_data(*connection, serialized_data) == false)
-			{
-				break;
-			}
+			break;
 		}
 	}
 

@@ -24,6 +24,7 @@
 #include "log.h"
 #include "syntax.h"
 #include "util.h"
+#include "network.h"
 #include <bits/stdint-uintn.h>
 #include <LockGuard.h>
 #include <cstdint>
@@ -215,6 +216,35 @@ bool network_read_bytes(TCPsocket socket, char *data, int size, const std::atomi
 
 	SDLNet_FreeSocketSet(socketSet);
 	return (total == size);
+}
+
+/*********************************************************************
+ Return false on error or invalid frame, true on OK
+ *********************************************************************/
+bool network_read_frame(TCPsocket socket, std::string & serialized_data, const std::atomic<bool> * running)
+{
+	uint32_t frame_size = 0U;
+
+	if (network_read_bytes(socket, reinterpret_cast<char *>(&frame_size), sizeof(uint32_t), running) == false)
+	{
+		return false;
+	}
+
+	frame_size = ntohl(frame_size);
+	if (frame_size == 0U || frame_size > NETWORK_MAX_FRAME_SIZE)
+	{
+		ERR("[network] Invalid frame size: " + std::to_string(frame_size));
+		return false;
+	}
+
+	std::vector<char> frame(frame_size);
+	if (network_read_bytes(socket, frame.data(), static_cast<int>(frame_size), running) == false)
+	{
+		return false;
+	}
+
+	serialized_data.assign(frame.data(), frame.size());
+	return true;
 }
 
 /*****************************************************************************/
