@@ -25,7 +25,7 @@
 #include <string>
 #include <vector>
 
-#include "../client/EffectManager.h"
+#include "Effect.h"
 
 void network_broadcast_text(Context * context, const std::string & text);
 void network_send_user_character(Connection & connection, const std::string & id, const std::string & typr, const std::string & name);
@@ -35,7 +35,7 @@ void network_init(void);
 // Called by the SIGINT handler: requests a clean exit from the accept loop.
 void network_server_stop();
 void network_send_popup(const std::string & p_rCtxId, const std::vector<std::string> & p_rPopupData);
-void network_broadcast_effect(EffectManager::EffectType p_Type, const std::string & p_TargetId, const std::vector<std::string> & p_Param);
+void network_broadcast_effect(EffectType p_Type, const std::string & p_TargetId, const std::vector<std::string> & p_Param);
 void network_send_login_ok(Connection & connection, const std::string & dataToken);
 void network_send_login_nok(Connection & connection);
 std::string network_generate_data_token();

@@ -42,7 +42,7 @@
 #include <vector>
 #include <wog.pb.h>
 
-#include "../client/EffectManager.h"
+#include "Effect.h"
 #include "network.h"
 
 /*********************************************************************
@@ -488,7 +488,7 @@ void network_send_popup(const std::string & contextId, const std::vector<std::st
  p_TargetId is the name of the target (either a context ID or map ID)
  p_Parameters is an array of parameter string
  ******************************************************************************/
-void network_broadcast_effect(EffectManager::EffectType type, const std::string & targetId, const std::vector<std::string> & paramArray)
+void network_broadcast_effect(EffectType type, const std::string & targetId, const std::vector<std::string> & paramArray)
 {
 	pb::ServerMessage message;
 	for (auto && param : paramArray)
@@ -510,10 +510,10 @@ void network_broadcast_effect(EffectManager::EffectType type, const std::string 
 	std::string target_map;
 	switch (type)
 	{
-	case EffectManager::EffectType::CONTEXT:
+	case EffectType::CONTEXT:
 		target_map = first->getMap();
 		break;
-	case EffectManager::EffectType::MAP:
+	case EffectType::MAP:
 		target_map = targetId;
 		break;
 	default:

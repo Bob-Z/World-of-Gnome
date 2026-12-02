@@ -826,7 +826,7 @@ static int l_character_effect(lua_State *L)
 		l_Param.push_back(luaL_checkstring(L, -l_NumArg + l_Idx));
 	}
 
-	network_broadcast_effect(EffectManager::EffectType::CONTEXT, target_id,
+	network_broadcast_effect(EffectType::CONTEXT, target_id,
 			l_Param);
 
 	lua_pushnumber(L, 0);
@@ -1494,7 +1494,7 @@ static int l_map_effect(lua_State *L)
 		l_Param.push_back(luaL_checkstring(L, -l_NumArg + l_Idx));
 	}
 
-	network_broadcast_effect(EffectManager::EffectType::MAP, l_Target, l_Param);
+	network_broadcast_effect(EffectType::MAP, l_Target, l_Param);
 
 	lua_pushnumber(L, 0);
 	return 1;  // number of results

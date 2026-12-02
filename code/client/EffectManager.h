@@ -27,11 +27,6 @@
 class EffectManager
 {
 public:
-	enum class EffectType
-	{
-		CONTEXT, MAP
-	};
-
 	static void processEffectFrame(Connection & connection, const std::vector<std::string> & params);
 };
 
