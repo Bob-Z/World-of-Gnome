@@ -35,8 +35,6 @@
 
 static lua_State *luaVm = nullptr;
 static Lock luaVmLock;
-static lua_State *effectLuaVm = nullptr;
-static Lock effectLuaVmLock;
 
 /***********************************
  player_get_id
@@ -681,10 +679,6 @@ void lua_init()
 	luaVm = luaL_newstate();
 	luaL_openlibs(luaVm);
 	register_lua_functions_client(luaVm);
-
-	effectLuaVm = luaL_newstate();
-	luaL_openlibs(effectLuaVm);
-	register_lua_functions_client(effectLuaVm);
 }
 
 /*****************************************************************************/
@@ -699,14 +693,4 @@ Lock& getLuaVmLock()
 	return luaVmLock;
 }
 
-/*****************************************************************************/
-lua_State* getEffectLuaVm()
-{
-	return effectLuaVm;
-}
 
-/*****************************************************************************/
-Lock& getEffectLuaVmLock()
-{
-	return effectLuaVmLock;
-}

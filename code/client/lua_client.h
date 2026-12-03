@@ -27,7 +27,5 @@
 void lua_init();
 lua_State * getLuaVm();
 Lock & getLuaVmLock();
-lua_State * getEffectLuaVm();
-Lock & getEffectLuaVmLock();
 
 #endif
