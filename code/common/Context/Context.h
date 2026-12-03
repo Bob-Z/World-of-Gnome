@@ -100,6 +100,7 @@ public:
 	void stopRunningAction(const std::string & action);
 
 	Lock & getLuaVmLock();
+	Lock & getActionLock();
 
 private:
 	mutable Lock m_lock;
@@ -124,6 +125,7 @@ private:
 
 	lua_State* m_luaVm;	// LUA state
 	Lock m_luaVmLock;
+	Lock m_actionLock;		// serialize action execution per context
 	SDL_cond* m_condition;	// async condition for NPC
 	Lock m_conditionLock;	// lock for async condition for NPC
 

@@ -29,6 +29,7 @@
 #include "global.h"
 #include "inventory.h"
 #include "item.h"
+#include "LockGuard.h"
 #include "log.h"
 #include "lua_script.h"
 #include "map_server.h"
@@ -2205,6 +2206,26 @@ int action_execute(Context *context, const std::string &actionName,
 		getDataManager().tryGet<std::vector<std::string>>(ACTION_TABLE,
 				actionName, { ACTION_KEY_PARAM }, params);
 	}
+
+	// Fast path: handle simple movement natively to avoid blocking on the Lua
+	// VM lock when a long-running script (e.g. set_map) is executing.
+	if (scriptName == "move.lua" && params.size() >= 2)
+	{
+		try
+		{
+			const int dx = std::stoi(params[0]);
+			const int dy = std::stoi(params[1]);
+			LockGuard guard(context->getActionLock());
+			const int new_x = context->getTileX() + dx;
+			const int new_y = context->getTileY() + dy;
+			return character_set_pos(context, context->getMap(), new_x, new_y);
+		}
+		catch (...)
+		{
+			// Fall back to script execution on malformed parameters.
+		}
+	}
+
 	return action_execute_script(context, scriptName, params);
 }
 
