@@ -36,6 +36,7 @@
 #include "sdl.h"
 #include "syntax.h"
 #include <atomic>
+#include <deque>
 #include <limits.h>
 #include <memory>
 
@@ -219,11 +220,9 @@ static void calculate_camera_position(Context * ctx)
 }
 
 /*****************************************************************************/
-static void execute_draw_script(Context * ctx, const std::string & scriptName, Context * ctxToDraw, const SdlItem & item)
+static void execute_draw_script(Context * ctx, const std::string & scriptName, Context * ctxToDraw, SdlItem & item)
 {
-	SdlItem tempItem = item;
-
-	lua_pushlightuserdata(getLuaVm(), &tempItem);
+	lua_pushlightuserdata(getLuaVm(), &item);
 	lua_setglobal(getLuaVm(), "current_item");
 
 	lua_pushlightuserdata(getLuaVm(), ctxToDraw);
@@ -233,8 +232,6 @@ static void execute_draw_script(Context * ctx, const std::string & scriptName, C
 	{
 		file_request_from_network(*(ctx->getConnection()), SCRIPT_TABLE, scriptName);
 	}
-
-	sdl_blit_item(tempItem);
 }
 
 /******************************************************************************
@@ -312,6 +309,10 @@ void screen_display(Context * ctx)
 
 		sdl_clear();
 
+		std::deque<SdlItem> scriptItems;
+		std::vector<SdlItem*> renderList;
+		renderList.reserve(itemArray.size());
+
 		for (auto && item : itemArray)
 		{
 			if (item->getUserPtr() != nullptr)
@@ -334,22 +335,28 @@ void screen_display(Context * ctx)
 
 				if (draw_script.empty() == false)
 				{
-					execute_draw_script(ctx, draw_script, ctx_drawn, *item);
-
+					scriptItems.push_back(*item);
+					execute_draw_script(ctx, draw_script, ctx_drawn, scriptItems.back());
+					renderList.push_back(&scriptItems.back());
 					continue;
 				}
 			}
 
-			sdl_blit_item(*item);
+			renderList.push_back(item.get());
 		}
-
-		display_fps(ctx);
 
 		// No camera on LOGIN screen
 		if(camera.getScreen() != Screen::LOGIN)
 		{
 			calculate_camera_position(ctx);
 		}
+
+		for (auto * renderItem : renderList)
+		{
+			sdl_blit_item(*renderItem);
+		}
+
+		display_fps(ctx);
 
 		sdl_blit_to_screen();
 
