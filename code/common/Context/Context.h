@@ -108,7 +108,7 @@ private:
 	std::string m_characterName;
 	std::string m_map;
 	std::string m_previousMap;
-	bool m_mapChanged; // FIXME
+	bool m_mapChanged;
 	int m_tileX;	// player position (in tile)
 	int m_tileY;	// player position (in tile)
 	int m_previousTileX;	// player previous position (in tile) for sprite direction

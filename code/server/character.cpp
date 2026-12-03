@@ -255,7 +255,7 @@ std::pair<bool, std::string> character_create_from_template(Context *ctx,
 		{ false, "" };
 	}
 
-	if (layer != -1) // FIXME
+	if (layer != -1)
 	{
 		if (entry_write_int(CHARACTER_TABLE, new_id.second, layer, { CHARACTER_LAYER }) == false)
 		{
