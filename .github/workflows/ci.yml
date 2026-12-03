@@ -37,3 +37,41 @@ jobs:
 
       - name: Test
         run: ctest --test-dir build --output-on-failure
+
+  sanitizers:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            build-essential \
+            cmake \
+            ninja-build \
+            pkg-config \
+            libsdl2-dev \
+            libsdl2-net-dev \
+            libsdl2-mixer-dev \
+            libsdl2-ttf-dev \
+            liblua5.4-dev \
+            libprotobuf-dev \
+            protobuf-compiler \
+            nlohmann-json3-dev
+
+      - name: Configure (ASAN/UBSAN)
+        run: |
+          cmake -S code -B build-asan -G Ninja \
+            -DCMAKE_CXX_FLAGS="-Wall -fPIC -g -O1 -fsanitize=address,undefined -fno-omit-frame-pointer" \
+            -DCMAKE_C_FLAGS="-Wall -fPIC -g -O1 -fsanitize=address,undefined -fno-omit-frame-pointer" \
+            -DCMAKE_EXE_LINKER_FLAGS="-fsanitize=address,undefined" \
+            -DCMAKE_SHARED_LINKER_FLAGS="-fsanitize=address,undefined"
+
+      - name: Build tests
+        run: cmake --build build-asan --target test_datamanager test_network_frame test_connection test_context_lifecycle -j4
+
+      - name: Test
+        run: ctest --test-dir build-asan -R "datamanager|network_frame|connection|context_lifecycle" --output-on-failure

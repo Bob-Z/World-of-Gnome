@@ -50,3 +50,35 @@ target_link_libraries(test_network_frame
 )
 
 add_test(NAME network_frame COMMAND test_network_frame)
+
+add_executable(test_connection
+	test_connection.cpp
+)
+
+target_link_libraries(test_connection
+	common
+	${SDL2_LIBRARIES}
+	${SDL2NET_LIBRARIES}
+	${SDL2TTF_LIBRARIES}
+	${LUA_LIBRARIES}
+	${Protobuf_LIBRARIES}
+	nlohmann_json::nlohmann_json
+)
+
+add_test(NAME connection COMMAND test_connection)
+
+add_executable(test_context_lifecycle
+	test_context_lifecycle.cpp
+)
+
+target_link_libraries(test_context_lifecycle
+	common
+	${SDL2_LIBRARIES}
+	${SDL2NET_LIBRARIES}
+	${SDL2TTF_LIBRARIES}
+	${LUA_LIBRARIES}
+	${Protobuf_LIBRARIES}
+	nlohmann_json::nlohmann_json
+)
+
+add_test(NAME context_lifecycle COMMAND test_context_lifecycle)
