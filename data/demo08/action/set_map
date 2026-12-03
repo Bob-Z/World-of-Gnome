@@ -1,5 +1,5 @@
 {
-"text ": "",
-"icon ": "none",
-"script ": "set_map.lua"
+  "text": "",
+  "icon": "none",
+  "script": "set_map.lua"
 }

@@ -1,13 +1,15 @@
-draw_script     = "draw/smooth.lua"
-marquee		= "marquee/snail.png";
-sprite		= "sprite/snail.png";
-type		= "snail"
-map		= "M0_0";
-tile_x		= 15;
-tile_y		= 15;
-flip_e          = 1;
-ai              = "ai/ai_random.lua";
-ai_params       = [ "5000" ];
-action		= [ ];
-#allowed_tile_script	= "allowed_tile/ground_stair.lua";
-#inventory	= [ ];  
+{
+  "draw_script": "draw/smooth.lua",
+  "marquee": "marquee/snail.png",
+  "sprite": "sprite/snail.png",
+  "type": "snail",
+  "map": "M0_0",
+  "tile_x": 15,
+  "tile_y": 15,
+  "flip_e": 1,
+  "ai": "ai/ai_random.lua",
+  "ai_params": [
+    "5000"
+  ],
+  "action": []
+}

@@ -1,13 +1,15 @@
-draw_script     = "draw/smooth.lua"
-marquee		= "";
-sprite		= "sprite/orb-small-defend.png";
-type		= "orb"
-map		= "M0_0";
-tile_x		= 8;
-tile_y		= 8;
-flip_w          = 1;
-ai		= "ai/ai_random.lua";
-ai_params       = [ "1000" ];
-action		= [ ];
-#allowed_tile_script	= "allowed_tile/ground_stair.lua";
-#inventory	= [ ];  
+{
+  "draw_script": "draw/smooth.lua",
+  "marquee": "",
+  "sprite": "sprite/orb-small-defend.png",
+  "type": "orb",
+  "map": "M0_0",
+  "tile_x": 8,
+  "tile_y": 8,
+  "flip_w": 1,
+  "ai": "ai/ai_random.lua",
+  "ai_params": [
+    "1000"
+  ],
+  "action": []
+}

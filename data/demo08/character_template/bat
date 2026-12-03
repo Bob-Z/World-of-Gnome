@@ -1,15 +1,17 @@
-draw_script     = "draw/smooth.lua"
-marquee		= "marquee/bat-s.gif";
-sprite		= "sprite/bat-s.gif";
-type		= "bat"
-map		= "M0_0";
-tile_x		= 15;
-tile_y		= 15;
-flip_w          = 1;
-sprite_n	= "sprite/bat-n.gif";
-sprite_s	= "sprite/bat-s.gif";
-ai              = "ai/ai_random.lua";
-ai_params       = [ "1000" ];
-action		= [ ];
-#allowed_tile_script	= "allowed_tile/ground_stair.lua";
-#inventory	= [ ];  
+{
+  "draw_script": "draw/smooth.lua",
+  "marquee": "marquee/bat-s.gif",
+  "sprite": "sprite/bat-s.gif",
+  "type": "bat",
+  "map": "M0_0",
+  "tile_x": 15,
+  "tile_y": 15,
+  "flip_w": 1,
+  "sprite_n": "sprite/bat-n.gif",
+  "sprite_s": "sprite/bat-s.gif",
+  "ai": "ai/ai_random.lua",
+  "ai_params": [
+    "1000"
+  ],
+  "action": []
+}
