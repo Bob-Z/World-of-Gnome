@@ -52,14 +52,14 @@ public:
 
 			LockGuard guard(m_poolLock);
 
-			auto json = getJson(filePath);
+			const json *node = &getJson(filePath);
 
 			for (auto &res : resourcePath)
 			{
-				json = json.at(res);
+				node = &node->at(res);
 			}
 
-			return json.get<T>();
+			return node->get<T>();
 		} catch (json::exception &e)
 		{
 			ERR("JSON error on table: \"" + table + "\", file: \"" + file + "\" : " + std::string(e.what()));
@@ -93,14 +93,14 @@ public:
 
 			LockGuard guard(m_poolLock);
 
-			auto json = getJson(filePath);
+			const json *node = &getJson(filePath);
 
 			for (auto &res : resourcePath)
 			{
-				json = json.at(res);
+				node = &node->at(res);
 			}
 
-			out = json.get<T>();
+			out = node->get<T>();
 			return true;
 		} catch (...)
 		{
