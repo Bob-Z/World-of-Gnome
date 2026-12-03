@@ -1,16 +1,16 @@
-draw_script     = "draw/smooth.lua"
-marquee		= "marquee/knight.gif";
-sprite		= "sprite/knight.gif";
-align		= 1;
-offset_y	= -12
-name		= "Dems";
-type		= "human";
-map		= "map1";
-tile_x		= 16;
-tile_y		= 16;
-flip_e          = 1;
-flip_s          = 1;
-force_flip	= 1;
-action		= [ ];
-#allowed_tile_script	= "allowed_tile/ground_stair.lua";
-#inventory	= [ ];  
+{
+  "draw_script": "draw/smooth.lua",
+  "marquee": "marquee/knight.gif",
+  "sprite": "sprite/knight.gif",
+  "align": 1,
+  "offset_y": -12,
+  "name": "Dems",
+  "type": "human",
+  "map": "map1",
+  "tile_x": 16,
+  "tile_y": 16,
+  "flip_e": 1,
+  "flip_s": 1,
+  "force_flip": 1,
+  "action": []
+}

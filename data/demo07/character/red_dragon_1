@@ -1,18 +1,18 @@
-draw_script     = "draw/smooth.lua"
-npc		= 1;
-marquee		= "marquee/red_dragon.gif";
-sprite		= "sprite/red_dragon.gif";
-align           = 1;
-offset_y        = -12
-name		= "";
-type		= "red_dragon";
-map		= "map1";
-tile_x		= 8;
-tile_y		= 8;
-flip_e          = 1;
-flip_s          = 1;
-force_flip	= 1;
-ai		= "ai/ai_random.lua";
-action		= [ ];
-#allowed_tile_script	= "allowed_tile/ground_stair.lua";
-#inventory	= [ ];  
+{
+  "draw_script": "draw/smooth.lua",
+  "npc": 1,
+  "marquee": "marquee/red_dragon.gif",
+  "sprite": "sprite/red_dragon.gif",
+  "align": 1,
+  "offset_y": -12,
+  "name": "",
+  "type": "red_dragon",
+  "map": "map1",
+  "tile_x": 8,
+  "tile_y": 8,
+  "flip_e": 1,
+  "flip_s": 1,
+  "force_flip": 1,
+  "ai": "ai/ai_random.lua",
+  "action": []
+}
