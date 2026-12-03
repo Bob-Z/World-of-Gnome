@@ -1,13 +1,19 @@
-draw_script     = "draw/smooth.lua"
-name = "Ant One";
-type = "ant";
-marquee         = "sprite/ant.png";
-sprite          = "sprite/ant.png";
-portrait	= "sprite/ant.png";
-flip_e = 1;
-inventory = [ ];
-map = "M0_0";
-tile_x = 16;
-tile_y = 1;
-action = [ ];
-allowed_tile = [ "g","d","b" ];
+{
+  "draw_script": "draw/smooth.lua",
+  "name": "Ant One",
+  "type": "ant",
+  "marquee": "sprite/ant.png",
+  "sprite": "sprite/ant.png",
+  "portrait": "sprite/ant.png",
+  "flip_e": 1,
+  "inventory": [],
+  "map": "M0_0",
+  "tile_x": 16,
+  "tile_y": 1,
+  "action": [],
+  "allowed_tile": [
+    "g",
+    "d",
+    "b"
+  ]
+}
