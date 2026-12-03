@@ -77,7 +77,7 @@ function talk (portrait,player_id,text)
 	table.insert(element,"text")
 	table.insert(element,"Bye !")
 
-	popup_send(player_id,unpack(element))
+	popup_send(player_id,table.unpack(element))
 end
 
 function f (keyword)

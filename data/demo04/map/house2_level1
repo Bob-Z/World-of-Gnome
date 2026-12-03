@@ -1,26 +1,28 @@
-width = 13;
-height = 11;
-tile_width = 16;
-tile_height = 16;
-
-layer0: {
-        scenery: {
-                bg: {
-                        x = 0;
-                        y = 0;
-                        image = "map/house2_level1.gif";
-                };
-        };
-	type = [
-	 ];
-
-	event_list: {
-	        to_level0 :
-	        {
-	                tile_x = 11;
-	                tile_y = 0;
-	                script = "goto.lua";
-	                param = ( "house2_level0", "17", "1" );
-	        };
-	};
-};
+{
+  "width": 13,
+  "height": 11,
+  "tile_width": 16,
+  "tile_height": 16,
+  "layer0": {
+    "scenery": {
+      "bg": {
+        "x": 0,
+        "y": 0,
+        "image": "map/house2_level1.gif"
+      }
+    },
+    "type": [],
+    "event_list": {
+      "to_level0": {
+        "tile_x": 11,
+        "tile_y": 0,
+        "script": "goto.lua",
+        "param": [
+          "house2_level0",
+          "17",
+          "1"
+        ]
+      }
+    }
+  }
+}

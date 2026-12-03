@@ -1,2 +1,4 @@
-template="gold";
-quantity=1000;
+{
+  "template": "gold",
+  "quantity": 1000
+}

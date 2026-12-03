@@ -1,14 +1,16 @@
-draw_script     = "draw/smooth.lua"
-marquee         = "marquee/.jpg";
-sprite          = "sprite/boat.gif";
-npc = 1;
-platform = 1;
-name = "boat";
-inventory = [ ];
-type = "boat";
-map = "village";
-tile_x = 9;
-tile_y = 18;
-action = [  ];
-allowed_tile = [ ];
-ai = "ai/ai_path.lua";
+{
+  "draw_script": "draw/smooth.lua",
+  "marquee": "marquee/.jpg",
+  "sprite": "sprite/boat.gif",
+  "npc": 1,
+  "platform": 1,
+  "name": "boat",
+  "inventory": [],
+  "type": "boat",
+  "map": "village",
+  "tile_x": 9,
+  "tile_y": 18,
+  "action": [],
+  "allowed_tile": [],
+  "ai": "ai/ai_path.lua"
+}

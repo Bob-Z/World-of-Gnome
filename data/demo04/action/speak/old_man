@@ -1,5 +1,5 @@
 {
-"text ": "Old man speaking",
-"icon ": "icon/speak.png",
-"script ": "speak/old_man.lua"
+  "text": "Old man speaking",
+  "icon": "icon/speak.png",
+  "script": "speak/old_man.lua"
 }
