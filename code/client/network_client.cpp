@@ -184,7 +184,7 @@ static void async_recv(Connection * connection)
 		}
 	}
 
-	ERR_USER("Socket closed on server side.");
+	LOG_USER("Socket closed on server side.");
 
 	/* Close only the socket this thread reads; the other one may still be in
 	 * use by the data receive thread. */
@@ -214,7 +214,7 @@ static void async_data_recv(Connection * connection)
 		}
 	}
 
-	ERR_USER("Socket closed on server side.");
+	LOG_USER("Socket closed on server side.");
 
 	connection->closeSocket(true);
 

@@ -193,9 +193,15 @@ bool network_read_bytes(TCPsocket socket, char *data, int size, const std::atomi
 		read = SDLNet_TCP_Recv(socket, data + total, 1);
 		if (read < 1)
 		{
-			ERR(
-					"Read error " + std::to_string(read) + " on socket "
-							+ std::to_string(reinterpret_cast<intptr_t>(socket)));
+			const bool stopping = (networkShutdown == true)
+					|| ((running != nullptr) && (running->load() == false));
+			if (stopping == false)
+			{
+				// Peer close/reset can surface as 0 or -1; avoid noisy ERR logs
+				// when the communication is already closed.
+				LOG("Socket read ended (" + std::to_string(read) + ") on socket "
+						+ std::to_string(reinterpret_cast<intptr_t>(socket)));
+			}
 			SDLNet_FreeSocketSet(socketSet);
 			return false;
 		}

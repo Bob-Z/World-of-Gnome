@@ -180,8 +180,11 @@ void Connection::sendOnIo(const std::shared_ptr<SharedIoState> & io,
 	int l_BytesWritten = SDLNet_TCP_Send(socket, &length, sizeof(length));
 	if (l_BytesWritten != sizeof(length))
 	{
-		ERR_USER("Could not send command to " + userName);
-		connected->store(false);
+		const bool wasConnected = connected->exchange(false);
+		if (wasConnected == true)
+		{
+			ERR_USER("Could not send command to " + userName);
+		}
 		return;
 	}
 
@@ -189,8 +192,11 @@ void Connection::sendOnIo(const std::shared_ptr<SharedIoState> & io,
 	l_BytesWritten = SDLNet_TCP_Send(socket, data.c_str(), data.size());
 	if (l_BytesWritten != static_cast<int>(data.size()))
 	{
-		ERR_USER("Could not send command to " + userName);
-		connected->store(false);
+		const bool wasConnected = connected->exchange(false);
+		if (wasConnected == true)
+		{
+			ERR_USER("Could not send command to " + userName);
+		}
 	}
 }
 
