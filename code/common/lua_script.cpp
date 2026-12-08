@@ -22,6 +22,7 @@
 #include "log.h"
 #include "lua_script.h"
 #include "syntax.h"
+#include <filesystem>
 #include <iterator>
 #include <string>
 #include <vector>
@@ -38,6 +39,12 @@ int execute_script(lua_State* lua_vm, const std::string & script, const std::vec
 {
 	// Load script
 	const std::string file_path = base_directory + "/" + SCRIPT_TABLE + "/" + script;
+
+	if (std::filesystem::exists(file_path) == false)
+	{
+		// File not available locally yet (may be fetched on demand).
+		return -1;
+	}
 
 	if (luaL_loadfile(lua_vm, file_path.c_str()) != 0)
 	{
