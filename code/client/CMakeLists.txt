@@ -71,12 +71,16 @@ add_executable(
 	ui/ui_input.cpp
 )
 
-# Bundle a font next to the binary: the LOGIN screen is shown before any
-# server connection exists, so it cannot rely on on-demand file fetching.
+# Bundle login-screen resources next to the binary: the LOGIN screen is shown
+# before any server connection exists, so it cannot rely on on-demand file
+# fetching.
 add_custom_command(TARGET ${PROJECT_NAME} POST_BUILD
 	COMMAND ${CMAKE_COMMAND} -E copy_if_different
-		${CMAKE_CURRENT_SOURCE_DIR}/../../data/demo00/Ubuntu-C.ttf
-		$<TARGET_FILE_DIR:${PROJECT_NAME}>/Ubuntu-C.ttf)
+		${CMAKE_CURRENT_SOURCE_DIR}/resource/Ubuntu-C.ttf
+		$<TARGET_FILE_DIR:${PROJECT_NAME}>/Ubuntu-C.ttf
+	COMMAND ${CMAKE_COMMAND} -E copy_if_different
+		${CMAKE_CURRENT_SOURCE_DIR}/resource/splash.jpg
+		$<TARGET_FILE_DIR:${PROJECT_NAME}>/splash.jpg)
 
 target_link_libraries (
 	${PROJECT_NAME}

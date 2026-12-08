@@ -86,19 +86,35 @@ Uint32 splashStartTick = 0;
 
 std::shared_ptr<SiAnim> load_splash()
 {
-	const std::string path = base_directory + "/" + SPLASH_FILE;
-	if (std::filesystem::exists(path) == false)
+	const std::string localPath = base_directory + "/" + SPLASH_FILE;
+	if (std::filesystem::exists(localPath) == true)
 	{
-		return nullptr;
+		auto anim = anim_load(localPath);
+		if (anim != nullptr)
+		{
+			return std::shared_ptr<SiAnim>(std::move(anim));
+		}
 	}
 
-	auto anim = anim_load(path);
-	if (anim == nullptr)
+	// A copy is bundled next to the binary at build time so the login screen
+	// can show it before any server connection exists.
+	char * basePath = SDL_GetBasePath();
+	if (basePath != nullptr)
 	{
-		return nullptr;
+		const std::string bundledPath = std::string(basePath) + SPLASH_FILE;
+		SDL_free(basePath);
+
+		if (std::filesystem::exists(bundledPath) == true)
+		{
+			auto anim = anim_load(bundledPath);
+			if (anim != nullptr)
+			{
+				return std::shared_ptr<SiAnim>(std::move(anim));
+			}
+		}
 	}
 
-	return std::shared_ptr<SiAnim>(std::move(anim));
+	return nullptr;
 }
 
 void get_splash_layout(const int sw, const int sh, int & outX, int & outY, double & outZoom)
