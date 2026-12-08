@@ -205,7 +205,7 @@ static void calculate_camera_position(Context * ctx)
 
 		if (cameraScriptName.empty() == true)
 		{
-			ERR_DESIGN("No camera script defined. Camera won't move");
+			// No camera script defined. Camera won't move
 			return;
 		}
 	}
