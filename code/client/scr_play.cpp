@@ -18,6 +18,7 @@
  */
 
 #include "Camera.h"
+#include <algorithm>
 #include <memory>
 #include "client_conf.h"
 #include "const.h"
@@ -453,6 +454,7 @@ static void compose_sprite(int layerIndex, ItemArray &itemArray)
 {
 	Context *ctx = context_get_player();
 
+	std::vector<Context*> sprites;
 	context_lock_list();
 
 	while (ctx != nullptr)
@@ -462,12 +464,27 @@ static void compose_sprite(int layerIndex, ItemArray &itemArray)
 
 		if (layer == layerIndex)
 		{
-			set_up_sprite(ctx, itemArray);
+			sprites.push_back(ctx);
 		}
 		ctx = ctx->m_next;
 	}
 
 	context_unlock_list();
+
+	std::sort(sprites.begin(), sprites.end(),
+			[](Context *a, Context *b)
+			{
+				if (a->getTileY() != b->getTileY())
+				{
+					return a->getTileY() < b->getTileY();
+				}
+				return a->getTileX() < b->getTileX();
+			});
+
+	for (Context *sprite : sprites)
+	{
+		set_up_sprite(sprite, itemArray);
+	}
 }
 
 /*****************************************************************************/
@@ -486,21 +503,32 @@ static void compose_item(int layerIndex, ItemArray &itemArray)
 		return;
 	}
 
-	int spriteOffsetY = 0;
-	Align spriteAlign = Align::CENTER;
+	struct DrawItem
+	{
+		int sortY = 0;
+		int sortX = 0;
+		int x = 0;
+		int y = 0;
+		std::shared_ptr<SiAnim> anim;
+		double zoom = 1.0;
+		std::string text;
+	};
+
+	std::vector<DrawItem> drawItems;
+	drawItems.reserve(itemId.size());
 
 	for (size_t i = 0; i < itemId.size(); i++)
 	{
-		spriteAlign = Align::CENTER;
+		Align spriteAlign = Align::CENTER;
 
-		int x = 0;
-		if (entry_read_int(MAP_TABLE, ctx->getMap(), &x, { layerName, MAP_ENTRY_ITEM_LIST, itemId[i], MAP_ITEM_TILE_X }) == false)
+		int tileX = 0;
+		if (entry_read_int(MAP_TABLE, ctx->getMap(), &tileX, { layerName, MAP_ENTRY_ITEM_LIST, itemId[i], MAP_ITEM_TILE_X }) == false)
 		{
 			continue;
 		}
 
-		int y = 0;
-		if (entry_read_int(MAP_TABLE, ctx->getMap(), &y, { layerName, MAP_ENTRY_ITEM_LIST, itemId[i], MAP_ITEM_TILE_Y }) == false)
+		int tileY = 0;
+		if (entry_read_int(MAP_TABLE, ctx->getMap(), &tileY, { layerName, MAP_ENTRY_ITEM_LIST, itemId[i], MAP_ITEM_TILE_Y }) == false)
 		{
 			continue;
 		}
@@ -508,6 +536,7 @@ static void compose_item(int layerIndex, ItemArray &itemArray)
 		std::string mytemplate = item_is_resource(itemId[i]);
 
 		std::string spriteName;
+		int spriteOffsetY = 0;
 		int align = 0;
 
 		if (mytemplate.empty())
@@ -549,14 +578,10 @@ static void compose_item(int layerIndex, ItemArray &itemArray)
 					{ ITEM_OFFSET_Y }, 0);
 		}
 
-		SdlItem *item = &add_item(itemArray);
-
 		std::shared_ptr<SiAnim> anim = imageDB_get_anim(ctx, spriteName);
 
-		int tempX = map_t2p_x(x, y, defaultLayer.get());
-		int tempY = map_t2p_y(x, y, defaultLayer.get());
-		x = tempX;
-		y = tempY;
+		int x = map_t2p_x(tileX, tileY, defaultLayer.get());
+		int y = map_t2p_y(tileX, tileY, defaultLayer.get());
 		// Align on tile
 		if (spriteAlign == Align::CENTER)
 		{
@@ -575,19 +600,46 @@ static void compose_item(int layerIndex, ItemArray &itemArray)
 
 		y += spriteOffsetY;
 
-		item->setPos(x, y);
-		item->setAnim(anim);
-		item->setZoomX(defaultLayer->map_zoom);
-		item->setZoomY(defaultLayer->map_zoom);
+		DrawItem drawItem;
+		drawItem.sortY = tileY;
+		drawItem.sortX = tileX;
+		drawItem.x = x;
+		drawItem.y = y;
+		drawItem.anim = anim;
+		drawItem.zoom = defaultLayer->map_zoom;
 
 		if (font != nullptr)
 		{
-			int quantity = 0;
-			quantity = resource_get_quantity(itemId[i]);
-			item->setText(std::to_string(quantity));
-			item->setFont(font);
+			int quantity = resource_get_quantity(itemId[i]);
+			drawItem.text = std::to_string(quantity);
 		}
 
+		drawItems.push_back(std::move(drawItem));
+	}
+
+	std::sort(drawItems.begin(), drawItems.end(),
+			[](const DrawItem &a, const DrawItem &b)
+			{
+				if (a.sortY != b.sortY)
+				{
+					return a.sortY < b.sortY;
+				}
+				return a.sortX < b.sortX;
+			});
+
+	for (auto &drawItem : drawItems)
+	{
+		SdlItem *item = &add_item(itemArray);
+		item->setPos(drawItem.x, drawItem.y);
+		item->setAnim(drawItem.anim);
+		item->setZoomX(drawItem.zoom);
+		item->setZoomY(drawItem.zoom);
+
+		if (font != nullptr)
+		{
+			item->setText(drawItem.text);
+			item->setFont(font);
+		}
 	}
 }
 
