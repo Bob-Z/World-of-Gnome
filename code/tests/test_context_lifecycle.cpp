@@ -34,7 +34,11 @@ static int failures = 0;
 static void test_create_free()
 {
 	Context * ctx = context_new();
-	CHECK(ctx != nullptr);
+	if (ctx == nullptr)
+	{
+		CHECK(ctx != nullptr);
+		return;
+	}
 	ctx->setId("test-id");
 	CHECK(ctx->getId() == "test-id");
 	context_free(ctx);

@@ -730,16 +730,18 @@ void Context::setNextExecutionTick(Uint32 nextExecutionTick)
 /*****************************************************************************/
 lua_State* Context::getLuaVm()
 {
+	if (m_luaVm != nullptr)
+	{
+		return m_luaVm;
+	}
+
+	LockGuard guard(m_luaVmLock);
 	if (m_luaVm == nullptr)
 	{
-		LockGuard guard(m_luaVmLock);
-		if (m_luaVm == nullptr)
-		{
-			m_luaVm = luaL_newstate();
-			luaL_openlibs(m_luaVm);
+		m_luaVm = luaL_newstate();
+		luaL_openlibs(m_luaVm);
 
-			register_lua_functions(static_cast<Context*>(this));
-		}
+		register_lua_functions(static_cast<Context*>(this));
 	}
 
 	return m_luaVm;

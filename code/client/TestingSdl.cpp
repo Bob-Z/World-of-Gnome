@@ -143,6 +143,15 @@ std::string safeText(const char *text)
 // Resolve the real SDL function that this symbol interposes.
 #define TESTING_REAL(name) \
 	static auto real_##name = reinterpret_cast<decltype(&name)>(dlsym(RTLD_NEXT, #name))
+
+// Non-null sentinel returned by stubbed create/load calls in headless mode.
+static int g_testingStubHandle;
+
+template<typename T>
+static T* testingStubHandle()
+{
+	return reinterpret_cast<T*>(&g_testingStubHandle);
+}
 }
 
 /******************************************************************************
@@ -159,7 +168,7 @@ extern "C" SDL_Window* SDL_CreateWindow(const char *title, int x, int y,
 	{
 		return real_SDL_CreateWindow(title, x, y, w, h, flags);
 	}
-	return reinterpret_cast<SDL_Window*>(1);
+	return testingStubHandle<SDL_Window>();
 }
 
 extern "C" SDL_Renderer* SDL_CreateRenderer(SDL_Window *window, int index,
@@ -172,7 +181,7 @@ extern "C" SDL_Renderer* SDL_CreateRenderer(SDL_Window *window, int index,
 	{
 		return real_SDL_CreateRenderer(window, index, flags);
 	}
-	return reinterpret_cast<SDL_Renderer*>(1);
+	return testingStubHandle<SDL_Renderer>();
 }
 
 extern "C" int SDL_SetWindowFullscreen(SDL_Window *window, Uint32 flags)
@@ -422,7 +431,7 @@ extern "C" SDL_RWops* SDL_RWFromFile(const char *file, const char *mode)
 	{
 		return real_SDL_RWFromFile(file, mode);
 	}
-	return reinterpret_cast<SDL_RWops*>(1);
+	return testingStubHandle<SDL_RWops>();
 }
 
 extern "C" int Mix_Init(int flags)
@@ -458,7 +467,7 @@ extern "C" Mix_Chunk* Mix_LoadWAV_RW(SDL_RWops *source, int freesrc)
 	{
 		return real_Mix_LoadWAV_RW(source, freesrc);
 	}
-	return reinterpret_cast<Mix_Chunk*>(1);
+	return testingStubHandle<Mix_Chunk>();
 }
 
 extern "C" int Mix_PlayChannel(int channel, Mix_Chunk *chunk, int loops)
