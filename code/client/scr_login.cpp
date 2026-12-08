@@ -26,14 +26,20 @@
 #include "global.h"
 #include "log.h"
 #include "network_client.h"
+#include "reader.h"
 #include "screen.h"
 #include "syntax.h"
 #include "ui_items.h"
 #include <atomic>
+#include <filesystem>
 #include <mutex>
+
+extern std::string base_directory;
 
 static const constexpr int MARGIN = 30;
 static const constexpr Uint32 CURSOR_BLINK_MS = 500;
+static const Uint32 SPLASH_SCROLL_PERIOD_MS = 20000;
+static const std::string SPLASH_FILE = "splash.jpg";
 static const std::string LOGIN_FAILED_MESSAGE = "Login failed: check user and password (case sensitive).";
 
 // Background colors for anim_create_color. The surface masks in sdl_item
@@ -74,6 +80,85 @@ Uint32 lastCursorBlinkTick = 0;
 // The TCP connection is opened once. After a rejected login the same socket
 // is reused for the next LOGIN message.
 bool socketOpen = false;
+
+std::shared_ptr<SiAnim> splashAnim;
+Uint32 splashStartTick = 0;
+
+std::shared_ptr<SiAnim> load_splash()
+{
+	const std::string path = base_directory + "/" + SPLASH_FILE;
+	if (std::filesystem::exists(path) == false)
+	{
+		return nullptr;
+	}
+
+	auto anim = anim_load(path);
+	if (anim == nullptr)
+	{
+		return nullptr;
+	}
+
+	return std::shared_ptr<SiAnim>(std::move(anim));
+}
+
+void get_splash_layout(const int sw, const int sh, int & outX, int & outY, double & outZoom)
+{
+	outZoom = 1.0;
+	outX = 0;
+	outY = 0;
+	if (splashAnim == nullptr)
+	{
+		return;
+	}
+
+	const int iw = splashAnim->getWidth();
+	const int ih = splashAnim->getHeight();
+	if ((iw <= 0) || (ih <= 0) || (sw <= 0) || (sh <= 0))
+	{
+		return;
+	}
+
+	const double zoomX = static_cast<double>(sw) / static_cast<double>(iw);
+	const double zoomY = static_cast<double>(sh) / static_cast<double>(ih);
+	outZoom = (zoomX > zoomY) ? zoomX : zoomY;
+
+	const int scaledW = static_cast<int>(static_cast<double>(iw) * outZoom);
+	const int scaledH = static_cast<int>(static_cast<double>(ih) * outZoom);
+	const int overflowX = scaledW - sw;
+	const int overflowY = scaledH - sh;
+
+	const Uint32 period = SPLASH_SCROLL_PERIOD_MS;
+	const Uint32 cycle = period * 2U;
+	double frac = 0.0;
+	if ((cycle > 0U) && (splashStartTick != 0U))
+	{
+		const Uint32 t = (SDL_GetTicks() - splashStartTick) % cycle;
+		if (t <= period)
+		{
+			frac = static_cast<double>(t) / static_cast<double>(period);
+		}
+		else
+		{
+			frac = static_cast<double>(cycle - t) / static_cast<double>(period);
+		}
+	}
+
+	if ((overflowX >= overflowY) && (overflowX > 0))
+	{
+		outX = -static_cast<int>(static_cast<double>(overflowX) * frac);
+		outY = -overflowY / 2;
+	}
+	else if ((overflowY > overflowX) && (overflowY > 0))
+	{
+		outX = -overflowX / 2;
+		outY = -static_cast<int>(static_cast<double>(overflowY) * frac);
+	}
+	else
+	{
+		outX = -overflowX / 2;
+		outY = -overflowY / 2;
+	}
+}
 
 void set_error(const std::string & message)
 {
@@ -186,6 +271,8 @@ void scr_login_init()
 	loginNok = false;
 	cursorVisible = true;
 	lastCursorBlinkTick = SDL_GetTicks();
+	splashStartTick = SDL_GetTicks();
+	splashAnim = load_splash();
 	{
 		std::lock_guard<std::mutex> guard(errorMessageLock);
 		errorMessage.clear();
@@ -202,6 +289,13 @@ void scr_login_frame_start(Context * context)
 	{
 		cursorVisible = !cursorVisible;
 		lastCursorBlinkTick = now;
+		screen_compose();
+	}
+
+	// The splash background scrolls slowly, so keep recomposing while it is
+	// displayed.
+	if (splashAnim != nullptr)
+	{
 		screen_compose();
 	}
 
@@ -383,6 +477,21 @@ void scr_login_compose(Context * context, ItemArray & itemArray)
 	int sw = 0;
 	int sh = 0;
 	sdl_get_output_size(&sw, &sh);
+
+	if (splashAnim != nullptr)
+	{
+		int sx = 0;
+		int sy = 0;
+		double zoom = 1.0;
+		get_splash_layout(sw, sh, sx, sy, zoom);
+
+		SdlItem * splash = &add_item(itemArray);
+		splash->setOverlay(true);
+		splash->setPos(sx, sy);
+		splash->setZoomX(zoom);
+		splash->setZoomY(zoom);
+		splash->setAnim(splashAnim);
+	}
 
 	int w = 0;
 	int h = 0;
