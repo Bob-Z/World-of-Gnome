@@ -1,17 +1,17 @@
 {
-  "draw_script": "draw/smooth.lua",
-  "marquee": "sprite/frog.png",
-  "sprite": "sprite/frog.png",
-  "zoom": "0.25",
-  "npc": 1,
-  "name": "foo",
-  "map": "lake",
-  "type": "frog",
-  "tile_x": 7,
-  "tile_y": 2,
-  "flip_e": 1,
   "ai": "ai/ai_random.lua",
   "allowed_tile": [
     "grd"
-  ]
+  ],
+  "draw_script": "draw/smooth.lua",
+  "flip_e": 1,
+  "map": "lake",
+  "marquee": "sprite/frog.png",
+  "name": "foo",
+  "npc": 1,
+  "sprite": "sprite/frog.png",
+  "tile_x": 7,
+  "tile_y": 2,
+  "type": "frog",
+  "zoom": "0.25"
 }

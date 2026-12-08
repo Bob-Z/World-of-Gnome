@@ -1,32 +1,32 @@
 {
-  "draw_script": "draw/smooth.lua",
-  "name": "Taben",
-  "type": "human",
-  "marquee": ".gif",
-  "sprite": "sprite/old_man.gif",
-  "portrait": "portrait/old_man.gif",
-  "flip_w": 1,
-  "inventory": [],
-  "map": "house1",
-  "tile_x": 5,
-  "tile_y": 5,
-  "npc": 1,
   "ai": "ai/ai_random.lua",
   "allowed_tile": [
     "g"
   ],
   "attribute": {
-    "life": {
-      "min": 0,
-      "max": 10,
+    "agility": {
       "current": 10,
+      "max": 10,
+      "min": 0,
       "previous": 10
     },
-    "agility": {
-      "min": 0,
-      "max": 10,
+    "life": {
       "current": 10,
+      "max": 10,
+      "min": 0,
       "previous": 10
     }
-  }
+  },
+  "draw_script": "draw/smooth.lua",
+  "flip_w": 1,
+  "inventory": [],
+  "map": "house1",
+  "marquee": ".gif",
+  "name": "Taben",
+  "npc": 1,
+  "portrait": "portrait/old_man.gif",
+  "sprite": "sprite/old_man.gif",
+  "tile_x": 7,
+  "tile_y": 2,
+  "type": "human"
 }

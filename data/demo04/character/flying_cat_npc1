@@ -1,37 +1,37 @@
 {
-  "draw_script": "draw/smooth.lua",
-  "name": "Blip",
-  "type": "flying cat",
-  "marquee": "marquee/flying_cat.gif",
-  "sprite": "sprite/flying_cat.gif",
-  "flip_e": 1,
-  "inventory": [],
-  "map": "village",
-  "tile_x": 1,
-  "tile_y": 1,
-  "npc": 1,
-  "ai": "ai/ai_random.lua",
   "action": [
     "set_type_empty",
     "set_type_water",
     "set_type_ground"
   ],
+  "ai": "ai/ai_random.lua",
   "allowed_tile": [
     "g",
     "w"
   ],
   "attribute": {
-    "life": {
-      "min": 0,
-      "max": 10,
+    "agility": {
       "current": 10,
+      "max": 10,
+      "min": 0,
       "previous": 10
     },
-    "agility": {
-      "min": 0,
-      "max": 10,
+    "life": {
       "current": 10,
+      "max": 10,
+      "min": 0,
       "previous": 10
     }
-  }
+  },
+  "draw_script": "draw/smooth.lua",
+  "flip_e": 1,
+  "inventory": [],
+  "map": "village",
+  "marquee": "marquee/flying_cat.gif",
+  "name": "Blip",
+  "npc": 1,
+  "sprite": "sprite/flying_cat.gif",
+  "tile_x": 1,
+  "tile_y": 3,
+  "type": "flying cat"
 }

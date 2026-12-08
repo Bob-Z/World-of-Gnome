@@ -1,17 +1,17 @@
 {
-  "draw_script": "draw/smooth.lua",
-  "marquee": "sprite/hippo.png",
-  "sprite": "sprite/hippo.png",
-  "zoom": "2.0",
-  "npc": 1,
-  "name": "foo",
-  "map": "cliff",
-  "type": "hippo",
-  "tile_x": 0,
-  "tile_y": 6,
-  "flip_e": 1,
   "ai": "ai/ai_random.lua",
   "allowed_tile": [
     "grd"
-  ]
+  ],
+  "draw_script": "draw/smooth.lua",
+  "flip_e": 1,
+  "map": "cliff",
+  "marquee": "sprite/hippo.png",
+  "name": "foo",
+  "npc": 1,
+  "sprite": "sprite/hippo.png",
+  "tile_x": 2,
+  "tile_y": 6,
+  "type": "hippo",
+  "zoom": "2.0"
 }

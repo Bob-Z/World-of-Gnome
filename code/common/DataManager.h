@@ -54,8 +54,14 @@ public:
 
 			const json *node = &getJson(filePath);
 
-			for (auto &res : resourcePath)
+			for (const auto &res : resourcePath)
 			{
+				// Avoid raising a json exception (and noisy ERR log) when the
+				// file/value is not loaded yet (null).
+				if (node->is_null())
+				{
+					throw std::out_of_range("JSON null on table: \"" + table + "\", file: \"" + file + "\"");
+				}
 				node = &node->at(res);
 			}
 
@@ -63,6 +69,10 @@ public:
 		} catch (json::exception &e)
 		{
 			ERR("JSON error on table: \"" + table + "\", file: \"" + file + "\" : " + std::string(e.what()));
+			throw;
+		} catch (const std::out_of_range &)
+		{
+			// Missing/null path: propagate without the generic ERR log.
 			throw;
 		} catch (...)
 		{

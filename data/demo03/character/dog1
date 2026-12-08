@@ -1,17 +1,17 @@
 {
-  "draw_script": "draw/smooth.lua",
-  "marquee": "sprite/dog.png",
-  "sprite": "sprite/dog.png",
-  "zoom": "1.0",
-  "npc": 1,
-  "name": "foo",
-  "map": "magic_lake",
-  "type": "dog",
-  "tile_x": 1,
-  "tile_y": 1,
-  "flip_w": 1,
   "ai": "ai/ai_random.lua",
   "allowed_tile": [
     "grd"
-  ]
+  ],
+  "draw_script": "draw/smooth.lua",
+  "flip_w": 1,
+  "map": "magic_lake",
+  "marquee": "sprite/dog.png",
+  "name": "foo",
+  "npc": 1,
+  "sprite": "sprite/dog.png",
+  "tile_x": 2,
+  "tile_y": 0,
+  "type": "dog",
+  "zoom": "1.0"
 }

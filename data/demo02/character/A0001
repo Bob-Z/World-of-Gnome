@@ -1,30 +1,30 @@
 {
-  "draw_script": "draw/smooth.lua",
-  "marquee": "goblin_marquee.png",
-  "sprite": "goblin.gif",
-  "npc": 1,
-  "name": "Pir",
-  "map": "village",
-  "type": "gob",
-  "tile_x": 0,
-  "tile_y": 8,
-  "ai": "ai_random.lua",
   "aggro_dist": 1,
   "aggro_script": "aggro_say_hello.lua",
+  "ai": "ai_random.lua",
   "attribute": {
-    "life": {
-      "min": 0,
-      "max": 10,
-      "current": 10,
-      "previous": 10
-    },
     "agility": {
       "current": 10,
-      "previous": 10,
-      "on_min": "kill.lua"
+      "on_min": "kill.lua",
+      "previous": 10
     },
     "already_aggro": {
       "current": 0
+    },
+    "life": {
+      "current": 10,
+      "max": 10,
+      "min": 0,
+      "previous": 10
     }
-  }
+  },
+  "draw_script": "draw/smooth.lua",
+  "map": "village",
+  "marquee": "goblin_marquee.png",
+  "name": "Pir",
+  "npc": 1,
+  "sprite": "goblin.gif",
+  "tile_x": 3,
+  "tile_y": 8,
+  "type": "gob"
 }

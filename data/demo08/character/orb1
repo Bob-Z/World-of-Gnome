@@ -1,17 +1,17 @@
 {
-  "draw_script": "draw/smooth.lua",
-  "npc": 1,
-  "marquee": "",
-  "sprite": "sprite/orb-small-defend.png",
-  "name": "",
-  "type": "orb",
-  "map": "M0_0",
-  "tile_x": 8,
-  "tile_y": 8,
-  "flip_e": 1,
+  "action": [],
   "ai": "ai/ai_random.lua",
   "ai_params": [
     "1000"
   ],
-  "action": []
+  "draw_script": "draw/smooth.lua",
+  "flip_e": 1,
+  "map": "M0_0",
+  "marquee": "",
+  "name": "",
+  "npc": 1,
+  "sprite": "sprite/orb-small-defend.png",
+  "tile_x": 11,
+  "tile_y": 8,
+  "type": "orb"
 }

@@ -1,16 +1,21 @@
 {
+  "action": [],
+  "ai": "ai/ai_path.lua",
+  "allowed_tile": [],
+  "attribute": {
+    "path_index": {
+      "current": 6
+    }
+  },
   "draw_script": "draw/smooth.lua",
+  "inventory": [],
+  "map": "village",
   "marquee": "marquee/.jpg",
-  "sprite": "sprite/boat.gif",
+  "name": "boat",
   "npc": 1,
   "platform": 1,
-  "name": "boat",
-  "inventory": [],
-  "type": "boat",
-  "map": "village",
+  "sprite": "sprite/boat.gif",
   "tile_x": 9,
-  "tile_y": 18,
-  "action": [],
-  "allowed_tile": [],
-  "ai": "ai/ai_path.lua"
+  "tile_y": 23,
+  "type": "boat"
 }

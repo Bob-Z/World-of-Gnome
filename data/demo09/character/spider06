@@ -46,7 +46,7 @@
     "sprite/shadow/spider.png",
     "sprite/spider05/W.png"
   ],
-  "tile_x": 21,
-  "tile_y": 20,
+  "tile_x": 13,
+  "tile_y": 22,
   "type": "spider"
 }
