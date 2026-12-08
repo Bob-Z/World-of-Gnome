@@ -1,18 +1,36 @@
 {
-  "name": "Mage",
+  "action": [
+    "summon_fish1",
+    "summon_fish2",
+    "summon_fish3",
+    "summon_fish4",
+    "summon_fish5",
+    "summon_dragon",
+    "set_campfire"
+  ],
+  "ai": "ai/ai_random.lua",
+  "ai_params": [
+    "1000"
+  ],
+  "align": 1,
   "draw_script": "draw/smooth.lua",
-  "npc": 1,
+  "layer": 15,
+  "map": "M0_0",
   "marquee": "marquee/mage.png",
+  "name": "Mage",
+  "npc": 1,
   "sprite": [
     "sprite/shadow/human.png",
     "sprite/mage_down.png"
   ],
-  "type": "human",
-  "map": "M0_0",
-  "tile_x": 18,
-  "tile_y": 17,
-  "layer": 15,
-  "align": 1,
+  "sprite_e": [
+    "sprite/shadow/human.png",
+    "sprite/mage_right.png"
+  ],
+  "sprite_move_e": [
+    "sprite/shadow/human.png",
+    "sprite/mage_right.zip"
+  ],
   "sprite_move_n": [
     "sprite/shadow/human.png",
     "sprite/mage_up.zip"
@@ -24,10 +42,6 @@
   "sprite_move_w": [
     "sprite/shadow/human.png",
     "sprite/mage_left.zip"
-  ],
-  "sprite_move_e": [
-    "sprite/shadow/human.png",
-    "sprite/mage_right.zip"
   ],
   "sprite_n": [
     "sprite/shadow/human.png",
@@ -41,21 +55,7 @@
     "sprite/shadow/human.png",
     "sprite/mage_left.png"
   ],
-  "sprite_e": [
-    "sprite/shadow/human.png",
-    "sprite/mage_right.png"
-  ],
-  "ai": "ai/ai_random.lua",
-  "ai_params": [
-    "1000"
-  ],
-  "action": [
-    "summon_fish1",
-    "summon_fish2",
-    "summon_fish3",
-    "summon_fish4",
-    "summon_fish5",
-    "summon_dragon",
-    "set_campfire"
-  ]
+  "tile_x": 23,
+  "tile_y": 6,
+  "type": "human"
 }

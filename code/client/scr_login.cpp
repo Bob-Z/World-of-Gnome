@@ -19,6 +19,7 @@
 
 #include "scr_login.h"
 
+#include "const.h"
 #include "Context.h"
 #include "file.h"
 #include "file_client.h"
@@ -31,6 +32,8 @@
 #include "syntax.h"
 #include "ui_items.h"
 #include <atomic>
+#include <cctype>
+#include <cstdlib>
 #include <filesystem>
 #include <mutex>
 
@@ -52,7 +55,7 @@ namespace
 {
 enum class Field
 {
-	SERVER, USER, PASSWORD, COUNT
+	SERVER, PORT, USER, PASSWORD, COUNT
 };
 
 enum class Status
@@ -62,6 +65,7 @@ enum class Status
 
 Field activeField = Field::SERVER;
 std::string serverAddress;
+std::string serverPort = std::to_string(PORT);
 std::string userName;
 std::string password;
 std::string characterToStart;
@@ -205,6 +209,8 @@ std::string * current_value()
 	{
 	case Field::SERVER:
 		return &serverAddress;
+	case Field::PORT:
+		return &serverPort;
 	case Field::USER:
 		return &userName;
 	case Field::PASSWORD:
@@ -212,6 +218,31 @@ std::string * current_value()
 	default:
 		return nullptr;
 	}
+}
+
+static bool parse_port(const std::string & text, Uint16 & port)
+{
+	if (text.empty() == true)
+	{
+		return false;
+	}
+	for (const char c : text)
+	{
+		if (std::isdigit(static_cast<unsigned char>(c)) == false)
+		{
+			return false;
+		}
+	}
+
+	char * end = nullptr;
+	const unsigned long value = std::strtoul(text.c_str(), &end, 10);
+	if ((end == text.c_str()) || (*end != '\0') || (value == 0) || (value > 65535))
+	{
+		return false;
+	}
+
+	port = static_cast<Uint16>(value);
+	return true;
 }
 
 void submit()
@@ -225,6 +256,14 @@ void submit()
 	if ((serverAddress.empty() == true) || (userName.empty() == true))
 	{
 		set_error("Server and user are required.");
+		screen_compose();
+		return;
+	}
+
+	Uint16 port = 0;
+	if (parse_port(serverPort, port) == false)
+	{
+		set_error("Port must be a number between 1 and 65535.");
 		screen_compose();
 		return;
 	}
@@ -245,9 +284,9 @@ void submit()
 		status = Status::CONNECTING;
 		screen_compose();
 
-		if (network_connect(*connection, serverAddress) == false)
+		if (network_connect(*connection, serverAddress, port) == false)
 		{
-			set_error("Cannot connect to " + serverAddress + ". Check the server address and retry.");
+			set_error("Cannot connect to " + serverAddress + ":" + std::to_string(port) + ". Check the server address and retry.");
 			screen_compose();
 			return;
 		}
@@ -359,10 +398,14 @@ void scr_login_frame_start(Context * context)
 }
 
 /*****************************************************************************/
-void scr_login_set_credentials(const std::string & ip, const std::string & user,
-		const std::string & passwordFromCmdLine)
+void scr_login_set_credentials(const std::string & ip, const std::string & port,
+		const std::string & user, const std::string & passwordFromCmdLine)
 {
 	serverAddress = ip;
+	if (port.empty() == false)
+	{
+		serverPort = port;
+	}
 	userName = user;
 	password = passwordFromCmdLine;
 }
@@ -452,8 +495,12 @@ bool scr_login_handle_event(const SDL_Event * event)
 	}
 	else if ((key >= SDLK_SPACE) && (key <= 0x7e))
 	{
-		value->push_back(static_cast<char>(key));
-		changed = true;
+		const char c = static_cast<char>(key);
+		if ((activeField != Field::PORT) || std::isdigit(static_cast<unsigned char>(c)))
+		{
+			value->push_back(c);
+			changed = true;
+		}
 	}
 	else if ((key == 0) && (scancode != SDL_SCANCODE_UNKNOWN))
 	{
@@ -469,7 +516,15 @@ bool scr_login_handle_event(const SDL_Event * event)
 			{
 				c = static_cast<char>(c - 'A' + 'a');
 			}
-			if (((c >= 'a') && (c <= 'z')) || ((c >= '0') && (c <= '9')))
+			if ((activeField == Field::PORT))
+			{
+				if ((c >= '0') && (c <= '9'))
+				{
+					value->push_back(c);
+					changed = true;
+				}
+			}
+			else if (((c >= 'a') && (c <= 'z')) || ((c >= '0') && (c <= '9')))
 			{
 				value->push_back(c);
 				changed = true;
@@ -529,7 +584,7 @@ void scr_login_compose(Context * context, ItemArray & itemArray)
 	sdl_get_string_size(titleFont, title, &titleWidth, &titleHeight);
 	add_text(itemArray, titleFont, title, centerX - titleWidth / 2, startY - titleHeight - MARGIN);
 
-	const std::string labels[] = { "Server :", "User :", "Password :" };
+	const std::string labels[] = { "Server :", "Port :", "User :", "Password :" };
 	for (int i = 0; i < static_cast<int>(Field::COUNT); i++)
 	{
 		const int y = startY + i * rowHeight;
@@ -547,6 +602,10 @@ void scr_login_compose(Context * context, ItemArray & itemArray)
 		else if (static_cast<Field>(i) == Field::SERVER)
 		{
 			displayText = serverAddress;
+		}
+		else if (static_cast<Field>(i) == Field::PORT)
+		{
+			displayText = serverPort;
 		}
 		else
 		{

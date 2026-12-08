@@ -29,9 +29,9 @@ void scr_login_init();
 void scr_login_frame_start(Context * context);
 void scr_login_compose(Context * context, ItemArray & itemArray);
 
-// Pre-fill the form with the command line options (-i, -u, -p).
-void scr_login_set_credentials(const std::string & ip, const std::string & user,
-		const std::string & password);
+// Pre-fill the form with the command line options (-i, -o, -u, -p).
+void scr_login_set_credentials(const std::string & ip, const std::string & port,
+		const std::string & user, const std::string & password);
 
 // Start this character directly once login succeeded (-c).
 void scr_login_set_character(const std::string & character);

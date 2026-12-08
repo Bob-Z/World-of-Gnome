@@ -57,6 +57,18 @@ void Connection::setHostName(const std::string& hostName)
 }
 
 /*****************************************************************************/
+Uint16 Connection::getPort() const
+{
+	return m_port;
+}
+
+/*****************************************************************************/
+void Connection::setPort(Uint16 port)
+{
+	m_port = port;
+}
+
+/*****************************************************************************/
 TCPsocket Connection::getSocket() const
 {
 	return m_io->socket;

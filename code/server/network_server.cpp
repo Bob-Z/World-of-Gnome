@@ -372,7 +372,7 @@ void network_server_stop()
 }
 
 /*****************************************************************************/
-void network_init(void)
+void network_init(Uint16 port)
 {
 	IPaddress IP;
 	IPaddress * remoteIp = nullptr;
@@ -386,23 +386,23 @@ void network_init(void)
 	}
 
 	// Resolving the host using nullptr make network interface to listen
-	if (SDLNet_ResolveHost(&IP, nullptr, PORT) < 0)
+	if (SDLNet_ResolveHost(&IP, nullptr, port) < 0)
 	{
-		ERR_USER("Cannot listen on port " + std::to_string(PORT) + ": " + std::string(SDLNet_GetError()) + "\n");
+		ERR_USER("Cannot listen on port " + std::to_string(port) + ": " + std::string(SDLNet_GetError()) + "\n");
 		return;
 	}
 
 	// Open a connection with the IP provided (listen on the host's port)
 	if ((socket = SDLNet_TCP_Open(&IP)) == 0)
 	{
-		ERR_USER("Cannot open port " + std::to_string(PORT) + ": " + std::string(SDLNet_GetError()) + "\n");
+		ERR_USER("Cannot open port " + std::to_string(port) + ": " + std::string(SDLNet_GetError()) + "\n");
 		return;
 	}
 
 	server_set = SDLNet_AllocSocketSet(1);
 	SDLNet_TCP_AddSocket(server_set, socket);
 
-	LOG_USER("Waiting for connections on port: " + std::to_string(PORT));
+	LOG_USER("Waiting for connections on port: " + std::to_string(port));
 
 	// Wait for a connection. Use a finite timeout so a SIGINT can be noticed.
 	while (serverStopRequested == false)

@@ -18,20 +18,22 @@
  */
 
 #include "client_server.h"
+#include "const.h"
 #include "DataManager.h"
 #include "log.h"
 #include "mutex.h"
 #include "network_server.h"
 #include "npc.h"
+#include <cctype>
+#include <cstdlib>
 #include <dirent.h>
 #include <getopt.h>
 #include <signal.h>
 #include <stdlib.h>
-#include <stdlib.h>
 #include <string.h>
 #include <sys/types.h>
 
-const char optstring[] = "?l:f:F:ni:";
+const char optstring[] = "?l:f:F:ni:o:";
 const struct option longopts[] =
 {
 { "log", required_argument, nullptr, 'l' },
@@ -39,6 +41,7 @@ const struct option longopts[] =
 { "func", required_argument, nullptr, 'F' },
 { "nonpc", no_argument, nullptr, 'n' },
 { "input", required_argument, nullptr, 'i' },
+{ "port", required_argument, nullptr, 'o' },
 { nullptr, 0, nullptr, 0 } };
 
 static DataManager dataManager;
@@ -57,12 +60,38 @@ DataManager & getDataManager()
 }
 
 /*****************************************************************************/
+static bool parse_port(const std::string & text, Uint16 & port)
+{
+	if (text.empty() == true)
+	{
+		return false;
+	}
+	for (const char c : text)
+	{
+		if (std::isdigit(static_cast<unsigned char>(c)) == false)
+		{
+			return false;
+		}
+	}
+
+	char * end = nullptr;
+	const unsigned long value = std::strtoul(text.c_str(), &end, 10);
+	if ((end == text.c_str()) || (*end != '\0') || (value == 0) || (value > 65535))
+	{
+		return false;
+	}
+
+	port = static_cast<Uint16>(value);
+	return true;
+}
+
 int main(int argc, char **argv)
 {
 	int opt_ret;
 	DIR * dir;
 
 	bool npc_allowed = true;
+	Uint16 port = PORT;
 
 	base_directory = std::string(getenv("HOME")) + "/.config/wog/server";
 
@@ -87,6 +116,13 @@ int main(int argc, char **argv)
 		case 'i':
 			base_directory = std::string(optarg);
 			break;
+		case 'o':
+			if (parse_port(optarg, port) == false)
+			{
+				ERR_USER("Invalid port: " + std::string(optarg));
+				return -1;
+			}
+			break;
 		default:
 			printf("HELP:\n\n");
 			printf("-l --log: Set log level (user, designer or developer)\n");
@@ -94,6 +130,7 @@ int main(int argc, char **argv)
 			printf("-F --func: Only display logs from this function\n");
 			printf("-n --nonpc: Do not instantiate NPCs\n");
 			printf("-i --input: Input data directory (default value: ~/.config/wog/server)\n");
+			printf("-o --port: Listening port (default: %u)\n", PORT);
 			exit(0);
 		}
 	}
@@ -115,7 +152,7 @@ int main(int argc, char **argv)
 	signal(SIGINT, sigint_handler);
 
 	//init network server
-	network_init();
+	network_init(port);
 
 	// Stop NPC threads before the global context list is destroyed.
 	context_shutdown();

@@ -31,7 +31,7 @@ void network_broadcast_text(Context * context, const std::string & text);
 void network_send_user_character(Connection & connection, const std::string & id, const std::string & typr, const std::string & name);
 void network_send_character_file(Context * context);
 void network_broadcast_entry_int(const char * table, const char * file, const char * path, int value, bool same_map_only);
-void network_init(void);
+void network_init(Uint16 port);
 // Called by the SIGINT handler: requests a clean exit from the accept loop.
 void network_server_stop();
 void network_send_popup(const std::string & p_rCtxId, const std::vector<std::string> & p_rPopupData);

@@ -40,10 +40,11 @@
 #include <string>
 #include <Testing.h>
 
-const char optstring[] = "?i:u:p:l:f:F:tPmc:DEHr:";
+const char optstring[] = "?i:o:u:p:l:f:F:tPmc:DEHr:";
 const struct option longopts[] =
 {
 { "ip", required_argument, nullptr, 'i' },
+{ "port", required_argument, nullptr, 'o' },
 { "user", required_argument, nullptr, 'u' },
 { "pass", required_argument, nullptr, 'p' },
 { "log", required_argument, nullptr, 'l' },
@@ -86,6 +87,7 @@ int main(int argc, char **argv)
 	client_conf_init();
 
 	std::string ip;
+	std::string port;
 	std::string user;
 	std::string pass;
 	std::string character;
@@ -101,6 +103,9 @@ int main(int argc, char **argv)
 		{
 		case 'i':
 			ip = std::string(optarg);
+			break;
+		case 'o':
+			port = std::string(optarg);
 			break;
 		case 'u':
 			user = std::string(optarg);
@@ -144,6 +149,7 @@ int main(int argc, char **argv)
 		default:
 			printf("HELP:\n\n");
 			printf("-i --ip : Set a server IP\n");
+			printf("-o --port : Set a server port (default: %u)\n", PORT);
 			printf("-u --user: Set a user name\n");
 			printf("-p --pass: Set a user password\n");
 			printf("-l --log: Set log level\n");
@@ -189,7 +195,7 @@ int main(int argc, char **argv)
 	// The login form is pre-filled by the command line options. Login itself
 	// happens from the GUI thread when the user presses Login/Enter, so the
 	// window can be shown and credentials corrected without restarting.
-	scr_login_set_credentials(ip, user, pass);
+	scr_login_set_credentials(ip, port, user, pass);
 	scr_login_set_character(character);
 	scr_login_init();
 	screen_set_screen(Screen::LOGIN);

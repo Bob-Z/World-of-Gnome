@@ -1,18 +1,27 @@
 {
-  "name": "Goblin",
+  "ai": "ai/ai_random.lua",
+  "ai_params": [
+    "827"
+  ],
+  "align": 1,
   "draw_script": "draw/smooth.lua",
-  "npc": 1,
+  "layer": 15,
+  "map": "M0_0",
   "marquee": "marquee/goblin.png",
+  "name": "Goblin",
+  "npc": 1,
   "sprite": [
     "sprite/shadow/human.png",
     "sprite/goblin_down.png"
   ],
-  "type": "goblin",
-  "map": "M0_0",
-  "tile_x": 25,
-  "tile_y": 25,
-  "layer": 15,
-  "align": 1,
+  "sprite_e": [
+    "sprite/shadow/human.png",
+    "sprite/goblin_right.png"
+  ],
+  "sprite_move_e": [
+    "sprite/shadow/human.png",
+    "sprite/goblin_right.gif"
+  ],
   "sprite_move_n": [
     "sprite/shadow/human.png",
     "sprite/goblin_up.gif"
@@ -24,10 +33,6 @@
   "sprite_move_w": [
     "sprite/shadow/human.png",
     "sprite/goblin_left.gif"
-  ],
-  "sprite_move_e": [
-    "sprite/shadow/human.png",
-    "sprite/goblin_right.gif"
   ],
   "sprite_n": [
     "sprite/shadow/human.png",
@@ -41,12 +46,7 @@
     "sprite/shadow/human.png",
     "sprite/goblin_left.png"
   ],
-  "sprite_e": [
-    "sprite/shadow/human.png",
-    "sprite/goblin_right.png"
-  ],
-  "ai": "ai/ai_random.lua",
-  "ai_params": [
-    "827"
-  ]
+  "tile_x": 21,
+  "tile_y": 21,
+  "type": "goblin"
 }

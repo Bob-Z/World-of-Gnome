@@ -20,6 +20,7 @@
 #ifndef COMMON_NETWORK_CONNECTION_H_
 #define COMMON_NETWORK_CONNECTION_H_
 
+#include "const.h"
 #include "Lock.h"
 #include <SDL2/SDL_net.h>
 #include <atomic>
@@ -50,6 +51,9 @@ public:
 	// would be invalid as soon as the lock is released.
 	std::string getHostName() const;
 	void setHostName(const std::string& hostName);
+
+	Uint16 getPort() const;
+	void setPort(Uint16 port);
 
 	TCPsocket getSocket() const;
 	void setSocket(TCPsocket socket);
@@ -89,6 +93,7 @@ private:
 
 	mutable Lock m_lockHostName;
 	std::string m_hostName;
+	Uint16 m_port = PORT;
 	mutable Lock m_lockUserName;
 	std::string m_userName;
 	mutable Lock m_lockDataToken;

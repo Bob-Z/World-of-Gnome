@@ -1,17 +1,27 @@
 {
-  "name": "Spider 1",
+  "ai": "ai/ai_random.lua",
+  "ai_params": [
+    "1000"
+  ],
+  "align": 1,
   "draw_script": "draw/smooth.lua",
+  "layer": 15,
+  "map": "M1_0",
   "marquee": "sprite/spider01/marquee.png",
+  "name": "Spider 1",
+  "npc": 1,
   "sprite": [
     "sprite/shadow/spider.png",
     "sprite/spider01/S.png"
   ],
-  "type": "spider",
-  "map": "M1_0",
-  "tile_x": 12,
-  "tile_y": 4,
-  "layer": 15,
-  "align": 1,
+  "sprite_e": [
+    "sprite/shadow/spider.png",
+    "sprite/spider01/E.png"
+  ],
+  "sprite_move_e": [
+    "sprite/shadow/spider.png",
+    "sprite/spider01/WC_E.zip"
+  ],
   "sprite_move_n": [
     "sprite/shadow/spider.png",
     "sprite/spider01/WC_N.zip"
@@ -24,10 +34,6 @@
     "sprite/shadow/spider.png",
     "sprite/spider01/WC_W.zip"
   ],
-  "sprite_move_e": [
-    "sprite/shadow/spider.png",
-    "sprite/spider01/WC_E.zip"
-  ],
   "sprite_n": [
     "sprite/shadow/spider.png",
     "sprite/spider01/N.png"
@@ -36,17 +42,11 @@
     "sprite/shadow/spider.png",
     "sprite/spider01/S.png"
   ],
-  "sprite_e": [
-    "sprite/shadow/spider.png",
-    "sprite/spider01/E.png"
-  ],
   "sprite_w": [
     "sprite/shadow/spider.png",
     "sprite/spider01/W.png"
   ],
-  "ai": "ai/ai_random.lua",
-  "ai_params": [
-    "1000"
-  ],
-  "npc": 1
+  "tile_x": 21,
+  "tile_y": 23,
+  "type": "spider"
 }

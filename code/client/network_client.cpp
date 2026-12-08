@@ -224,12 +224,12 @@ static void async_data_recv(Connection * connection)
 /*********************************************************************
  return false on error
  *********************************************************************/
-int network_connect(Connection & connection, const std::string & host_name)
+int network_connect(Connection & connection, const std::string & host_name, Uint16 port)
 {
 	IPaddress ip;
 	TCPsocket socket;
 
-	LOG_USER("Trying to connect to " + host_name + ":" + std::to_string(PORT));
+	LOG_USER("Trying to connect to " + host_name + ":" + std::to_string(port));
 
 	if (SDLNet_Init() < 0)
 	{
@@ -237,21 +237,22 @@ int network_connect(Connection & connection, const std::string & host_name)
 		return false;
 	}
 
-	if (SDLNet_ResolveHost(&ip, host_name.c_str(), PORT) < 0)
+	if (SDLNet_ResolveHost(&ip, host_name.c_str(), port) < 0)
 	{
-		ERR_USER("Can't resolve " + host_name + ":" + std::to_string(PORT) + " : " + std::string(SDLNet_GetError()) + "\n");
+		ERR_USER("Can't resolve " + host_name + ":" + std::to_string(port) + " : " + std::string(SDLNet_GetError()) + "\n");
 		return false;
 	}
 
 	if ((socket = SDLNet_TCP_Open(&ip)) == 0)
 	{
-		ERR_USER("Can't connect to " + host_name + ":" + std::to_string(PORT) + " : " + std::string(SDLNet_GetError()) + "\n");
+		ERR_USER("Can't connect to " + host_name + ":" + std::to_string(port) + " : " + std::string(SDLNet_GetError()) + "\n");
 		return false;
 	}
 
-	LOG_USER("Connected to " + host_name + ":" + std::to_string(PORT));
+	LOG_USER("Connected to " + host_name + ":" + std::to_string(port));
 
 	connection.setHostName(host_name);
+	connection.setPort(port);
 	connection.setSocket(socket);
 	connection.setConnected(true);
 
@@ -266,16 +267,17 @@ int network_open_data_connection(Connection & connection)
 {
 	IPaddress ip;
 	TCPsocket socket = 0;
+	const Uint16 port = connection.getPort();
 
-	if (SDLNet_ResolveHost(&ip, connection.getHostName().c_str(), PORT) < 0)
+	if (SDLNet_ResolveHost(&ip, connection.getHostName().c_str(), port) < 0)
 	{
-		ERR_USER("Can't resolve " + connection.getHostName() + ":" + std::to_string(PORT) + " : " + std::string(SDLNet_GetError()));
+		ERR_USER("Can't resolve " + connection.getHostName() + ":" + std::to_string(port) + " : " + std::string(SDLNet_GetError()));
 		return false;
 	}
 
 	if ((socket = SDLNet_TCP_Open(&ip)) == 0)
 	{
-		ERR_USER("Can't open data connection to " + connection.getHostName() + ":" + std::to_string(PORT) + " : " + std::string(SDLNet_GetError()));
+		ERR_USER("Can't open data connection to " + connection.getHostName() + ":" + std::to_string(port) + " : " + std::string(SDLNet_GetError()));
 		return false;
 	}
 
