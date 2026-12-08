@@ -76,6 +76,9 @@ std::atomic<Status> status(Status::READY);
 std::atomic<bool> loginOk(false);
 std::atomic<bool> loginNok(false);
 
+bool autoLoginRequested = false;
+bool autoLoginDone = false;
+
 // GUI-thread only: the caret alternates on a timer. frame_start requests a
 // recompose whenever the visibility flips so the screen shows the new state.
 bool cursorVisible = true;
@@ -324,6 +327,7 @@ void scr_login_init()
 	status = Status::READY;
 	loginOk = false;
 	loginNok = false;
+	autoLoginDone = false;
 	cursorVisible = true;
 	lastCursorBlinkTick = SDL_GetTicks();
 	splashStartTick = SDL_GetTicks();
@@ -352,6 +356,12 @@ void scr_login_frame_start(Context * context)
 	if (splashAnim != nullptr)
 	{
 		screen_compose();
+	}
+
+	if ((autoLoginRequested == true) && (autoLoginDone == false))
+	{
+		autoLoginDone = true;
+		submit();
 	}
 
 	// Login replies arrive on the network thread; apply them here, on the GUI
@@ -414,6 +424,12 @@ void scr_login_set_credentials(const std::string & ip, const std::string & port,
 void scr_login_set_character(const std::string & character)
 {
 	characterToStart = character;
+}
+
+/*****************************************************************************/
+void scr_login_set_auto_login(bool enabled)
+{
+	autoLoginRequested = enabled;
 }
 
 /*****************************************************************************/

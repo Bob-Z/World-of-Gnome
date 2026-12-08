@@ -36,6 +36,9 @@ void scr_login_set_credentials(const std::string & ip, const std::string & port,
 // Start this character directly once login succeeded (-c).
 void scr_login_set_character(const std::string & character);
 
+// Automatically submit the login form once when credentials are already provided.
+void scr_login_set_auto_login(bool enabled);
+
 // Keyboard events are handled by the login screen itself: the shared
 // editable-item path only reacts to auto-repeat and cannot keep track of
 // several fields. Returns true when the screen must be recomposed.

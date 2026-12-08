@@ -56,7 +56,7 @@
     "sprite/shadow/human.png",
     "sprite/baldric_left.png"
   ],
-  "tile_x": 28,
-  "tile_y": 34,
+  "tile_x": 25,
+  "tile_y": 30,
   "type": "human"
 }

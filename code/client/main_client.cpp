@@ -40,7 +40,7 @@
 #include <string>
 #include <Testing.h>
 
-const char optstring[] = "?i:o:u:p:l:f:F:tPmc:DEHr:";
+const char optstring[] = "?i:o:u:p:l:f:F:tPmc:DEHar:";
 const struct option longopts[] =
 {
 { "ip", required_argument, nullptr, 'i' },
@@ -57,6 +57,7 @@ const struct option longopts[] =
 { "dump_UI", no_argument, nullptr, 'D' },
 { "events", no_argument, nullptr, 'E' },
 { "headless", no_argument, nullptr, 'H' },
+{ "auto-login", no_argument, nullptr, 'a' },
 { "record", required_argument, nullptr, 'r' },
 { nullptr, 0, nullptr, 0 } };
 
@@ -94,6 +95,7 @@ int main(int argc, char **argv)
 	bool dumpUi = false;
 	bool headless = false;
 	bool events = false;
+	bool autoLogin = false;
 	std::string recordFile;
 	int opt_ret = 0;
 	while ((opt_ret = getopt_long(argc, argv, optstring, longopts, nullptr))
@@ -143,6 +145,9 @@ int main(int argc, char **argv)
 		case 'E':
 			events = true;
 			break;
+		case 'a':
+			autoLogin = true;
+			break;
 		case 'r':
 			recordFile = std::string(optarg);
 			break;
@@ -164,6 +169,7 @@ int main(int argc, char **argv)
 			printf("   -D and -H are independent and can be combined\n");
 			printf("-E --events: Read synthetic UI events from stdin\n");
 			printf("   Event format: mouse_move X Y | mouse_down|up BUTTON X Y | key_down|up CODE | wait MS | quit\n");
+			printf("-a --auto-login: Skip login screen when server, user and password are given\n");
 			printf("-r --record: Record user input to FILE (replay with: -E < FILE, optionally -H)\n");
 			exit(0);
 		}
@@ -197,6 +203,7 @@ int main(int argc, char **argv)
 	// window can be shown and credentials corrected without restarting.
 	scr_login_set_credentials(ip, port, user, pass);
 	scr_login_set_character(character);
+	scr_login_set_auto_login(autoLogin && (user.empty() == false) && (pass.empty() == false));
 	scr_login_init();
 	screen_set_screen(Screen::LOGIN);
 

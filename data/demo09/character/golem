@@ -46,7 +46,7 @@
     "sprite/shadow/human.png",
     "sprite/golem/W.png"
   ],
-  "tile_x": 5,
-  "tile_y": 11,
+  "tile_x": 9,
+  "tile_y": 7,
   "type": "golem"
 }

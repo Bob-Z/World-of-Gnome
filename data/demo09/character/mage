@@ -55,7 +55,7 @@
     "sprite/shadow/human.png",
     "sprite/mage_left.png"
   ],
-  "tile_x": 23,
+  "tile_x": 19,
   "tile_y": 6,
   "type": "human"
 }
