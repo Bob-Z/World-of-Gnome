@@ -19,6 +19,7 @@
 
 #include "Camera.h"
 #include <algorithm>
+#include <functional>
 #include <memory>
 #include "client_conf.h"
 #include "const.h"
@@ -450,7 +451,14 @@ static void set_up_sprite(Context *ctx, ItemArray &itemArray)
 }
 
 /*****************************************************************************/
-static void compose_sprite(int layerIndex, ItemArray &itemArray)
+struct MapDrawJob
+{
+	int sortY = 0;
+	int sortX = 0;
+	std::function<void(ItemArray &)> emit;
+};
+
+static void collect_sprite(int layerIndex, std::vector<MapDrawJob> &jobs)
 {
 	Context *ctx = context_get_player();
 
@@ -471,24 +479,21 @@ static void compose_sprite(int layerIndex, ItemArray &itemArray)
 
 	context_unlock_list();
 
-	std::sort(sprites.begin(), sprites.end(),
-			[](Context *a, Context *b)
-			{
-				if (a->getTileY() != b->getTileY())
-				{
-					return a->getTileY() < b->getTileY();
-				}
-				return a->getTileX() < b->getTileX();
-			});
-
 	for (Context *sprite : sprites)
 	{
-		set_up_sprite(sprite, itemArray);
+		MapDrawJob job;
+		job.sortY = map_t2p_y(sprite->getTileX(), sprite->getTileY(), defaultLayer.get());
+		job.sortX = map_t2p_x(sprite->getTileX(), sprite->getTileY(), defaultLayer.get());
+		job.emit = [sprite](ItemArray &itemArray)
+		{
+			set_up_sprite(sprite, itemArray);
+		};
+		jobs.push_back(std::move(job));
 	}
 }
 
 /*****************************************************************************/
-static void compose_item(int layerIndex, ItemArray &itemArray)
+static void collect_item(int layerIndex, std::vector<MapDrawJob> &jobs)
 {
 	Context *ctx = context_get_player();
 
@@ -502,20 +507,6 @@ static void compose_item(int layerIndex, ItemArray &itemArray)
 	{
 		return;
 	}
-
-	struct DrawItem
-	{
-		int sortY = 0;
-		int sortX = 0;
-		int x = 0;
-		int y = 0;
-		std::shared_ptr<SiAnim> anim;
-		double zoom = 1.0;
-		std::string text;
-	};
-
-	std::vector<DrawItem> drawItems;
-	drawItems.reserve(itemId.size());
 
 	for (size_t i = 0; i < itemId.size(); i++)
 	{
@@ -582,6 +573,8 @@ static void compose_item(int layerIndex, ItemArray &itemArray)
 
 		int x = map_t2p_x(tileX, tileY, defaultLayer.get());
 		int y = map_t2p_y(tileX, tileY, defaultLayer.get());
+		int sortY = y;
+		int sortX = x;
 		// Align on tile
 		if (spriteAlign == Align::CENTER)
 		{
@@ -600,46 +593,31 @@ static void compose_item(int layerIndex, ItemArray &itemArray)
 
 		y += spriteOffsetY;
 
-		DrawItem drawItem;
-		drawItem.sortY = tileY;
-		drawItem.sortX = tileX;
-		drawItem.x = x;
-		drawItem.y = y;
-		drawItem.anim = anim;
-		drawItem.zoom = defaultLayer->map_zoom;
-
+		std::string text;
 		if (font != nullptr)
 		{
 			int quantity = resource_get_quantity(itemId[i]);
-			drawItem.text = std::to_string(quantity);
+			text = std::to_string(quantity);
 		}
 
-		drawItems.push_back(std::move(drawItem));
-	}
-
-	std::sort(drawItems.begin(), drawItems.end(),
-			[](const DrawItem &a, const DrawItem &b)
-			{
-				if (a.sortY != b.sortY)
-				{
-					return a.sortY < b.sortY;
-				}
-				return a.sortX < b.sortX;
-			});
-
-	for (auto &drawItem : drawItems)
-	{
-		SdlItem *item = &add_item(itemArray);
-		item->setPos(drawItem.x, drawItem.y);
-		item->setAnim(drawItem.anim);
-		item->setZoomX(drawItem.zoom);
-		item->setZoomY(drawItem.zoom);
-
-		if (font != nullptr)
+		MapDrawJob job;
+		job.sortY = sortY;
+		job.sortX = sortX;
+		job.emit = [x, y, anim, zoom = defaultLayer->map_zoom, font, text](ItemArray &itemArray)
 		{
-			item->setText(drawItem.text);
-			item->setFont(font);
-		}
+			SdlItem *item = &add_item(itemArray);
+			item->setPos(x, y);
+			item->setAnim(anim);
+			item->setZoomX(zoom);
+			item->setZoomY(zoom);
+
+			if (font != nullptr)
+			{
+				item->setText(text);
+				item->setFont(font);
+			}
+		};
+		jobs.push_back(std::move(job));
 	}
 }
 
@@ -764,7 +742,8 @@ static void compose_map_set(int layerIndex, ItemArray &itemArray)
 }
 
 /*****************************************************************************/
-static void compose_map_scenery(int layerIndex,
+static void collect_map_scenery(int layerIndex,
+		std::vector<MapDrawJob> &jobs,
 		ItemArray &itemArray)
 {
 	Context *ctx = context_get_player();
@@ -777,10 +756,10 @@ static void compose_map_scenery(int layerIndex,
 		return;
 	}
 
-	int x = 0;
-	int y = 0;
 	for (size_t i = 0; i < sceneryList.size(); i++)
 	{
+		int x = 0;
+		int y = 0;
 		if (entry_read_int(MAP_TABLE, ctx->getMap(), &x, { layerName, MAP_KEY_SCENERY, sceneryList[i], MAP_KEY_SCENERY_X }) == false)
 		{
 			continue;
@@ -796,11 +775,29 @@ static void compose_map_scenery(int layerIndex,
 			continue;
 		}
 
-		SdlItem *item = &add_item(itemArray);
+		std::shared_ptr<SiAnim> anim = imageDB_get_anim(ctx, imageName);
 
-		item->setPos(x, y);
-		item->setAnim(imageDB_get_anim(ctx, imageName));
-
+		// Scenery not full screen (i.e. not at origin 0,0) is treated as
+		// character/NPC for sorting order, so it Y-sorts with sprites.
+		if ((x != 0) || (y != 0))
+		{
+			MapDrawJob job;
+			job.sortY = y + anim->getHeight();
+			job.sortX = x;
+			job.emit = [x, y, anim](ItemArray &itemArray)
+			{
+				SdlItem *item = &add_item(itemArray);
+				item->setPos(x, y);
+				item->setAnim(anim);
+			};
+			jobs.push_back(std::move(job));
+		}
+		else
+		{
+			SdlItem *item = &add_item(itemArray);
+			item->setPos(x, y);
+			item->setAnim(anim);
+		}
 	}
 }
 
@@ -961,9 +958,27 @@ void scr_play_compose(Context *context, ItemArray &itemArray)
 		for (int layerIndex = 0; layerIndex < MAX_LAYER; layerIndex++)
 		{
 			compose_map_set(layerIndex, itemArray);
-			compose_map_scenery(layerIndex, itemArray);
-			compose_item(layerIndex, itemArray);
-			compose_sprite(layerIndex, itemArray);
+
+			std::vector<MapDrawJob> mapDrawJobs;
+			collect_map_scenery(layerIndex, mapDrawJobs, itemArray);
+			collect_item(layerIndex, mapDrawJobs);
+			collect_sprite(layerIndex, mapDrawJobs);
+
+			std::sort(mapDrawJobs.begin(), mapDrawJobs.end(),
+					[](const MapDrawJob &a, const MapDrawJob &b)
+					{
+						if (a.sortY != b.sortY)
+						{
+							return a.sortY < b.sortY;
+						}
+						return a.sortX < b.sortX;
+					});
+
+			for (auto &job : mapDrawJobs)
+			{
+				job.emit(itemArray);
+			}
+
 			compose_type(layerIndex, itemArray);
 		}
 
