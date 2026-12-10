@@ -654,10 +654,8 @@ void scr_login_compose(Context * context, ItemArray & itemArray)
 		if ((activeField == static_cast<Field>(i)) && (cursorVisible == true))
 		{
 			int textWidth = 0;
-			int textHeight = 0;
 			const SdlSize _sdlStringSize_4 = sdl_get_string_size(font, displayText);
 			textWidth = _sdlStringSize_4.w;
-			textHeight = _sdlStringSize_4.h;
 			add_text(itemArray, font, "|", boxX + textWidth + 1, y);
 		}
 	}
