@@ -161,7 +161,7 @@ jobs:
         run: |
           cd build
           lcov --capture --directory . --output-file coverage.info --ignore-errors mismatch
-          lcov --remove coverage.info '/usr/*' '*/code/sdl_item/*' '*/build/*' --output-file coverage.filtered.info --ignore-errors mismatch
+          lcov --remove coverage.info '/usr/*' '*/code/sdl_item/*' '*/build/*' --output-file coverage.filtered.info --ignore-errors mismatch,unused
           genhtml coverage.filtered.info --output-directory coverage-html
 
       - name: Upload coverage HTML
