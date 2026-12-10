@@ -73,7 +73,9 @@ void ChatHistoryBox::compose(ItemArray &itemArray, const int upperBorderHeight, 
 
 		int textWidth = 0;
 		int textHeight = 0;
-		sdl_get_string_size(m_font, iter->text, &textWidth, &textHeight);
+		const SdlSize _sdlStringSize_1 = sdl_get_string_size(m_font, iter->text);
+		textWidth = _sdlStringSize_1.w;
+		textHeight = _sdlStringSize_1.h;
 
 		item.setPos(0, historyBoxY - textHeight);
 		item.setShape(textWidth, textHeight);

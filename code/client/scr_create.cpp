@@ -217,7 +217,9 @@ void scr_create_compose(Context * context, ItemArray &itemArray)
 	// Name box
 	int sw = 0;
 	int sh = 0;
-	sdl_get_output_size(screen_sdl_context(), &sw, &sh);
+	const SdlSize _sdlOutputSize_1 = sdl_get_output_size(screen_sdl_context());
+	sw = _sdlOutputSize_1.w;
+	sh = _sdlOutputSize_1.h;
 
 	SdlItem & itemNameBox = add_item(itemArray);
 
@@ -230,7 +232,9 @@ void scr_create_compose(Context * context, ItemArray &itemArray)
 
 	int w = 0;
 	int h = 0;
-	sdl_get_string_size(font, "111111111122222222223333333333", &w, &h);
+	const SdlSize _sdlStringSize_1 = sdl_get_string_size(font, "111111111122222222223333333333");
+	w = _sdlStringSize_1.w;
+	h = _sdlStringSize_1.h;
 	itemNameBox.setPos(sw / 2 - w / 2, sh - WOG_MENU_FONT_SIZE);
 	itemNameBox.setShape(w, h);
 

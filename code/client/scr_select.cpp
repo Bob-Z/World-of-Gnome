@@ -213,7 +213,9 @@ static void compose_add_icon(Context * context, ItemArray &itemArray)
 
 		int sw = 0;
 		int sh = 0;
-		sdl_get_output_size(screen_sdl_context(), &sw, &sh);
+		const SdlSize _sdlOutputSize_1 = sdl_get_output_size(screen_sdl_context());
+	sw = _sdlOutputSize_1.w;
+	sh = _sdlOutputSize_1.h;
 
 		int x = sw / 2 - (anim->getWidth() / 2);
 		int y = sh - anim->getHeight();

@@ -91,10 +91,8 @@ static void draw_background(Context *ctx, ItemArray &itemArray)
 {
 	static std::shared_ptr<SiAnim> bgAnim;
 
-	int sw = 0;
-	int sh = 0;
-	sdl_get_output_size(screen_sdl_context(), &sw, &sh);
-	bgAnim = anim_create_color(screen_sdl_context(), sw, sh, BACKGROUND_COLOR);
+	const SdlSize _sdlOutputSize_1 = sdl_get_output_size(screen_sdl_context());
+	bgAnim = anim_create_color(screen_sdl_context(), _sdlOutputSize_1.w, _sdlOutputSize_1.h, BACKGROUND_COLOR);
 
 	SdlItem &item = add_item(itemArray);
 
@@ -218,7 +216,9 @@ static int compose_attribute(Context *ctx, ItemArray &itemArray)
 
 		int w = 0;
 		int h = 0;
-		sdl_get_string_size(item.getFont(), item.getText(), &w, &h);
+		const SdlSize _sdlStringSize_1 = sdl_get_string_size(item.getFont(), item.getText());
+		w = _sdlStringSize_1.w;
+		h = _sdlStringSize_1.h;
 
 		item.setPos(0, y);
 		item.setShape(w, h);
@@ -273,9 +273,8 @@ static int compose_action(Context *ctx, ItemArray &itemArray)
 {
 	int action_bar_height = 0;
 
-	int sw = 0;
-	int sh = 0;
-	sdl_get_output_size(screen_sdl_context(), &sw, &sh);
+	const SdlSize _sdlOutputSize_2 = sdl_get_output_size(screen_sdl_context());
+	const int sh = _sdlOutputSize_2.h;
 
 	// Read action list for current user
 	std::vector<std::string> actionArray;
@@ -440,8 +439,8 @@ static void compose_equipment(Context *ctx, ItemArray &itemArray)
 	static std::shared_ptr<SiAnim> inventoryIconAnim;
 
 	int sw = 0;
-	int sh = 0;
-	sdl_get_output_size(screen_sdl_context(), &sw, &sh);
+	const SdlSize _sdlOutputSize_3 = sdl_get_output_size(screen_sdl_context());
+	sw = _sdlOutputSize_3.w;
 
 	std::vector<std::string> slot_list;
 	entry_get_group_list(CHARACTER_TABLE, ctx->getId(), slot_list, { EQUIPMENT_GROUP });
@@ -854,7 +853,6 @@ static void compose_inventory(Context *ctx, ItemArray &itemArray)
 		if (quantity > 0)
 		{
 			int w = 0;
-			int h = 0;
 
 			SdlItem &item = add_item(itemArray);
 
@@ -867,7 +865,8 @@ static void compose_inventory(Context *ctx, ItemArray &itemArray)
 				static constexpr Uint32 BACKGROUND_COLOR = 0xFFFFFF40;
 				item.setBackGroudColor(BACKGROUND_COLOR);
 				item.setFont(font);
-				sdl_get_string_size(item.getFont(), item.getText(), &w, &h);
+				const SdlSize _sdlStringSize_2 = sdl_get_string_size(item.getFont(), item.getText());
+				w = _sdlStringSize_2.w;
 			}
 
 			item.setOverlay(true);
@@ -1092,8 +1091,9 @@ static void compose_popup(Context *ctx, ItemArray &itemArray)
 
 			item.setText(*iter);
 			item.setFont(font);
-			sdl_get_string_size(item.getFont(), item.getText(), &width,
-					&height);
+			const SdlSize _sdlStringSize_3 = sdl_get_string_size(item.getFont(), item.getText());
+			width = _sdlStringSize_3.w;
+			height = _sdlStringSize_3.h;
 			item.setPos(x, y - popupOffset);
 			item.setShape(width, height);
 			item.setOverlay(true);

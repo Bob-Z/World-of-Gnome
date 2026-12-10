@@ -843,7 +843,9 @@ static void compose_type(int layerIndex, ItemArray &itemArray)
 
 			int w = 0;
 			int h = 0;
-			sdl_get_string_size(item->getFont(), item->getText(), &w, &h);
+			const SdlSize _sdlStringSize_1 = sdl_get_string_size(item->getFont(), item->getText());
+			w = _sdlStringSize_1.w;
+			h = _sdlStringSize_1.h;
 			item->setPos(map_t2p_x(x, y, defaultLayer.get()),
 					map_t2p_y(x, y, defaultLayer.get()));
 			item->setShape(w, h);

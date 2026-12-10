@@ -203,7 +203,9 @@ void marquee_load_anim(Context * ctx, CharacterMarquee & marquee,
 	int h = 0;
 	if ((nameFont != nullptr) && (marquee.getName().empty() == false))
 	{
-		sdl_get_string_size(nameFont, marquee.getName(), &w, &h);
+		const SdlSize _sdlStringSize_1 = sdl_get_string_size(nameFont, marquee.getName());
+		w = _sdlStringSize_1.w;
+		h = _sdlStringSize_1.h;
 		if (w > marquee.getWidth())
 		{
 			marquee.setWidth(w);
@@ -213,7 +215,9 @@ void marquee_load_anim(Context * ctx, CharacterMarquee & marquee,
 
 	if ((typeFont != nullptr) && (marquee.getType().empty() == false))
 	{
-		sdl_get_string_size(typeFont, marquee.getType(), &w, &h);
+		const SdlSize _sdlStringSize_2 = sdl_get_string_size(typeFont, marquee.getType());
+		w = _sdlStringSize_2.w;
+		h = _sdlStringSize_2.h;
 		if (w > marquee.getWidth())
 		{
 			marquee.setWidth(w);
@@ -254,7 +258,9 @@ void marquee_add_items(ItemArray & items, CharacterMarquee & marquee,
 	{
 		int w = 0;
 		int h = 0;
-		sdl_get_string_size(nameFont, marquee.getName(), &w, &h);
+		const SdlSize _sdlStringSize_3 = sdl_get_string_size(nameFont, marquee.getName());
+		w = _sdlStringSize_3.w;
+		h = _sdlStringSize_3.h;
 
 		x = midX - (w / 2);
 		y = -h;
@@ -274,7 +280,9 @@ void marquee_add_items(ItemArray & items, CharacterMarquee & marquee,
 	{
 		int w = 0;
 		int h = 0;
-		sdl_get_string_size(typeFont, marquee.getType(), &w, &h);
+		const SdlSize _sdlStringSize_4 = sdl_get_string_size(typeFont, marquee.getType());
+		w = _sdlStringSize_4.w;
+		h = _sdlStringSize_4.h;
 
 		x = midX - (w / 2);
 		y = maxHeight;

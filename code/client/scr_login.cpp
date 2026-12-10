@@ -563,7 +563,9 @@ void scr_login_compose(Context * context, ItemArray & itemArray)
 
 	int sw = 0;
 	int sh = 0;
-	sdl_get_output_size(screen_sdl_context(), &sw, &sh);
+	const SdlSize _sdlOutputSize_1 = sdl_get_output_size(screen_sdl_context());
+	sw = _sdlOutputSize_1.w;
+	sh = _sdlOutputSize_1.h;
 
 	if (splashAnim != nullptr)
 	{
@@ -582,7 +584,9 @@ void scr_login_compose(Context * context, ItemArray & itemArray)
 
 	int w = 0;
 	int h = 0;
-	sdl_get_string_size(font, "XXXXXXXXXXXXXXXXXXXXXXXXXXXXXX", &w, &h);
+	const SdlSize _sdlStringSize_1 = sdl_get_string_size(font, "XXXXXXXXXXXXXXXXXXXXXXXXXXXXXX");
+	w = _sdlStringSize_1.w;
+	h = _sdlStringSize_1.h;
 	const int boxWidth = w;
 	const int boxHeight = h + 12;
 	const int rowHeight = boxHeight + 18;
@@ -597,7 +601,9 @@ void scr_login_compose(Context * context, ItemArray & itemArray)
 	const std::string title = "World of Gnome - Login";
 	int titleWidth = 0;
 	int titleHeight = 0;
-	sdl_get_string_size(titleFont, title, &titleWidth, &titleHeight);
+	const SdlSize _sdlStringSize_2 = sdl_get_string_size(titleFont, title);
+	titleWidth = _sdlStringSize_2.w;
+	titleHeight = _sdlStringSize_2.h;
 	add_text(itemArray, titleFont, title, centerX - titleWidth / 2, startY - titleHeight - MARGIN);
 
 	const std::string labels[] = { "Server :", "Port :", "User :", "Password :" };
@@ -606,8 +612,8 @@ void scr_login_compose(Context * context, ItemArray & itemArray)
 		const int y = startY + i * rowHeight;
 
 		int labelWidth = 0;
-		int labelHeight = 0;
-		sdl_get_string_size(font, labels[i], &labelWidth, &labelHeight);
+		const SdlSize _sdlStringSize_3 = sdl_get_string_size(font, labels[i]);
+		labelWidth = _sdlStringSize_3.w;
 		add_text(itemArray, font, labels[i], centerX - boxWidth / 2 - labelWidth - 12, y);
 
 		std::string displayText;
@@ -649,7 +655,9 @@ void scr_login_compose(Context * context, ItemArray & itemArray)
 		{
 			int textWidth = 0;
 			int textHeight = 0;
-			sdl_get_string_size(font, displayText, &textWidth, &textHeight);
+			const SdlSize _sdlStringSize_4 = sdl_get_string_size(font, displayText);
+			textWidth = _sdlStringSize_4.w;
+			textHeight = _sdlStringSize_4.h;
 			add_text(itemArray, font, "|", boxX + textWidth + 1, y);
 		}
 	}
@@ -658,12 +666,16 @@ void scr_login_compose(Context * context, ItemArray & itemArray)
 
 	int loginWidth = 0;
 	int loginHeight = 0;
-	sdl_get_string_size(font, "Login", &loginWidth, &loginHeight);
+	const SdlSize _sdlStringSize_5 = sdl_get_string_size(font, "Login");
+	loginWidth = _sdlStringSize_5.w;
+	loginHeight = _sdlStringSize_5.h;
 	loginWidth += 30;
 	loginHeight += 16;
 	int quitWidth = 0;
 	int quitHeight = 0;
-	sdl_get_string_size(font, "Quit", &quitWidth, &quitHeight);
+	const SdlSize _sdlStringSize_6 = sdl_get_string_size(font, "Quit");
+	quitWidth = _sdlStringSize_6.w;
+	quitHeight = _sdlStringSize_6.h;
 	quitWidth += 30;
 	quitHeight += 16;
 	const int buttonGap = 20;
@@ -678,8 +690,8 @@ void scr_login_compose(Context * context, ItemArray & itemArray)
 
 	const std::string message = status_message();
 	int messageWidth = 0;
-	int messageHeight = 0;
-	sdl_get_string_size(font, message, &messageWidth, &messageHeight);
+	const SdlSize _sdlStringSize_7 = sdl_get_string_size(font, message);
+	messageWidth = _sdlStringSize_7.w;
 	add_text(itemArray, font, message, centerX - messageWidth / 2,
 			buttonY + quitHeight + MARGIN);
 }

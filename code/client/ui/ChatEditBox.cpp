@@ -61,7 +61,9 @@ int ChatEditBox::compose(ItemArray &itemArray, const int upperBorderHeight, cons
 
 	int textWidth = 0;
 	int textHeight = 0;
-	sdl_get_string_size(item.getFont(), item.getText(), &textWidth, &textHeight);
+	const SdlSize _sdlStringSize_1 = sdl_get_string_size(item.getFont(), item.getText());
+	textWidth = _sdlStringSize_1.w;
+	textHeight = _sdlStringSize_1.h;
 
 	int chatBoxWidth = 0;
 	chatBoxWidth = textWidth;
@@ -79,7 +81,9 @@ int ChatEditBox::compose(ItemArray &itemArray, const int upperBorderHeight, cons
 
 	int screenWidth = 0;
 	int screenHeight = 0;
-	sdl_get_output_size(screen_sdl_context(), &screenWidth, &screenHeight);
+	const SdlSize _sdlOutputSize_1 = sdl_get_output_size(screen_sdl_context());
+	screenWidth = _sdlOutputSize_1.w;
+	screenHeight = _sdlOutputSize_1.h;
 	int chatBoxY = screenHeight - lowerBorderHeight - chatBoxHeight;
 
 	item.setPos(0, chatBoxY);
