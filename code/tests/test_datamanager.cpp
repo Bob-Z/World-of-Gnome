@@ -68,6 +68,13 @@ static void test_has_no_side_effect_for_missing_file()
 	CHECK(std::filesystem::exists(std::filesystem::path(base_directory) / "test/absent.json") == false);
 }
 
+static void test_has_missing_key()
+{
+	write_json(std::filesystem::path(base_directory) / "test/table2.json", "{\n  \"value\": 1\n}\n");
+	dataManager.reset("test/table2.json");
+	CHECK(dataManager.has("test", "table2.json", { "nope" }) == false);
+}
+
 static void test_add_and_erase()
 {
 	write_json(std::filesystem::path(base_directory) / "test/list.json", "{\n  \"items\": [\"a\"]\n}\n");
@@ -92,6 +99,7 @@ int main()
 	test_set_get_has();
 	test_try_get_missing();
 	test_has_no_side_effect_for_missing_file();
+	test_has_missing_key();
 	test_add_and_erase();
 
 	std::filesystem::remove_all(base_directory);
