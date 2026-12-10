@@ -35,6 +35,7 @@ public:
 	~DataManagerClient() override;
 
 	/*************************************************************************/
+	// cppcheck-suppress duplInheritedMember
 	template<typename T>
 	T get(const std::string & table, const std::string & file, const std::vector<std::string> & resource)
 	{
@@ -65,6 +66,7 @@ public:
 	}
 
 	/*************************************************************************/
+	// cppcheck-suppress duplInheritedMember
 	template<typename T>
 	T getNoExcept(const std::string & table, const std::string & file, const std::vector<std::string> & resource, const T & defaultValue)
 	{

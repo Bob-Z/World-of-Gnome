@@ -41,8 +41,8 @@ int inventory_delete(const char *id, const char *item)
 		return -1;
 	}
 
-	if (entry_remove_from_list(CHARACTER_TABLE.c_str(),
-			context->getId().c_str(), item, { CHARACTER_KEY_INVENTORY }) == true)
+	if (entry_remove_from_list(CHARACTER_TABLE,
+			context->getId(), item, { CHARACTER_KEY_INVENTORY }) == true)
 	{
 		/* update client */
 		network_send_character_file(context);
@@ -78,12 +78,12 @@ int inventory_add(const char *ctx_id, const char *item_id)
 	}
 
 	// Make sure the CHARACTER_KEY_INVENTORY list exists
-	entry_list_create(CHARACTER_TABLE.c_str(), context->getId().c_str(), { CHARACTER_KEY_INVENTORY });
+	entry_list_create(CHARACTER_TABLE, context->getId(), { CHARACTER_KEY_INVENTORY });
 
 	mytemplate = item_is_resource(std::string(item_id));
 	if (mytemplate.empty())
 	{
-		if (entry_add_to_list(CHARACTER_TABLE.c_str(), context->getId().c_str(),
+		if (entry_add_to_list(CHARACTER_TABLE, context->getId(),
 				item_id, { CHARACTER_KEY_INVENTORY }) == false)
 		{
 			return -1;
@@ -124,8 +124,8 @@ int inventory_add(const char *ctx_id, const char *item_id)
 
 		// No matching template in the inventory: add it
 		{
-			if (entry_add_to_list(CHARACTER_TABLE.c_str(),
-					context->getId().c_str(), item_id, { CHARACTER_KEY_INVENTORY }) == false)
+			if (entry_add_to_list(CHARACTER_TABLE,
+					context->getId(), item_id, { CHARACTER_KEY_INVENTORY }) == false)
 			{
 				return -1;
 			}

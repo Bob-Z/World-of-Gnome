@@ -236,7 +236,7 @@ std::string map_delete_item(const char *map, int layer, int x, int y)
 	}
 
 	// remove the item from the item list of the map
-	if (entry_remove_group(MAP_TABLE.c_str(), map, id.c_str(), { layer_name, MAP_ENTRY_ITEM_LIST }) == false)
+	if (entry_remove_group(MAP_TABLE, map, id, { layer_name, MAP_ENTRY_ITEM_LIST }) == false)
 	{
 		return saved_item;
 	}
@@ -266,12 +266,12 @@ int map_add_item(const char *map, int layer, const char *id, int x, int y)
 
 	if (entry_write_int(MAP_TABLE, map, x, { layer_name, MAP_ENTRY_ITEM_LIST, id, MAP_ITEM_TILE_X }) == false)
 	{
-		entry_remove_group(MAP_TABLE.c_str(), map, id, { layer_name, MAP_ENTRY_ITEM_LIST });
+		entry_remove_group(MAP_TABLE, map, id, { layer_name, MAP_ENTRY_ITEM_LIST });
 		return false;
 	}
 	if (entry_write_int(MAP_TABLE, map, y, { layer_name, MAP_ENTRY_ITEM_LIST, id, MAP_ITEM_TILE_Y }) == false)
 	{
-		entry_remove_group(MAP_TABLE.c_str(), map, id, { layer_name, MAP_ENTRY_ITEM_LIST });
+		entry_remove_group(MAP_TABLE, map, id, { layer_name, MAP_ENTRY_ITEM_LIST });
 		return false;
 	}
 
@@ -735,26 +735,26 @@ std::string map_add_event(const char *map, int layer, const char *script, int x,
 	sprintf(layer_name, "%s%d", MAP_KEY_LAYER.c_str(), layer);
 
 	// Make sure the MAP_ENTRY_EVENT_LIST group exists
-	entry_group_create(MAP_TABLE.c_str(), map, { layer_name, MAP_ENTRY_EVENT_LIST });
+	entry_group_create(MAP_TABLE, map, { layer_name, MAP_ENTRY_EVENT_LIST });
 
-	id = entry_get_unused_group(MAP_TABLE.c_str(), map, { layer_name, MAP_ENTRY_EVENT_LIST });
+	id = entry_get_unused_group(MAP_TABLE, map, { layer_name, MAP_ENTRY_EVENT_LIST });
 
 	LockGuard guard(map_lock);
 
 	if (entry_write_int(MAP_TABLE, map, x, { layer_name, MAP_ENTRY_EVENT_LIST, id, MAP_EVENT_TILE_X }) == false)
 	{
-		entry_remove_group(MAP_TABLE.c_str(), map, id.c_str(), { layer_name, MAP_ENTRY_EVENT_LIST });
+		entry_remove_group(MAP_TABLE, map, id, { layer_name, MAP_ENTRY_EVENT_LIST });
 		return std::string();
 	}
 	if (entry_write_int(MAP_TABLE, map, y, { layer_name, MAP_ENTRY_EVENT_LIST, id, MAP_EVENT_TILE_Y }) == false)
 	{
-		entry_remove_group(MAP_TABLE.c_str(), map, id.c_str(), { layer_name, MAP_ENTRY_EVENT_LIST });
+		entry_remove_group(MAP_TABLE, map, id, { layer_name, MAP_ENTRY_EVENT_LIST });
 		return std::string();
 	}
 
 	if (entry_write_string(MAP_TABLE, map, script, { layer_name, MAP_ENTRY_EVENT_LIST, id, MAP_EVENT_SCRIPT }) == false)
 	{
-		entry_remove_group(MAP_TABLE.c_str(), map, id.c_str(), { layer_name, MAP_ENTRY_EVENT_LIST });
+		entry_remove_group(MAP_TABLE, map, id, { layer_name, MAP_ENTRY_EVENT_LIST });
 		return std::string();
 	}
 
@@ -776,9 +776,9 @@ int map_add_event_param(const char *map, int layer, const char *event_id,
 	sprintf(layer_name, "%s%d", MAP_KEY_LAYER.c_str(), layer);
 
 	// Make sure the param list exists
-	entry_list_create(MAP_TABLE.c_str(), map, { layer_name, MAP_ENTRY_EVENT_LIST, event_id, MAP_EVENT_PARAM });
+	entry_list_create(MAP_TABLE, map, { layer_name, MAP_ENTRY_EVENT_LIST, event_id, MAP_EVENT_PARAM });
 
-	return entry_add_to_list(MAP_TABLE.c_str(), map, param, { layer_name, MAP_ENTRY_EVENT_LIST, event_id, MAP_EVENT_PARAM });
+	return entry_add_to_list(MAP_TABLE, map, param, { layer_name, MAP_ENTRY_EVENT_LIST, event_id, MAP_EVENT_PARAM });
 }
 
 /**********************************************
@@ -837,7 +837,7 @@ int map_delete_event(const char *map, int layer, const char *script, int x,
 	}
 
 	// remove the event from the events list of the map
-	if (entry_remove_group(MAP_TABLE.c_str(), map, id.c_str(), { layer_name, MAP_ENTRY_EVENT_LIST }) == false)
+	if (entry_remove_group(MAP_TABLE, map, id, { layer_name, MAP_ENTRY_EVENT_LIST }) == false)
 	{
 		return false;
 	}
@@ -982,25 +982,25 @@ std::string map_add_scenery(const char *map, int layer, int x, int y,
 	sprintf(layer_name, "%s%d", MAP_KEY_LAYER.c_str(), layer);
 
 	/* Make sure the MAP_KEY_SCENERY group exists */
-	entry_group_create(MAP_TABLE.c_str(), map, { layer_name, MAP_KEY_SCENERY });
+	entry_group_create(MAP_TABLE, map, { layer_name, MAP_KEY_SCENERY });
 
-	id = entry_get_unused_group(MAP_TABLE.c_str(), map, { layer_name, MAP_KEY_SCENERY });
+	id = entry_get_unused_group(MAP_TABLE, map, { layer_name, MAP_KEY_SCENERY });
 
 	LockGuard guard(map_lock);
 
 	if (entry_write_int(MAP_TABLE, map, x, { layer_name, MAP_KEY_SCENERY, id, MAP_KEY_SCENERY_X }) == false)
 	{
-		entry_remove_group(MAP_TABLE.c_str(), map, id.c_str(), { layer_name, MAP_KEY_SCENERY });
+		entry_remove_group(MAP_TABLE, map, id, { layer_name, MAP_KEY_SCENERY });
 		return std::string();
 	}
 	if (entry_write_int(MAP_TABLE, map, y, { layer_name, MAP_KEY_SCENERY, id, MAP_KEY_SCENERY_Y }) == false)
 	{
-		entry_remove_group(MAP_TABLE.c_str(), map, id.c_str(), { layer_name, MAP_KEY_SCENERY });
+		entry_remove_group(MAP_TABLE, map, id, { layer_name, MAP_KEY_SCENERY });
 		return std::string();
 	}
 	if (entry_write_string(MAP_TABLE, map, image_name, { layer_name, MAP_KEY_SCENERY, id, MAP_KEY_SCENERY_IMAGE }) == false)
 	{
-		entry_remove_group(MAP_TABLE.c_str(), map, id.c_str(), { layer_name, MAP_KEY_SCENERY });
+		entry_remove_group(MAP_TABLE, map, id, { layer_name, MAP_KEY_SCENERY });
 		return std::string();
 	}
 
@@ -1093,7 +1093,7 @@ int map_delete_layer(const char *map_name, int layer)
 
 	sprintf(layer_name, "%s%d", MAP_KEY_LAYER.c_str(), layer);
 
-	if (entry_remove_group(MAP_TABLE.c_str(), map_name, layer_name, {}) == false)
+	if (entry_remove_group(MAP_TABLE, map_name, layer_name, {}) == false)
 	{
 		return false;
 	}
