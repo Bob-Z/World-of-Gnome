@@ -17,29 +17,14 @@ jobs:
         with:
           submodules: recursive
 
-      - name: Install dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y \
-            build-essential \
-            cmake \
-            ninja-build \
-            pkg-config \
-            libsdl2-dev \
-            libsdl2-net-dev \
-            libsdl2-mixer-dev \
-            libsdl2-ttf-dev \
-            liblua5.4-dev \
-            libprotobuf-dev \
-            protobuf-compiler \
-            nlohmann-json3-dev \
-            libavformat-dev \
-            libavcodec-dev \
-            libavutil-dev \
-            libswscale-dev \
-            libpng-dev \
-            libzip-dev \
-            libgif-dev
+      - name: Cache apt packages
+        uses: awalsh128/cache-apt-pkgs-action@v1
+        with:
+          packages: build-essential cmake ninja-build pkg-config libsdl2-dev libsdl2-net-dev libsdl2-mixer-dev libsdl2-ttf-dev liblua5.4-dev libprotobuf-dev protobuf-compiler nlohmann-json3-dev libavformat-dev libavcodec-dev libavutil-dev libswscale-dev libpng-dev libzip-dev libgif-dev
+          version: 1
+
+      - name: Install dependencies (if cache miss)
+        run: sudo apt-get update
 
       - name: Configure
         run: cmake -S code -B build -G Ninja
@@ -57,29 +42,14 @@ jobs:
         with:
           submodules: recursive
 
-      - name: Install dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y \
-            build-essential \
-            cmake \
-            ninja-build \
-            pkg-config \
-            libsdl2-dev \
-            libsdl2-net-dev \
-            libsdl2-mixer-dev \
-            libsdl2-ttf-dev \
-            liblua5.4-dev \
-            libprotobuf-dev \
-            protobuf-compiler \
-            nlohmann-json3-dev \
-            libavformat-dev \
-            libavcodec-dev \
-            libavutil-dev \
-            libswscale-dev \
-            libpng-dev \
-            libzip-dev \
-            libgif-dev
+      - name: Cache apt packages
+        uses: awalsh128/cache-apt-pkgs-action@v1
+        with:
+          packages: build-essential cmake ninja-build pkg-config libsdl2-dev libsdl2-net-dev libsdl2-mixer-dev libsdl2-ttf-dev liblua5.4-dev libprotobuf-dev protobuf-compiler nlohmann-json3-dev libavformat-dev libavcodec-dev libavutil-dev libswscale-dev libpng-dev libzip-dev libgif-dev
+          version: 1
+
+      - name: Install dependencies (if cache miss)
+        run: sudo apt-get update
 
       - name: Configure (ASAN/UBSAN)
         run: |
