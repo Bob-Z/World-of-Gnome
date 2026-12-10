@@ -3,6 +3,7 @@
   "marquee": "marquee/gray_ball.jpg",
   "sprite": "sprite/gray_ball.png",
   "map": "map1",
+  "name": "Gray ball",
   "tile_x": 0,
   "tile_y": 0,
   "action": [

@@ -2,6 +2,7 @@
   "draw_script": "draw/smooth.lua",
   "marquee": "marquee/black_ball.jpg",
   "sprite": "sprite/black_ball.png",
+  "name": "Black ball",
   "map": "map1",
   "tile_x": 0,
   "tile_y": 0,

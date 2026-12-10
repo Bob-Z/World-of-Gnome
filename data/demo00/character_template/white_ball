@@ -3,6 +3,7 @@
   "marquee": "marquee/white_ball.jpg",
   "sprite": "sprite/white_ball.png",
   "map": "map1",
+  "name": "White ball",
   "tile_x": 0,
   "tile_y": 0,
   "action": [
