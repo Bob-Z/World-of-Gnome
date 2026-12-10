@@ -109,7 +109,9 @@ if( screen == 0 or screen == 1) then -- SELECT screen or CREATE screen
 end
 
 if( screen == 2 ) then -- PLAY screen
-	camera_set_coord(_G.current_X[id], (_G.current_Y[id]))
+	if _G.current_X ~= nil and _G.current_X[id] ~= nil and _G.current_Y ~= nil and _G.current_Y[id] ~= nil then
+		camera_set_coord(_G.current_X[id], (_G.current_Y[id]))
+	end
 end
 
 return 0
