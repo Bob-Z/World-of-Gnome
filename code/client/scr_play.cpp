@@ -206,10 +206,9 @@ static std::vector<std::shared_ptr<SiAnim>> select_sprite(Context *ctx)
 		return imageDB_get_anim_array(playerContext, spriteNameArray);
 	}
 
-	ERR_DESIGN("Can't read sprite name for \"" + ctx->getId() + "\"");
-
-	std::vector<std::shared_ptr<SiAnim>> empty;
-	return empty;
+	// No sprite data available (yet) for this context; skip silently.
+	// This can happen when a context is known before its character data is synced.
+	return {};
 }
 
 /******************************************************************************
