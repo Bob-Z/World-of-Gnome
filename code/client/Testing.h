@@ -40,6 +40,8 @@
     mouse_move  <x> <y>
     mouse_down  <button> <x> <y>   # button: 1 = left, 3 = right
     mouse_up    <button> <x> <y>
+    wheel_up    <x> <y>
+    wheel_down  <x> <y>
     key_down    <scancode>         # SDL scancode number or name (escape, a, ...)
     key_up      <scancode>
     wait        <milliseconds>

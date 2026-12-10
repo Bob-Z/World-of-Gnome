@@ -71,6 +71,33 @@ def build_default_events(character: str = "") -> List[str]:
     return events
 
 
+def load_event_file(path: Path) -> Optional[List[str]]:
+    """Load a -E event script from a file.
+
+    Returns a list of lines (including comments/blanks stripped of trailing
+    newlines) suitable for ClientSpec.events, or None if the file does not
+    exist.
+    """
+    if not path.is_file():
+        return None
+    lines: List[str] = []
+    for raw in path.read_text(encoding="utf-8").splitlines():
+        line = raw.rstrip()
+        if not line:
+            continue
+        lines.append(line)
+    return lines if lines else None
+
+
+def find_character_event_file(demo_name: str, user: str, character: str) -> Optional[Path]:
+    """Return the generated functional-test event file for a character, if any."""
+    base = Path(__file__).resolve().parent / "events" / demo_name
+    candidate = base / f"{user}_{character}.events"
+    if candidate.is_file():
+        return candidate
+    return None
+
+
 def build_scenarios(
     demos: Sequence[DemoInfo],
     *,
@@ -104,6 +131,15 @@ def build_scenarios(
         # but keep it bounded. Default: one client per demo (first playable).
         # all_characters: one client per character (may be multiple).
         for (user, password, char_id) in chars:
+            event_file = find_character_event_file(demo.name, user, char_id)
+            events = load_event_file(event_file) if event_file else None
+            timeout_s = client_timeout_s
+            if events is not None:
+                # Generated playthrough scripts are longer than the default smoke test.
+                # Some demos (e.g. demo09) have characters with many actions.
+                timeout_s = max(client_timeout_s, 300.0)
+            else:
+                events = build_default_events(char_id)
             specs.append(
                 ClientSpec(
                     name=f"{user}/{char_id}",
@@ -111,8 +147,8 @@ def build_scenarios(
                     password=password,
                     character=char_id,
                     headless=headless,
-                    events=build_default_events(char_id),
-                    timeout_s=client_timeout_s,
+                    events=events,
+                    timeout_s=timeout_s,
                 )
             )
 
@@ -194,11 +230,23 @@ def run_functional_scenario(
         return TestResult(name=name, passed=False, issues=issues, details=details)
 
     demo = scenario.demo
+    # Copy demo data to a temp working copy so functional tests never mutate
+    # the source data/demo* directory.
+    demo_work = work_dir / "demo-data"
+    if demo_work.exists():
+        shutil.rmtree(demo_work)
+    try:
+        shutil.copytree(demo.path, demo_work)
+    except Exception as e:
+        issues.append(Issue("infra", f"Failed to copy demo data to {demo_work}: {e}", "runner"))
+        return TestResult(name=name, passed=False, issues=issues, details=details, duration_s=time.time() - start_time)
+    details.append(f"demo data copied to {demo_work}")
+
     server_home = work_dir / "server-home"
     server_home.mkdir(parents=True, exist_ok=True)
     server_log = work_dir / "server.log"
 
-    server_proc = start_server(server_bin, demo.path, server_home, server_log, port=port)
+    server_proc = start_server(server_bin, demo_work, server_home, server_log, port=port)
     try:
         ready = wait_for_port(port, scenario.server_timeout_s, server_proc)
         if not ready:

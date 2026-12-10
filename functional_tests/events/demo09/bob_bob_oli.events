@@ -1,0 +1,188 @@
+# Functional test event script for demo09 / bob / bob_oli
+# User: bob  Password: bob  Character: bob_oli
+# Maps in demo: C0, C10female, C10male, C11female, C11male, C12female, C12male, C13female, C13male, C14female, C14male, C15female, C15male, C16female, C16male, C17female, C17male, C18female, C18male, C19female, C19male, C1female, C1femaleelf, C1femalehuman, C1femaleorc, C1male, C1maleelf, C1malehuman, C1maleorc, C20female, C20male, C21female, C21male, C22female, C22male, C23female, C23male, C24female, C24male, C25female, C25male, C26female, C26male, C27female, C27male, C28female, C28male, C2female, C2femaleelf, C2femalehuman, C2femaleorc, C2male, C2maleelf, C2malehuman, C2maleorc, C3female, C3femaleelf, C3femalehuman, C3femaleorc, C3male, C3maleelf, C3malehuman, C3maleorc, C4female, C4femaleelf, C4femalehuman, C4femaleorc, C4male, C4maleelf, C4malehuman, C4maleorc, C5female, C5femaleelf, C5femalehuman, C5femaleorc, C5male, C5maleelf, C5malehuman, C5maleorc, C6female, C6femaleelf, C6femalehuman, C6femaleorc, C6male, C6maleelf, C6malehuman, C6maleorc, C7female, C7male, C7maleelf, C7malehuman, C7maleorc, C8female, C8male, C9female, C9male, Crowns.lic, M-1_-1, M-1_0, M-1_1, M0_-1, M0_0, M0_1, M0_2, M1_0, M1_1, arabic_room1, arabic_room2, dungeon, guardroom, inn, littleroom, mine01, mine02, mine03, mine04, prison, stall, throne, throne_east, throne_west, tower_east, tower_west
+#
+# Run manually (server must be running on port 42520):
+#   ./build/client/bin/wog_client -l developer -H -E -u bob -p bob -c bob_oli -i 127.0.0.1 < functional_tests/events/demo09/bob_bob_oli.events
+#
+# Login: submit prefilled credentials
+wait 1000
+key_down Return
+wait 100
+key_up Return
+# Wait for character/map to load
+wait 5000
+
+# Move in all directions to exercise movement actions
+# move_up (arrow)
+key_down Up
+wait 350
+key_up Up
+wait 250
+# move_down (arrow)
+key_down Down
+wait 350
+key_up Down
+wait 250
+# move_left (arrow)
+key_down Left
+wait 350
+key_up Left
+wait 250
+# move_right (arrow)
+key_down Right
+wait 350
+key_up Right
+wait 250
+# move_up (keypad 8)
+key_down 96
+wait 350
+key_up 96
+wait 250
+# move_down (keypad 2)
+key_down 90
+wait 350
+key_up 90
+wait 250
+# move_left (keypad 4)
+key_down 92
+wait 350
+key_up 92
+wait 250
+# move_right (keypad 6)
+key_down 94
+wait 350
+key_up 94
+wait 250
+# move_up_left (keypad 7)
+key_down 95
+wait 350
+key_up 95
+wait 250
+# move_up_right (keypad 9)
+key_down 97
+wait 350
+key_up 97
+wait 250
+# move_down_left (keypad 1)
+key_down 89
+wait 350
+key_up 89
+wait 250
+# move_down_right (keypad 3)
+key_down 91
+wait 350
+key_up 91
+wait 250
+
+# Explore map area (movement also exercises map traversal/warps when present)
+key_down Right
+wait 500
+key_up Right
+wait 200
+key_down Right
+wait 500
+key_up Right
+wait 200
+key_down Down
+wait 500
+key_up Down
+wait 200
+key_down Down
+wait 500
+key_up Down
+wait 200
+key_down Left
+wait 500
+key_up Left
+wait 200
+key_down Left
+wait 500
+key_up Left
+wait 200
+key_down Up
+wait 500
+key_up Up
+wait 200
+key_down Up
+wait 500
+key_up Up
+wait 200
+key_down Up
+wait 500
+key_up Up
+wait 200
+key_down Right
+wait 500
+key_up Right
+wait 200
+key_down Down
+wait 500
+key_up Down
+wait 200
+key_down Left
+wait 500
+key_up Left
+wait 200
+
+# Select tiles around the map (center area, camera follows player)
+# select tile center
+mouse_move 512 384
+wait 50
+mouse_down 1 512 384
+wait 50
+mouse_up 1 512 384
+wait 300
+# select tile upper-left of center
+mouse_move 420 340
+wait 50
+mouse_down 1 420 340
+wait 50
+mouse_up 1 420 340
+wait 300
+# select tile lower-right of center
+mouse_move 600 420
+wait 50
+mouse_down 1 600 420
+wait 50
+mouse_up 1 600 420
+wait 300
+# select tile above center
+mouse_move 512 300
+wait 50
+mouse_down 1 512 300
+wait 50
+mouse_up 1 512 300
+wait 300
+# select tile below center
+mouse_move 512 460
+wait 50
+mouse_down 1 512 460
+wait 50
+mouse_up 1 512 460
+wait 300
+
+# No character-specific actions defined; movement and tile selection above exercise play.
+
+# Move after actions to confirm character is still responsive
+key_down Right
+wait 300
+key_up Right
+wait 200
+key_down Down
+wait 300
+key_up Down
+wait 200
+key_down Left
+wait 300
+key_up Left
+wait 200
+key_down Up
+wait 300
+key_up Up
+wait 300
+
+# Let any pending actions settle
+wait 2000
+# Quit cleanly
+quit

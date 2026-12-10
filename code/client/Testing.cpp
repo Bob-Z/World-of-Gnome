@@ -156,6 +156,25 @@ bool queueLine(const std::string &line)
 		}
 		return true;
 	}
+	else if ((command == "wheel_up") || (command == "wheel_down"))
+	{
+		if (words.size() >= 3)
+		{
+			int x = parseInt(words[1], 0);
+			int y = parseInt(words[2], 0);
+
+			// sdl_item hit-tests with the last motion coordinates, so emit
+			// a motion event before every wheel event.
+			queueMouseMotion(x, y);
+
+			SDL_Event event = {};
+			event.type = SDL_MOUSEWHEEL;
+			event.wheel.y = (command == "wheel_up") ? 1 : -1;
+			event.wheel.direction = SDL_MOUSEWHEEL_NORMAL;
+			event.wheel.timestamp = SDL_GetTicks();
+			eventQueue.push_back(event);
+		}
+	}
 	else if (command == "quit")
 	{
 		quitQueued = true;
