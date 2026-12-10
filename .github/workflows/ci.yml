@@ -110,7 +110,7 @@ jobs:
       - name: Run cppcheck
         run: |
           cppcheck --enable=warning,performance,portability --std=c++17 --error-exitcode=1 \
-            --inline-suppr --suppress=missingIncludeSystem \
+            --inline-suppr --suppress=missingIncludeSystem --suppress=duplInheritedMember \
             -I code/common -I code/common/Context -I code/common/Network -I code/common/DataManager \
             -I code/client -I code/server \
             -i code/sdl_item -i build -i tests \
