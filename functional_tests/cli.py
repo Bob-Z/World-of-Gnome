@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import argparse
 import shutil
+import signal
 import sys
 import tempfile
 import time
@@ -10,7 +11,7 @@ from pathlib import Path
 from typing import List, Optional
 
 from .discovery import discover_demos
-from .runner import DEFAULT_PORT, port_in_use
+from .runner import DEFAULT_PORT, kill_active_processes, port_in_use
 from .scenarios import build_scenarios, run_data_validation, run_functional_scenario
 
 
@@ -55,6 +56,16 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: Optional[List[str]] = None) -> int:
+    def _on_signal(signum: int, frame: object) -> None:
+        kill_active_processes()
+        raise SystemExit(128 + signum)
+
+    for sig in (signal.SIGINT, signal.SIGTERM):
+        try:
+            signal.signal(sig, _on_signal)
+        except Exception:
+            pass
+
     args = build_parser().parse_args(argv)
 
     repo = Path.cwd()

@@ -4,6 +4,7 @@ import os
 import signal
 import socket
 import subprocess
+import threading
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -12,6 +13,39 @@ from typing import Dict, List, Optional, Sequence
 DEFAULT_PORT = 42520
 # Backward-compatible alias.
 PORT = DEFAULT_PORT
+
+# Track active child processes so they can be killed on interruption.
+_active_procs_lock = threading.Lock()
+_active_procs: set[subprocess.Popen[bytes]] = set()
+
+
+def _register_proc(proc: subprocess.Popen[bytes]) -> None:
+    with _active_procs_lock:
+        _active_procs.add(proc)
+
+
+def _unregister_proc(proc: subprocess.Popen[bytes]) -> None:
+    with _active_procs_lock:
+        _active_procs.discard(proc)
+
+
+def kill_active_processes() -> None:
+    """Best-effort kill of all tracked child processes (server/client binaries)."""
+    with _active_procs_lock:
+        procs = list(_active_procs)
+    for proc in procs:
+        if proc.poll() is not None:
+            continue
+        try:
+            proc.kill()
+        except Exception:
+            pass
+    for proc in procs:
+        try:
+            proc.wait(timeout=2.0)
+        except Exception:
+            pass
+        _close_proc_log(proc)
 
 
 @dataclass
@@ -159,22 +193,26 @@ def start_server(
     )
     # Stash file handle so we can close it later.
     proc._log_file = f  # type: ignore[attr-defined]
+    _register_proc(proc)
     return proc
 
 
 def stop_server(proc: subprocess.Popen[bytes], timeout_s: float = 5.0) -> int:
-    if proc.poll() is None:
-        try:
-            proc.send_signal(signal.SIGINT)
-        except ProcessLookupError:
-            pass
     try:
-        rc = proc.wait(timeout=timeout_s)
-    except subprocess.TimeoutExpired:
-        proc.kill()
-        rc = proc.wait(timeout=5.0)
-    _close_proc_log(proc)
-    return rc
+        if proc.poll() is None:
+            try:
+                proc.send_signal(signal.SIGINT)
+            except ProcessLookupError:
+                pass
+        try:
+            rc = proc.wait(timeout=timeout_s)
+        except subprocess.TimeoutExpired:
+            proc.kill()
+            rc = proc.wait(timeout=5.0)
+        _close_proc_log(proc)
+        return rc
+    finally:
+        _unregister_proc(proc)
 
 
 def _close_proc_log(proc: subprocess.Popen[bytes]) -> None:
@@ -237,6 +275,7 @@ def run_client(
 
     start = time.time()
     timed_out = False
+    proc: Optional[subprocess.Popen[bytes]] = None
     try:
         with open(log_file, "wb") as lf:
             proc = subprocess.Popen(
@@ -247,13 +286,29 @@ def run_client(
                 env=make_env(home),
                 cwd=str(client_bin.parent),
             )
+            _register_proc(proc)
             try:
                 proc.communicate(input=stdin_data, timeout=timeout_s)
             except subprocess.TimeoutExpired:
                 timed_out = True
                 proc.kill()
-                proc.communicate(timeout=5.0)
-    except Exception as e:
+                try:
+                    proc.communicate(timeout=5.0)
+                except Exception:
+                    pass
+    except BaseException as e:
+        # Ensure the client binary is not left running on interruption/error.
+        if proc is not None and proc.poll() is None:
+            try:
+                proc.kill()
+            except Exception:
+                pass
+            try:
+                proc.wait(timeout=5.0)
+            except Exception:
+                pass
+        if isinstance(e, KeyboardInterrupt):
+            raise
         duration = time.time() - start
         return CommandResult(
             name="client",
@@ -264,6 +319,9 @@ def run_client(
             stderr=str(e),
             timed_out=timed_out,
         )
+    finally:
+        if proc is not None:
+            _unregister_proc(proc)
 
     duration = time.time() - start
     output = read_log(log_file)
