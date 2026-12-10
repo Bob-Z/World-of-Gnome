@@ -179,7 +179,11 @@ int main(int argc, char **argv)
 	testing_set_record_file(recordFile);
 	if (testing_headless_enabled() == false)
 	{
-		sdl_init(TITLE_NAME, !maxfps);
+		if (sdl_init(TITLE_NAME, !maxfps) == false)
+		{
+			ERR("Failed to initialize SDL");
+			return 1;
+		}
 	}
 
 	int Mix_flags = MIX_INIT_FLAC | MIX_INIT_MP3 | MIX_INIT_OGG;
