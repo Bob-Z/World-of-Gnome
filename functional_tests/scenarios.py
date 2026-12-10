@@ -218,6 +218,7 @@ def run_functional_scenario(
     work_dir: Path,
     port: int = DEFAULT_PORT,
     ignore_log_patterns: Optional[Sequence[str]] = None,
+    backtrace: bool = False,
 ) -> TestResult:
     name = scenario.name
     issues: List[Issue] = []
@@ -246,7 +247,7 @@ def run_functional_scenario(
     server_home.mkdir(parents=True, exist_ok=True)
     server_log = work_dir / "server.log"
 
-    server_proc = start_server(server_bin, demo_work, server_home, server_log, port=port)
+    server_proc = start_server(server_bin, demo_work, server_home, server_log, port=port, backtrace=backtrace)
     try:
         ready = wait_for_port(port, scenario.server_timeout_s, server_proc)
         if not ready:
@@ -287,6 +288,7 @@ def run_functional_scenario(
                 events=spec.events,
                 extra_args=spec.extra_args,
                 timeout_s=spec.timeout_s,
+                backtrace=backtrace,
             )
             details.append(f"client {spec.name} rc={result.returncode} duration={result.duration_s:.1f}s log={client_log}")
             # Evaluate

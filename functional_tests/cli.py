@@ -51,6 +51,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--list", action="store_true", help="List discovered demos/scenarios and exit")
     p.add_argument("--fail-fast", action="store_true", help="Stop on first failure")
     p.add_argument("--ignore-log", action="append", default=[], help="Substring pattern for log lines to ignore (repeatable)")
+    p.add_argument("--backtrace", action="store_true", help="Run binaries under gdb batch to capture a backtrace on crash (requires gdb)")
     p.add_argument("-v", "--verbose", action="store_true", help="Verbose output")
     return p
 
@@ -179,6 +180,7 @@ def main(argv: Optional[List[str]] = None) -> int:
                 work_dir=sc_work,
                 port=port,
                 ignore_log_patterns=args.ignore_log,
+                backtrace=args.backtrace,
             )
 
         if jobs <= 1 or len(scenarios) <= 1:
@@ -205,6 +207,7 @@ def main(argv: Optional[List[str]] = None) -> int:
                             work_dir=work_root / sc.name.replace("/", "_"),
                             port=port,
                             ignore_log_patterns=args.ignore_log,
+                            backtrace=args.backtrace,
                         )
                         future_map[fut] = sc
                     for fut in as_completed(future_map):

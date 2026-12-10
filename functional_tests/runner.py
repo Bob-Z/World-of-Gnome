@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import os
+import shutil
 import signal
 import socket
 import subprocess
@@ -36,10 +37,7 @@ def kill_active_processes() -> None:
     for proc in procs:
         if proc.poll() is not None:
             continue
-        try:
-            proc.kill()
-        except Exception:
-            pass
+        _kill_proc(proc)
     for proc in procs:
         try:
             proc.wait(timeout=2.0)
@@ -77,6 +75,50 @@ class TestResult:
     issues: List[Issue] = field(default_factory=list)
     details: List[str] = field(default_factory=list)
     duration_s: float = 0.0
+
+
+def find_gdb() -> Optional[str]:
+    return shutil.which("gdb")
+
+
+def wrap_command_for_backtrace(cmd: List[str], *, pass_signals: Sequence[str] = ("SIGINT", "SIGTERM")) -> List[str]:
+    gdb = find_gdb()
+    if not gdb:
+        return cmd
+    gdb_cmd = [gdb, "-q", "--return-child-result", "-batch", "-ex", "set confirm off", "-ex", "set pagination off"]
+    for sig in pass_signals:
+        gdb_cmd += ["-ex", f"handle {sig} nostop noprint pass"]
+    # On normal exit gdb continues to "quit"; on crash it also prints the backtrace.
+    gdb_cmd += ["-ex", "run", "-ex", "echo \\n=== WOG BACKTRACE ===\\n", "-ex", "thread apply all bt 30", "-ex", "quit", "--args"]
+    gdb_cmd += cmd
+    return gdb_cmd
+
+
+def _send_signal(proc: subprocess.Popen[bytes], sig: int) -> None:
+    # When started in a new session/process group, signal the whole group.
+    try:
+        if os.name != "nt":
+            os.killpg(proc.pid, sig)
+            return
+    except Exception:
+        pass
+    try:
+        proc.send_signal(sig)
+    except Exception:
+        pass
+
+
+def _kill_proc(proc: subprocess.Popen[bytes]) -> None:
+    try:
+        if os.name != "nt":
+            os.killpg(proc.pid, signal.SIGKILL)
+            return
+    except Exception:
+        pass
+    try:
+        proc.kill()
+    except Exception:
+        pass
 
 
 def port_in_use(port: int = PORT, host: str = "127.0.0.1") -> bool:
@@ -177,11 +219,15 @@ def start_server(
     *,
     port: int = DEFAULT_PORT,
     extra_args: Optional[Sequence[str]] = None,
+    backtrace: bool = False,
 ) -> subprocess.Popen[bytes]:
     ensure_client_home(home)
     cmd = [str(server_bin), "-l", "developer", "-i", str(demo_dir), "-o", str(port)]
     if extra_args:
         cmd.extend(extra_args)
+    use_gdb = backtrace and find_gdb() is not None
+    if use_gdb:
+        cmd = wrap_command_for_backtrace(cmd, pass_signals=("SIGINT", "SIGTERM"))
     log_file.parent.mkdir(parents=True, exist_ok=True)
     f = open(log_file, "wb")
     proc = subprocess.Popen(
@@ -190,6 +236,7 @@ def start_server(
         stderr=subprocess.STDOUT,
         env=make_env(home),
         cwd=str(server_bin.parent),
+        start_new_session=True,
     )
     # Stash file handle so we can close it later.
     proc._log_file = f  # type: ignore[attr-defined]
@@ -201,14 +248,17 @@ def stop_server(proc: subprocess.Popen[bytes], timeout_s: float = 5.0) -> int:
     try:
         if proc.poll() is None:
             try:
-                proc.send_signal(signal.SIGINT)
+                _send_signal(proc, signal.SIGINT)
             except ProcessLookupError:
                 pass
         try:
             rc = proc.wait(timeout=timeout_s)
         except subprocess.TimeoutExpired:
-            proc.kill()
-            rc = proc.wait(timeout=5.0)
+            _kill_proc(proc)
+            try:
+                rc = proc.wait(timeout=5.0)
+            except Exception:
+                rc = -9
         _close_proc_log(proc)
         return rc
     finally:
@@ -245,6 +295,7 @@ def run_client(
     events: Optional[Sequence[str]] = None,
     extra_args: Optional[Sequence[str]] = None,
     timeout_s: float = 30.0,
+    backtrace: bool = False,
 ) -> CommandResult:
     ensure_client_home(home)
     cmd = [str(client_bin), "-l", "developer"]
@@ -263,6 +314,8 @@ def run_client(
         cmd.extend(["-c", character])
     if extra_args:
         cmd.extend(extra_args)
+    if backtrace and find_gdb() is not None:
+        cmd = wrap_command_for_backtrace(cmd, pass_signals=("SIGINT", "SIGTERM"))
 
     log_file.parent.mkdir(parents=True, exist_ok=True)
     stdin_data = None
@@ -285,13 +338,14 @@ def run_client(
                 stderr=subprocess.STDOUT,
                 env=make_env(home),
                 cwd=str(client_bin.parent),
+                start_new_session=True,
             )
             _register_proc(proc)
             try:
                 proc.communicate(input=stdin_data, timeout=timeout_s)
             except subprocess.TimeoutExpired:
                 timed_out = True
-                proc.kill()
+                _kill_proc(proc)
                 try:
                     proc.communicate(timeout=5.0)
                 except Exception:
@@ -300,7 +354,7 @@ def run_client(
         # Ensure the client binary is not left running on interruption/error.
         if proc is not None and proc.poll() is None:
             try:
-                proc.kill()
+                _kill_proc(proc)
             except Exception:
                 pass
             try:
