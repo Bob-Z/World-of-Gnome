@@ -19,6 +19,7 @@
 
 /* This manage an image data base */
 
+#include "screen.h"
 #include "imageDB.h"
 
 #include "client_server.h"
@@ -39,14 +40,18 @@ static Lock imageDbLock;
 
 static std::map<std::string, std::shared_ptr<SiAnim>> imageArray;
 
-static std::shared_ptr<SiAnim> def_anim = sdl_get_minimal_anim();
+static std::shared_ptr<SiAnim> & default_anim()
+{
+	static std::shared_ptr<SiAnim> anim = sdl_get_minimal_anim(screen_sdl_context());
+	return anim;
+}
 
 /*****************************************************************************/
 static std::shared_ptr<SiAnim> image_load(const std::string &fileName)
 {
 	const std::string filePath = base_directory + "/" + fileName;
 
-	return anim_load(filePath);
+	return anim_load(screen_sdl_context(), filePath);
 }
 
 /*****************************************************************************/
@@ -81,7 +86,7 @@ std::shared_ptr<SiAnim> imageDB_get_anim(Context *context,
 
 	file_unlock(fileName);
 
-	return def_anim;
+	return default_anim();
 }
 
 /*****************************************************************************/

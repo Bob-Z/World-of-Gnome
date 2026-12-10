@@ -217,7 +217,7 @@ void scr_create_compose(Context * context, ItemArray &itemArray)
 	// Name box
 	int sw = 0;
 	int sh = 0;
-	sdl_get_output_size(&sw, &sh);
+	sdl_get_output_size(screen_sdl_context(), &sw, &sh);
 
 	SdlItem & itemNameBox = add_item(itemArray);
 

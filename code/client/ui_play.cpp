@@ -93,8 +93,8 @@ static void draw_background(Context *ctx, ItemArray &itemArray)
 
 	int sw = 0;
 	int sh = 0;
-	sdl_get_output_size(&sw, &sh);
-	bgAnim = anim_create_color(sw, sh, BACKGROUND_COLOR);
+	sdl_get_output_size(screen_sdl_context(), &sw, &sh);
+	bgAnim = anim_create_color(screen_sdl_context(), sw, sh, BACKGROUND_COLOR);
 
 	SdlItem &item = add_item(itemArray);
 
@@ -275,7 +275,7 @@ static int compose_action(Context *ctx, ItemArray &itemArray)
 
 	int sw = 0;
 	int sh = 0;
-	sdl_get_output_size(&sw, &sh);
+	sdl_get_output_size(screen_sdl_context(), &sw, &sh);
 
 	// Read action list for current user
 	std::vector<std::string> actionArray;
@@ -441,7 +441,7 @@ static void compose_equipment(Context *ctx, ItemArray &itemArray)
 
 	int sw = 0;
 	int sh = 0;
-	sdl_get_output_size(&sw, &sh);
+	sdl_get_output_size(screen_sdl_context(), &sw, &sh);
 
 	std::vector<std::string> slot_list;
 	entry_get_group_list(CHARACTER_TABLE, ctx->getId(), slot_list, { EQUIPMENT_GROUP });
@@ -655,7 +655,7 @@ static void compose_equipment(Context *ctx, ItemArray &itemArray)
 
 		if (inventoryIconAnim == nullptr)
 		{
-			inventoryIconAnim = anim_create_color(max_w, max_h, 0x7f7f7f7f);
+			inventoryIconAnim = anim_create_color(screen_sdl_context(), max_w, max_h, 0x7f7f7f7f);
 		}
 
 		SdlItem &item = add_item(itemArray);
@@ -707,11 +707,11 @@ static void main_compose(Context *ctx, ItemArray &itemArray)
 
 	compose_equipment(ctx, itemArray);
 
-	sdl_add_down_key_cb(SDL_SCANCODE_I, show_inventory);
+	sdl_add_down_key_cb(screen_sdl_context(), SDL_SCANCODE_I, show_inventory);
 	for (const MovementKey &key : movementKeys)
 	{
 		const char *actionKey = key.actionKey;
-		sdl_add_down_key_cb(key.down, [actionKey]()
+		sdl_add_down_key_cb(screen_sdl_context(), key.down, [actionKey]()
 		{
 			Context *ctx = context_get_player();
 			try
@@ -722,7 +722,7 @@ static void main_compose(Context *ctx, ItemArray &itemArray)
 			{
 			}
 		});
-		sdl_add_up_key_cb(key.up, [actionKey]()
+		sdl_add_up_key_cb(screen_sdl_context(), key.up, [actionKey]()
 		{
 			Context *ctx = context_get_player();
 			try
@@ -735,8 +735,8 @@ static void main_compose(Context *ctx, ItemArray &itemArray)
 		});
 	}
 
-	sdl_add_down_key_cb(SDL_SCANCODE_ESCAPE, cb_main_quit);
-	sdl_add_down_key_cb(SDL_SCANCODE_SCROLLLOCK, cb_print_coord);
+	sdl_add_down_key_cb(screen_sdl_context(), SDL_SCANCODE_ESCAPE, cb_main_quit);
+	sdl_add_down_key_cb(screen_sdl_context(), SDL_SCANCODE_SCROLLLOCK, cb_print_coord);
 }
 
 /*****************************************************************************/
@@ -980,9 +980,9 @@ static void inventory_compose(Context *ctx, ItemArray &itemArray)
 	compose_inventory(ctx, itemArray);
 	compose_inventory_select(ctx, itemArray);
 
-	sdl_add_down_key_cb(SDL_SCANCODE_I, cb_inventory_quit);
-	sdl_add_down_key_cb(SDL_SCANCODE_ESCAPE, cb_inventory_quit);
-	sdl_add_down_key_cb(SDL_SCANCODE_SPACE, cb_inventory_quit);
+	sdl_add_down_key_cb(screen_sdl_context(), SDL_SCANCODE_I, cb_inventory_quit);
+	sdl_add_down_key_cb(screen_sdl_context(), SDL_SCANCODE_ESCAPE, cb_inventory_quit);
+	sdl_add_down_key_cb(screen_sdl_context(), SDL_SCANCODE_SPACE, cb_inventory_quit);
 }
 
 /*****************************************************************************/
@@ -1157,8 +1157,8 @@ static void popup_compose(Context *ctx, ItemArray &itemArray)
 {
 	compose_popup(ctx, itemArray);
 
-	sdl_add_down_key_cb(SDL_SCANCODE_ESCAPE, cb_popup_quit);
-	sdl_add_down_key_cb(SDL_SCANCODE_SPACE, cb_popup_quit);
+	sdl_add_down_key_cb(screen_sdl_context(), SDL_SCANCODE_ESCAPE, cb_popup_quit);
+	sdl_add_down_key_cb(screen_sdl_context(), SDL_SCANCODE_SPACE, cb_popup_quit);
 }
 
 /*****************************************************************************/

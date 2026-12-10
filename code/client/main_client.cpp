@@ -179,7 +179,7 @@ int main(int argc, char **argv)
 	testing_set_record_file(recordFile);
 	if (testing_headless_enabled() == false)
 	{
-		if (sdl_init(TITLE_NAME, !maxfps) == false)
+		if (sdl_init(screen_sdl_context(), TITLE_NAME, !maxfps) == false)
 		{
 			ERR("Failed to initialize SDL");
 			return 1;
@@ -225,5 +225,6 @@ int main(int argc, char **argv)
 
 	SDLNet_Quit();
 
+	sdl_cleanup(screen_sdl_context());
 	return 0;
 }

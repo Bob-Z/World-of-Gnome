@@ -24,6 +24,9 @@
 #include <unordered_map>
 
 class Camera;
+struct SdlContext;
+
+SdlContext & screen_sdl_context();
 
 enum class Screen
 {

@@ -316,7 +316,7 @@ void testing_init(bool isDumpEnabled, bool isHeadlessEnabled,
 	{
 		// Timers and the keyboard state table are still provided by SDL;
 		// only video/audio/font rendering is replaced by stubs. With real
-		// SDL calls enabled, main() performs the full sdl_init() instead.
+		// SDL calls enabled, main() performs the full sdl_init(screen_sdl_context()) instead.
 		SDL_Init(SDL_INIT_TIMER | SDL_INIT_EVENTS);
 	}
 

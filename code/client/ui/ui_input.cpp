@@ -17,6 +17,7 @@
  Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301  USA
  */
 
+#include "screen.h"
 #include "ui_input.h"
 #include "sdl.h"
 
@@ -24,9 +25,9 @@
 void register_wheel_cbs(const std::function<void()> & onUp,
 		const std::function<void()> & onDown)
 {
-	sdl_free_mousecb();
-	sdl_add_mousecb(MOUSE_WHEEL_UP, onUp);
-	sdl_add_mousecb(MOUSE_WHEEL_DOWN, onDown);
+	sdl_free_mousecb(screen_sdl_context());
+	sdl_add_mousecb(screen_sdl_context(), MOUSE_WHEEL_UP, onUp);
+	sdl_add_mousecb(screen_sdl_context(), MOUSE_WHEEL_DOWN, onDown);
 }
 
 /*****************************************************************************/
@@ -35,12 +36,12 @@ void register_navigation_keys(const std::function<void()> & onQuit,
 		const std::function<void()> & onPrev,
 		const std::function<void()> & onSelect)
 {
-	sdl_clean_key_cb();
-	sdl_add_down_key_cb(SDL_SCANCODE_ESCAPE, onQuit);
-	sdl_add_down_key_cb(SDL_SCANCODE_RIGHT, onNext);
-	sdl_add_down_key_cb(SDL_SCANCODE_LEFT, onPrev);
+	sdl_clean_key_cb(screen_sdl_context());
+	sdl_add_down_key_cb(screen_sdl_context(), SDL_SCANCODE_ESCAPE, onQuit);
+	sdl_add_down_key_cb(screen_sdl_context(), SDL_SCANCODE_RIGHT, onNext);
+	sdl_add_down_key_cb(screen_sdl_context(), SDL_SCANCODE_LEFT, onPrev);
 	if (onSelect != nullptr)
 	{
-		sdl_add_down_key_cb(SDL_SCANCODE_RETURN, onSelect);
+		sdl_add_down_key_cb(screen_sdl_context(), SDL_SCANCODE_RETURN, onSelect);
 	}
 }

@@ -17,6 +17,7 @@
  Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301  USA
  */
 
+#include "screen.h"
 #include "ChatEditBox.h"
 #include "ui_items.h"
 #include "SdlItemCore.h"
@@ -78,7 +79,7 @@ int ChatEditBox::compose(ItemArray &itemArray, const int upperBorderHeight, cons
 
 	int screenWidth = 0;
 	int screenHeight = 0;
-	sdl_get_output_size(&screenWidth, &screenHeight);
+	sdl_get_output_size(screen_sdl_context(), &screenWidth, &screenHeight);
 	int chatBoxY = screenHeight - lowerBorderHeight - chatBoxHeight;
 
 	item.setPos(0, chatBoxY);

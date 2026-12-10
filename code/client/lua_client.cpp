@@ -17,6 +17,7 @@
  Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301  USA
  */
 
+#include "screen.h"
 #include "Context.h"
 
 #include "Camera.h"
@@ -541,8 +542,8 @@ static int l_camera_set_coord(lua_State *luaState)
 	int y;
 	y = luaL_checknumber(luaState, -1);
 
-	sdl_force_virtual_x(x);
-	sdl_force_virtual_y(y);
+	sdl_force_virtual_x(screen_sdl_context(), x);
+	sdl_force_virtual_y(screen_sdl_context(), y);
 
 	return 0; // number of results
 }
@@ -561,7 +562,7 @@ static int l_camera_set_zoom(lua_State *luaState)
 	double l_Zoom;
 	l_Zoom = luaL_checknumber(luaState, -1);
 
-	sdl_force_virtual_z(l_Zoom);
+	sdl_force_virtual_z(screen_sdl_context(), l_Zoom);
 
 	return 0; // number of results
 }
@@ -593,7 +594,7 @@ static int l_sound_play(lua_State *luaState)
 static int l_get_tick(lua_State *luaState)
 {
 	Uint32 l_CurrentTime;
-	l_CurrentTime = sdl_get_global_time();
+	l_CurrentTime = sdl_get_global_time(screen_sdl_context());
 
 	lua_pushnumber(luaState, l_CurrentTime);
 	return 1; // number of results

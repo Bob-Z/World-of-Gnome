@@ -48,6 +48,12 @@ static std::atomic<bool> compose{true};
 static std::unique_ptr<SdlItem> frameRateItem;
 static constexpr int FPS_DISPLAY_PERIOD = 1000;
 static Camera camera;
+static SdlContext g_sdlCtx;
+
+SdlContext & screen_sdl_context()
+{
+	return g_sdlCtx;
+}
 
 std::string cameraScriptName;
 
@@ -103,7 +109,7 @@ static bool compose_scr(Context * context)
 {
 	screen_clear_items();
 
-	sdl_set_background_color(0, 0, 0, 255);
+	sdl_set_background_color(g_sdlCtx, 0, 0, 0, 255);
 
 	switch (camera.getScreen())
 	{
@@ -137,7 +143,7 @@ static bool compose_scr(Context * context)
  *****************************************************************************/
 static void init_scr()
 {
-	sdl_init_screen();
+	sdl_init_screen(g_sdlCtx);
 
 	switch (camera.getScreen())
 	{
@@ -190,7 +196,7 @@ static void display_fps(Context * ctx)
 
 		if (frameRateItem != nullptr)
 		{
-			sdl_blit_item(*frameRateItem);
+			sdl_blit_item(g_sdlCtx, *frameRateItem);
 		}
 	}
 }
@@ -275,11 +281,11 @@ void screen_display(Context * ctx)
 				continue;
 			}
 
-			if (sdl_screen_manager(&event) == true)
+			if (sdl_screen_manager(g_sdlCtx, &event) == true)
 			{
 				needCompose = true;
 			}
-			if (sdl_mouse_manager(&event, itemArray) == true)
+			if (sdl_mouse_manager(g_sdlCtx, &event, itemArray) == true)
 			{
 				needCompose = true;
 			}
@@ -294,7 +300,7 @@ void screen_display(Context * ctx)
 					needCompose = true;
 				}
 			}
-			else if (sdl_keyboard_manager(&event) == true)
+			else if (sdl_keyboard_manager(g_sdlCtx, &event) == true)
 			{
 				needCompose = true;
 			}
@@ -305,9 +311,9 @@ void screen_display(Context * ctx)
 			screen_compose();
 		}
 
-		sdl_mouse_position_manager(itemArray);
+		sdl_mouse_position_manager(g_sdlCtx, itemArray);
 
-		sdl_clear();
+		sdl_clear(g_sdlCtx);
 
 		std::deque<SdlItem> scriptItems;
 		std::vector<SdlItem*> renderList;
@@ -353,12 +359,12 @@ void screen_display(Context * ctx)
 
 		for (auto * renderItem : renderList)
 		{
-			sdl_blit_item(*renderItem);
+			sdl_blit_item(g_sdlCtx, *renderItem);
 		}
 
 		display_fps(ctx);
 
-		sdl_blit_to_screen();
+		sdl_blit_to_screen(g_sdlCtx);
 
 		Connection *flushConnection = ctx->getConnection();
 		if (flushConnection != nullptr)
@@ -370,7 +376,7 @@ void screen_display(Context * ctx)
 			network_cancel_file_request_batch();
 		}
 
-		sdl_loop_manager();
+		sdl_loop_manager(g_sdlCtx);
 	}
 
 	return;

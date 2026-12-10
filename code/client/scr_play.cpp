@@ -230,7 +230,7 @@ static void set_up_sprite(Context *ctx, ItemArray &itemArray)
 		return;
 	}
 
-	Uint32 currentTime = sdl_get_global_time();
+	Uint32 currentTime = sdl_get_global_time(screen_sdl_context());
 
 	// Force position when the player has changed map
 	bool forcePosition = false;
@@ -931,7 +931,7 @@ void scr_play_compose(Context *context, ItemArray &itemArray)
 		}
 	}
 
-	sdl_clean_key_cb();
+	sdl_clean_key_cb(screen_sdl_context());
 	register_wheel_cbs(cb_zoom, cb_unzoom);
 
 	isMapChanged = context->isMapChanged();
@@ -992,7 +992,7 @@ void scr_play_compose(Context *context, ItemArray &itemArray)
 	entry_read_int(MAP_TABLE, context->getMap(), &bg_red, { MAP_KEY_BG_RED });
 	entry_read_int(MAP_TABLE, context->getMap(), &bg_blue, { MAP_KEY_BG_BLUE });
 	entry_read_int(MAP_TABLE, context->getMap(), &bg_green, { MAP_KEY_BG_GREEN });
-	sdl_set_background_color(bg_red, bg_blue, bg_green, 255);
+	sdl_set_background_color(screen_sdl_context(), bg_red, bg_blue, bg_green, 255);
 
 	std::string old_sfx;
 	old_sfx = sfx;

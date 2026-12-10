@@ -88,7 +88,7 @@ static void cb_select(Context * ctx, long characterIndex)
 
 	file_request_from_network(*(ctx->getConnection()), CHARACTER_TABLE, ctx->getId());
 
-	sdl_free_mousecb();
+	sdl_free_mousecb(screen_sdl_context());
 
 	if (sfxFileName.size() != 0)
 	{
@@ -213,7 +213,7 @@ static void compose_add_icon(Context * context, ItemArray &itemArray)
 
 		int sw = 0;
 		int sh = 0;
-		sdl_get_output_size(&sw, &sh);
+		sdl_get_output_size(screen_sdl_context(), &sw, &sh);
 
 		int x = sw / 2 - (anim->getWidth() / 2);
 		int y = sh - anim->getHeight();

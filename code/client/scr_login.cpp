@@ -96,7 +96,7 @@ std::shared_ptr<SiAnim> load_splash()
 	const std::string localPath = base_directory + "/" + SPLASH_FILE;
 	if (std::filesystem::exists(localPath) == true)
 	{
-		auto anim = anim_load(localPath);
+		auto anim = anim_load(screen_sdl_context(), localPath);
 		if (anim != nullptr)
 		{
 			return std::shared_ptr<SiAnim>(std::move(anim));
@@ -113,7 +113,7 @@ std::shared_ptr<SiAnim> load_splash()
 
 		if (std::filesystem::exists(bundledPath) == true)
 		{
-			auto anim = anim_load(bundledPath);
+			auto anim = anim_load(screen_sdl_context(), bundledPath);
 			if (anim != nullptr)
 			{
 				return std::shared_ptr<SiAnim>(std::move(anim));
@@ -563,7 +563,7 @@ void scr_login_compose(Context * context, ItemArray & itemArray)
 
 	int sw = 0;
 	int sh = 0;
-	sdl_get_output_size(&sw, &sh);
+	sdl_get_output_size(screen_sdl_context(), &sw, &sh);
 
 	if (splashAnim != nullptr)
 	{
