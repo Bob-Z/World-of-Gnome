@@ -21,6 +21,7 @@
 #include <const.h>
 #include "Context.h"
 #include <cstring>
+#include <functional>
 #include <iomanip>
 #include <log.h>
 #include <memory>
@@ -45,6 +46,81 @@
 #include "Effect.h"
 #include "network.h"
 
+namespace
+{
+struct BroadcastTarget
+{
+	Connection *connection;
+	std::string contextId;
+};
+
+using BroadcastFilter = std::function<bool(const Context &)>;
+using BroadcastPrepare = std::function<bool()>;
+using BroadcastLogger = std::function<void(const BroadcastTarget &)>;
+
+/*********************************************************************
+  Collect the connected, in-game players matching a filter
+  *********************************************************************/
+std::vector<BroadcastTarget> collect_broadcast_targets(
+		const BroadcastFilter &filter, const BroadcastPrepare &prepare = {})
+{
+	std::vector<BroadcastTarget> targets;
+	context_lock_list();
+	if (prepare && prepare() == false)
+	{
+		context_unlock_list();
+		return targets;
+	}
+
+	for (Context *ctx = context_get_first(); ctx != nullptr; ctx = ctx->m_next)
+	{
+		if (ctx->isNpc() == true || ctx->isInGame() == false
+				|| ctx->getConnection() == nullptr)
+		{
+			continue;
+		}
+		if (filter(*ctx) == false)
+		{
+			continue;
+		}
+		targets.push_back({ ctx->getConnection(), ctx->getId() });
+	}
+	context_unlock_list();
+	return targets;
+}
+
+/*********************************************************************
+  Send a serialized message to the collected targets
+  *********************************************************************/
+void send_broadcast(const std::string &serialized_data,
+		const std::vector<BroadcastTarget> &targets,
+		const BroadcastLogger &logger = {})
+{
+	for (const auto &target : targets)
+	{
+		if (target.connection->isConnected() == false)
+		{
+			continue;
+		}
+		if (logger)
+		{
+			logger(target);
+		}
+		network_send_command(*target.connection, serialized_data, false);
+	}
+}
+
+/*********************************************************************
+  Serialize a message, log it and send it to one connection
+  *********************************************************************/
+void send_message(Connection &connection, const pb::ServerMessage &message,
+		const std::string &log)
+{
+	LOG(log);
+	network_send_command(connection, message.SerializeAsString(), false);
+}
+} // namespace
+
 /*********************************************************************
  *********************************************************************/
 void network_send_text(const std::string & id, const std::string & text)
@@ -64,10 +140,8 @@ void network_send_text(const std::string & id, const std::string & text)
 
 	pb::ServerMessage message;
 	message.mutable_text()->set_text(text);
-	std::string serialized_data = message.SerializeAsString();
-
-	LOG("[network] Send text " + text + " to " + id);
-	network_send_command(*(context->getConnection()), serialized_data, false);
+	send_message(*(context->getConnection()), message,
+			"[network] Send text " + text + " to " + id);
 }
 
 /*******************************************************************************
@@ -81,38 +155,11 @@ void network_broadcast_text(Context * context, const std::string & text)
 	message.mutable_text()->set_text(text);
 	const std::string serialized_data = message.SerializeAsString();
 
-	std::vector<Connection*> targets;
-	context_lock_list();
-	for (Context * ctx = context_get_first(); ctx != nullptr; ctx = ctx->m_next)
+	const auto targets = collect_broadcast_targets([](const Context & ctx)
 	{
-		if (ctx->isNpc() == true)
-		{
-			continue;
-		}
-
-		// Skip if not in game
-		if (ctx->isInGame() == false)
-		{
-			continue;
-		}
-
-		Connection * connection = ctx->getConnection();
-		if (connection == nullptr || connection->getUserName() == "")
-		{
-			continue;
-		}
-
-		targets.push_back(connection);
-	}
-	context_unlock_list();
-
-	for (Connection * connection : targets)
-	{
-		if (connection->isConnected() == true)
-		{
-			network_send_command(*connection, serialized_data, false);
-		}
-	}
+		return ctx.getConnection()->getUserName() != "";
+	});
+	send_broadcast(serialized_data, targets);
 }
 
 /*******************************************************************************
@@ -124,10 +171,8 @@ void network_send_user_character(Connection & connection, const std::string & id
 	message.mutable_user_character()->set_id(id);
 	message.mutable_user_character()->set_type(type);
 	message.mutable_user_character()->set_name(name);
-	std::string serialized_data = message.SerializeAsString();
-
-	LOG("[network] Send user " + connection.getUserName() + " character " + name);
-	network_send_command(connection, serialized_data, false);
+	send_message(connection, message,
+			"[network] Send user " + connection.getUserName() + " character " + name);
 }
 
 /*******************************************************************************
@@ -152,10 +197,9 @@ void network_send_entry_int(Context * context, const char * table, const char * 
 	message.mutable_entry()->set_path(path);
 	message.mutable_entry()->set_value(std::to_string(value));
 
-	std::string serialized_data = message.SerializeAsString();
-
-	LOG("[network] Send entry " + std::string(table) + "/" + std::string(file) + "/" + std::string(path) + " = " + std::to_string(value));
-	network_send_command(*(context->getConnection()), serialized_data, false);
+	send_message(*(context->getConnection()), message,
+			"[network] Send entry " + std::string(table) + "/" + std::string(file)
+					+ "/" + std::string(path) + " = " + std::to_string(value));
 }
 
 /*******************************************************************************
@@ -171,54 +215,27 @@ void network_broadcast_entry_int(const char * table, const char * file, const ch
 	message.mutable_entry()->set_value(std::to_string(value));
 	const std::string serialized_data = message.SerializeAsString();
 
-	std::vector<Connection*> targets;
-	context_lock_list();
-
 	std::string target_map;
-	if (same_map_only == true)
-	{
-		Context * target = context_find(file);
-		if (target == nullptr)
-		{
-			context_unlock_list();
-			return;
-		}
-		target_map = target->getMap();
-	}
-
-	for (Context * ctx = context_get_first(); ctx != nullptr; ctx = ctx->m_next)
-	{
-		if (ctx->isNpc() == true)
-		{
-			continue;
-		}
-		// Skip if not in game
-		if (ctx->isInGame() == false)
-		{
-			continue;
-		}
-		// Skip if not on the same map
-		if (same_map_only == true && target_map != ctx->getMap())
-		{
-			continue;
-		}
-
-		Connection * connection = ctx->getConnection();
-		if (connection != nullptr)
-		{
-			targets.push_back(connection);
-		}
-	}
-
-	context_unlock_list();
-
-	for (Connection * connection : targets)
-	{
-		if (connection->isConnected() == true)
-		{
-			network_send_command(*connection, serialized_data, false);
-		}
-	}
+	const auto targets = collect_broadcast_targets(
+			[&](const Context & ctx)
+			{
+				return same_map_only == false || target_map == ctx.getMap();
+			},
+			[&]()
+			{
+				if (same_map_only == false)
+				{
+					return true;
+				}
+				Context *target = context_find(file);
+				if (target == nullptr)
+				{
+					return false;
+				}
+				target_map = target->getMap();
+				return true;
+			});
+	send_broadcast(serialized_data, targets);
 }
 
 /*******************************************************************************
@@ -478,10 +495,7 @@ void network_send_popup(const std::string & contextId, const std::vector<std::st
 		message.mutable_popup()->add_data(data);
 	}
 
-	std::string serialized_data = message.SerializeAsString();
-
-	LOG("[network] Send pop-up");
-	network_send_command(*(context->getConnection()), serialized_data, false);
+	send_message(*(context->getConnection()), message, "[network] Send pop-up");
 }
 
 /*******************************************************************************
@@ -499,79 +513,40 @@ void network_broadcast_effect(EffectType type, const std::string & targetId, con
 	}
 	const std::string serialized_data = message.SerializeAsString();
 
-	std::vector<std::pair<Connection*, std::string> > targets;
-	context_lock_list();
-
-	Context * first = context_get_first();
-	if (first == nullptr)
-	{
-		context_unlock_list();
-		return;
-	}
-
 	std::string target_map;
-	switch (type)
-	{
-	case EffectType::CONTEXT:
-	{
-		Context *target = context_find(targetId);
-		if (target == nullptr)
-		{
-			ERR_DESIGN("network_broadcast_effect: Unknown context " + targetId);
-			context_unlock_list();
-			return;
-		}
-		target_map = target->getMap();
-		break;
-	}
-	case EffectType::MAP:
-		target_map = targetId;
-		break;
-	default:
-		ERR_DESIGN("network_broadcast_effect: Unknown EffectType");
-		context_unlock_list();
-		return;
-	}
-
-	for (Context * ctx = first; ctx != nullptr; ctx = ctx->m_next)
-	{
-		if (ctx->getMap() == "")
-		{
-			continue;
-		}
-
-		if (ctx->isNpc() == true)
-		{
-			continue;
-		}
-
-		if (ctx->isInGame() == false)
-		{
-			continue;
-		}
-
-		if (target_map != ctx->getMap())
-		{
-			continue;
-		}
-
-		Connection * connection = ctx->getConnection();
-		if (connection != nullptr)
-		{
-			targets.push_back(std::make_pair(connection, ctx->getId()));
-		}
-	}
-
-	context_unlock_list();
-
-	for (auto & target : targets)
-	{
-		if (target.first->isConnected() == true)
-		{
-			LOG("[network] Send effect to " + target.second);
-			network_send_command(*(target.first), serialized_data, false);
-		}
-	}
+	const auto targets = collect_broadcast_targets(
+			[&](const Context & ctx)
+			{
+				return ctx.getMap() != "" && target_map == ctx.getMap();
+			},
+			[&]()
+			{
+				switch (type)
+				{
+				case EffectType::CONTEXT:
+				{
+					Context *target = context_find(targetId);
+					if (target == nullptr)
+					{
+						ERR_DESIGN("network_broadcast_effect: Unknown context " + targetId);
+						return false;
+					}
+					target_map = target->getMap();
+					return true;
+				}
+				case EffectType::MAP:
+					target_map = targetId;
+					return true;
+				default:
+					ERR_DESIGN("network_broadcast_effect: Unknown EffectType");
+					return false;
+				}
+			});
+	send_broadcast(serialized_data, targets,
+			[](const BroadcastTarget & target)
+			{
+				LOG("[network] Send effect to " + target.contextId);
+			});
 }
 
 /*********************************************************************
@@ -635,10 +610,7 @@ void network_send_login_ok(Connection & connection, const std::string & dataToke
 	pb::ServerMessage message;
 	message.mutable_login_ok()->set_data_token(dataToken);
 	message.mutable_login_ok()->set_server_signature(serverSignature);
-	std::string serialized_data = message.SerializeAsString();
-
-	LOG("[network] Send LOGIN OK");
-	network_send_command(connection, serialized_data, false);
+	send_message(connection, message, "[network] Send LOGIN OK");
 }
 
 /*****************************************************************************/
@@ -649,10 +621,7 @@ void network_send_scram_server_first(Connection & connection,
 	message.mutable_scram_server_first()->set_nonce(nonce);
 	message.mutable_scram_server_first()->set_salt(salt);
 	message.mutable_scram_server_first()->set_iterations(iterations);
-	const std::string serialized_data = message.SerializeAsString();
-
-	LOG("[network] Send SCRAM-SHA-256 server-first");
-	network_send_command(connection, serialized_data, false);
+	send_message(connection, message, "[network] Send SCRAM-SHA-256 server-first");
 }
 
 /*****************************************************************************/
@@ -660,10 +629,7 @@ void network_send_login_nok(Connection & connection)
 {
 	pb::ServerMessage message;
 	message.mutable_login_nok()->Clear();
-	std::string serialized_data = message.SerializeAsString();
-
-	LOG("[network] Send LOGIN NOK");
-	network_send_command(connection, serialized_data, false);
+	send_message(connection, message, "[network] Send LOGIN NOK");
 }
 
 /*****************************************************************************/
@@ -677,10 +643,9 @@ void network_send_playable_character(Connection & connection, const std::vector<
 		playable->add_id(id);
 	}
 
-	std::string serialized_data = message.SerializeAsString();
-
-	LOG("[network] Send " + std::to_string(idArray.size()) + " playable characters list");
-	network_send_command(connection, serialized_data, false);
+	send_message(connection, message,
+			"[network] Send " + std::to_string(idArray.size())
+					+ " playable characters list");
 }
 
 /******************************************************************************
@@ -709,8 +674,6 @@ void network_send_context_to_context(Context * dest_ctx, Context * src_ctx)
 	message.mutable_context()->mutable_selection()->set_equipment(src_ctx->getSelectionEquipment());
 	message.mutable_context()->mutable_selection()->set_inventory(src_ctx->getSelectionInventory());
 
-	std::string serialized_data = message.SerializeAsString();
-
-	LOG("[network] Send context of " + src_ctx->getId() + " to " + dest_ctx->getId());
-	network_send_command(*(dest_ctx->getConnection()), serialized_data, false);
+	send_message(*(dest_ctx->getConnection()), message,
+			"[network] Send context of " + src_ctx->getId() + " to " + dest_ctx->getId());
 }

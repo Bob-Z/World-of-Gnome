@@ -248,6 +248,15 @@ static bool parse_port(const std::string & text, Uint16 & port)
 	return true;
 }
 
+/**************************************
+  Report a login error and refresh the screen
+  **************************************/
+static void fail(const std::string &message)
+{
+	set_error(message);
+	screen_compose();
+}
+
 void submit()
 {
 	const Status current = status.load();
@@ -258,24 +267,21 @@ void submit()
 
 	if ((serverAddress.empty() == true) || (userName.empty() == true))
 	{
-		set_error("Server and user are required.");
-		screen_compose();
+		fail("Server and user are required.");
 		return;
 	}
 
 	Uint16 port = 0;
 	if (parse_port(serverPort, port) == false)
 	{
-		set_error("Port must be a number between 1 and 65535.");
-		screen_compose();
+		fail("Port must be a number between 1 and 65535.");
 		return;
 	}
 
 	Context * context = context_get_player();
 	if ((context == nullptr) || (context->getConnection() == nullptr))
 	{
-		set_error("No connection available.");
-		screen_compose();
+		fail("No connection available.");
 		return;
 	}
 
@@ -289,8 +295,7 @@ void submit()
 
 		if (network_connect(*connection, serverAddress, port) == false)
 		{
-			set_error("Cannot connect to " + serverAddress + ":" + std::to_string(port) + ". Check the server address and retry.");
-			screen_compose();
+			fail("Cannot connect to " + serverAddress + ":" + std::to_string(port) + ". Check the server address and retry.");
 			return;
 		}
 		socketOpen = true;
