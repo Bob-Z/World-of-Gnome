@@ -39,6 +39,7 @@
 #include "ui_items.h"
 #include "util.h"
 #include <algorithm>
+#include <mutex>
 #include <set>
 #include <stack>
 #include <string>
@@ -103,9 +104,20 @@ static void draw_background(Context *ctx, ItemArray &itemArray)
 	item.setOverlay(true);
 }
 
+static void stop_movement_actions();
+
 /*****************************************************************************/
 void ui_play_set(const UiType type)
 {
+	// Leaving the main UI removes its movement key callbacks (screen_compose()
+	// clears all key callbacks). Without them, the key-up event that normally
+	// stops a movement action would be lost and the character would keep
+	// walking by herself while a popup or the inventory is displayed.
+	if (type != UiType::MAIN)
+	{
+		stop_movement_actions();
+	}
+
 	currentUi = type;
 	screen_compose();
 }
@@ -186,6 +198,9 @@ static const MovementKey movementKeys[] =
 
 static std::set<SDL_Scancode> pressedMovementKeys;
 static std::vector<std::string> currentMovementActions;
+// Movement state is shared between the SDL thread (key callbacks) and the
+// network thread (which opens popups when the player leaves a map).
+static std::mutex movementMutex;
 
 /*****************************************************************************/
 static int clamp_movement_component(const int value)
@@ -351,6 +366,25 @@ static void update_movement_action()
 	}
 
 	currentMovementActions = nextMovementActions;
+}
+
+/*****************************************************************************/
+static void stop_movement_actions()
+{
+	std::lock_guard<std::mutex> guard(movementMutex);
+
+	Context *ctx = context_get_player();
+	Connection *connection = ctx != nullptr ? ctx->getConnection() : nullptr;
+	if (connection != nullptr)
+	{
+		for (const std::string &action : currentMovementActions)
+		{
+			network_send_action_stop(*connection, action);
+		}
+	}
+
+	currentMovementActions.clear();
+	pressedMovementKeys.clear();
 }
 
 /*****************************************************************************/
@@ -843,11 +877,13 @@ static void main_compose(Context *ctx, ItemArray &itemArray)
 		const SDL_Scancode scancode = key.down;
 		sdl_add_down_key_cb(screen_sdl_context(), key.down, [scancode]()
 		{
+			std::lock_guard<std::mutex> guard(movementMutex);
 			pressedMovementKeys.insert(scancode);
 			update_movement_action();
 		});
 		sdl_add_up_key_cb(screen_sdl_context(), key.up, [scancode]()
 		{
+			std::lock_guard<std::mutex> guard(movementMutex);
 			pressedMovementKeys.erase(scancode);
 			update_movement_action();
 		});
