@@ -102,7 +102,7 @@ public:
 	const std::string & combinedNonce() const;
 	const std::string & saltBase64() const;
 	std::uint32_t iterations() const;
-	std::string serverFirstMessage() const;
+	const std::string & serverFirstMessage() const;
 
 	bool verifyClientFinal(const std::string & combinedNonce,
 			const std::string & clientProofBase64);

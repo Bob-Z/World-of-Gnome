@@ -580,9 +580,9 @@ ServerSession::~ServerSession()
 ServerSession::ServerSession(const std::string & user,
 		const std::string & clientNonce, const Verifier & verifier,
 		const std::string & serverNonce)
-		: saltBase64_(verifier.salt), iterations_(verifier.iterations)
+		: user_(saslPrepare(user)), saltBase64_(verifier.salt),
+		  iterations_(verifier.iterations)
 {
-	user_ = saslPrepare(user);
 	if (user_.empty())
 	{
 		throw std::invalid_argument("SCRAM username is empty");
@@ -633,7 +633,7 @@ std::uint32_t ServerSession::iterations() const
 	return iterations_;
 }
 
-std::string ServerSession::serverFirstMessage() const
+const std::string & ServerSession::serverFirstMessage() const
 {
 	return serverFirst_;
 }
