@@ -44,6 +44,20 @@ static void test_create_free()
 	context_free(ctx);
 }
 
+static void test_move_initial_delay()
+{
+	Context ctx;
+
+	CHECK(ctx.getMoveInitialDelayMs(100, 1000) == 0);
+	ctx.markMoveRun(1000);
+	CHECK(ctx.getMoveInitialDelayMs(100, 1000) == 100);
+	CHECK(ctx.getMoveInitialDelayMs(100, 1050) == 50);
+	CHECK(ctx.getMoveInitialDelayMs(100, 1099) == 1);
+	CHECK(ctx.getMoveInitialDelayMs(100, 1100) == 0);
+	CHECK(ctx.getMoveInitialDelayMs(100, 1200) == 0);
+	CHECK(ctx.getMoveInitialDelayMs(0, 1050) == 0);
+}
+
 static void test_shutdown_empty()
 {
 	CHECK(context_is_shutting_down() == false);
@@ -60,6 +74,7 @@ int main()
 	}
 
 	test_create_free();
+	test_move_initial_delay();
 	test_shutdown_empty();
 
 	SDL_Quit();

@@ -130,9 +130,15 @@ _G.current_H[id] = item_H
 -- Calculate orientation
 if( dX ~= 0 or dY ~= 0) then
 	if( math.abs(dX) > math.abs(dY) ) then
-                if( _G.orientation[id] == "S" or _G.orientation[id] == "N" ) then
-                        _G.second_orientation[id] = _G.orientation[id]
-                end
+		if( dY ~= 0 ) then
+			if( dY > 0 ) then
+				_G.second_orientation[id] = "S"
+			else
+				_G.second_orientation[id] = "N"
+			end
+		elseif( _G.orientation[id] == "S" or _G.orientation[id] == "N" ) then
+			_G.second_orientation[id] = _G.orientation[id]
+		end
 
 		if( dX > 0 ) then
 			_G.orientation[id] = "E"
@@ -140,6 +146,16 @@ if( dX ~= 0 or dY ~= 0) then
 			_G.orientation[id] = "W"
 		end
 	else
+		if( dX ~= 0 ) then
+			if( dX > 0 ) then
+				_G.second_orientation[id] = "E"
+			else
+				_G.second_orientation[id] = "W"
+			end
+		elseif( _G.orientation[id] == "W" or _G.orientation[id] == "E" ) then
+			_G.second_orientation[id] = _G.orientation[id]
+		end
+
 		if( dY > 0 ) then
 			_G.orientation[id] = "S"
 		else

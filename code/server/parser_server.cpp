@@ -195,6 +195,17 @@ static void manage_action(Connection &connection, const pb::Action &action)
 
 	const std::string contextId = connection.getContextId();
 	const std::string actionName = action.action();
+	Context *context = context_find(contextId);
+	if (context == nullptr)
+	{
+		return;
+	}
+
+	if (action_try_run_move(context, actionName, params))
+	{
+		return;
+	}
+
 	std::thread([contextId, actionName, params]()
 	{
 		Context *context = context_find(contextId);

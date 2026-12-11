@@ -28,6 +28,8 @@ class Context;
 void action_parse_frame(Context *context, char *frame);
 void action_run_or_execute(Context *context, const std::string &actionName,
 		const std::vector<std::string> &parameters);
+bool action_try_run_move(Context *context, const std::string &actionName,
+		const std::vector<std::string> &parameters);
 int action_execute(Context *context, const std::string &actionName,
 		const std::vector<std::string> &parameters);
 void action_run(Context *context, const std::string &actionName,

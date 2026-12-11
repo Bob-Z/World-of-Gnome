@@ -2216,9 +2216,28 @@ int action_execute(Context *context, const std::string &actionName,
 			const int dx = std::stoi(params[0]);
 			const int dy = std::stoi(params[1]);
 			LockGuard guard(context->getActionLock());
-			const int new_x = context->getTileX() + dx;
-			const int new_y = context->getTileY() + dy;
-			return character_set_pos(context, context->getMap(), new_x, new_y);
+			const int original_x = context->getTileX();
+			const int original_y = context->getTileY();
+			const int new_x = original_x + dx;
+			const int new_y = original_y + dy;
+			const int result = character_set_pos(context, context->getMap(), new_x, new_y);
+			if (result == 0 || dx == 0 || dy == 0)
+			{
+				return result;
+			}
+
+			// A diagonal destination can be blocked while one side is open.
+			// Keep diagonal moves atomic when possible, but retain per-axis
+			// sliding in a deterministic order when they are not.
+			if (character_set_pos(context, context->getMap(), original_x + dx, original_y) == 0)
+			{
+				return 0;
+			}
+			if (character_set_pos(context, context->getMap(), original_x, original_y + dy) == 0)
+			{
+				return 0;
+			}
+			return -1;
 		}
 		catch (...)
 		{
@@ -2230,14 +2249,32 @@ int action_execute(Context *context, const std::string &actionName,
 }
 
 /*****************************************************************************/
-static void async_action(RunningAction *runningAction)
+static bool action_is_move(const std::string &actionName)
 {
+	std::string scriptName;
+	return getDataManager().tryGet<std::string>(ACTION_TABLE, actionName,
+			{ ACTION_KEY_SCRIPT }, scriptName) && scriptName == "move.lua";
+}
+
+/*****************************************************************************/
+static void async_action(RunningAction *runningAction, const int initialDelayMs = 0)
+{
+	if (initialDelayMs > 0)
+	{
+		usleep(initialDelayMs * 1000);
+	}
+
+	const bool isMove = action_is_move(runningAction->getAction());
 
 	while (true)
 	{
 		runningAction->beginAction();
 		if (runningAction->isRunning() == true)
 		{
+			if (isMove)
+			{
+				runningAction->getContext()->markMoveRun(SDL_GetTicks());
+			}
 			action_execute(runningAction->getContext(),
 					runningAction->getAction(), runningAction->getParams());
 		}
@@ -2259,13 +2296,50 @@ void action_run(Context *context, const std::string &actionName,
 	auto runningAction = std::make_unique<RunningAction>(context, actionName,
 			parameters, coolDownMs);
 
+	// Do not leave an earlier thread untracked if the same key is restarted.
+	context->stopRunningAction(actionName);
+
+	int initialDelayMs = 0;
+	if (action_is_move(actionName))
+	{
+		initialDelayMs = context->getMoveInitialDelayMs(coolDownMs, SDL_GetTicks());
+	}
+
 	context->addRunningAction(actionName, runningAction.get());
 
 	// The thread owns the RunningAction and frees it when it ends.
-	std::thread([action = std::move(runningAction)]()
+	std::thread([action = std::move(runningAction), initialDelayMs]()
 	{
-		async_action(action.get());
+		async_action(action.get(), initialDelayMs);
 	}).detach();
+}
+
+/*****************************************************************************/
+bool action_try_run_move(Context *context, const std::string &actionName,
+		const std::vector<std::string> &parameters)
+{
+	if (context == nullptr)
+	{
+		return false;
+	}
+
+	if (action_is_move(actionName) == false)
+	{
+		return false;
+	}
+
+	int coolDownMs = 0;
+	getDataManager().tryGet<int>(ACTION_TABLE, actionName,
+			{ ACTION_KEY_COOLDOWN }, coolDownMs);
+	if (coolDownMs <= 0)
+	{
+		return false;
+	}
+
+	// Register repeated movement in the receiving thread. This preserves
+	// start/stop ordering when a key changes action while diagonal keys are held.
+	action_run(context, actionName, parameters, coolDownMs);
+	return true;
 }
 
 /*****************************************************************************/

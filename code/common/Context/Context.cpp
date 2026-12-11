@@ -82,7 +82,7 @@ Context::Context() :
 				0), m_positionChanged(false), m_orientation(0), m_direction(0), m_animationTick(
 				0), m_type(), m_id(), m_selection(), m_nextExecutionTick(0), m_luaVm(
 				nullptr), m_luaVmLock(), m_actionLock(), m_condition(SDL_CreateCond()), m_conditionLock(), m_connection(
-				nullptr), m_npcThread(), m_actionRunning(), m_previous(
+				nullptr), m_npcThread(), m_moveLastRunTick(0), m_moveHasRun(false), m_actionRunning(), m_previous(
 				nullptr), m_next(nullptr)
 {
 }
@@ -849,6 +849,39 @@ std::thread& Context::getNpcThread()
 void Context::setNpcThread(std::thread npcThread)
 {
 	m_npcThread = std::move(npcThread);
+}
+
+/*****************************************************************************/
+int Context::getMoveInitialDelayMs(const int cooldownMs, const Uint32 nowTick) const
+{
+	if (cooldownMs <= 0)
+	{
+		return 0;
+	}
+
+	LockGuard guard(m_lock);
+
+	if (m_moveHasRun == false)
+	{
+		return 0;
+	}
+
+	const Uint32 elapsed = nowTick - m_moveLastRunTick;
+	if (elapsed >= static_cast<Uint32>(cooldownMs))
+	{
+		return 0;
+	}
+
+	return cooldownMs - static_cast<int>(elapsed);
+}
+
+/*****************************************************************************/
+void Context::markMoveRun(const Uint32 tick)
+{
+	LockGuard guard(m_lock);
+
+	m_moveLastRunTick = tick;
+	m_moveHasRun = true;
 }
 
 /*****************************************************************************/

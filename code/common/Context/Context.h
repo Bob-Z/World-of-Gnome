@@ -98,6 +98,8 @@ public:
 
 	void addRunningAction(const std::string & action, RunningAction * runningAction);
 	void stopRunningAction(const std::string & action);
+	int getMoveInitialDelayMs(const int cooldownMs, const Uint32 nowTick) const;
+	void markMoveRun(const Uint32 tick);
 
 	Lock & getLuaVmLock();
 	Lock & getActionLock();
@@ -133,6 +135,8 @@ private:
 
 	std::thread m_npcThread;
 
+	Uint32 m_moveLastRunTick;
+	bool m_moveHasRun;
 	std::map<std::string, RunningAction *> m_actionRunning;
 
 public:

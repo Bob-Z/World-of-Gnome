@@ -38,6 +38,8 @@
 #include "ui_input.h"
 #include "ui_items.h"
 #include "util.h"
+#include <algorithm>
+#include <set>
 #include <stack>
 #include <string>
 #include <thread>
@@ -162,24 +164,194 @@ struct MovementKey
 {
 	SDL_Scancode down;
 	SDL_Scancode up;
-	const char *actionKey;
+	int dx;
+	int dy;
 };
 
 static const MovementKey movementKeys[] =
 {
-	{ SDL_SCANCODE_UP, SDL_SCANCODE_UP, CLIENT_KEY_ACTION_MOVE_UP.c_str() },
-	{ SDL_SCANCODE_KP_8, SDL_SCANCODE_KP_8, CLIENT_KEY_ACTION_MOVE_UP.c_str() },
-	{ SDL_SCANCODE_DOWN, SDL_SCANCODE_DOWN, CLIENT_KEY_ACTION_MOVE_DOWN.c_str() },
-	{ SDL_SCANCODE_KP_2, SDL_SCANCODE_KP_2, CLIENT_KEY_ACTION_MOVE_DOWN.c_str() },
-	{ SDL_SCANCODE_LEFT, SDL_SCANCODE_LEFT, CLIENT_KEY_ACTION_MOVE_LEFT.c_str() },
-	{ SDL_SCANCODE_KP_4, SDL_SCANCODE_KP_4, CLIENT_KEY_ACTION_MOVE_LEFT.c_str() },
-	{ SDL_SCANCODE_RIGHT, SDL_SCANCODE_RIGHT, CLIENT_KEY_ACTION_MOVE_RIGHT.c_str() },
-	{ SDL_SCANCODE_KP_6, SDL_SCANCODE_KP_6, CLIENT_KEY_ACTION_MOVE_RIGHT.c_str() },
-	{ SDL_SCANCODE_KP_7, SDL_SCANCODE_KP_7, CLIENT_KEY_ACTION_MOVE_UP_LEFT.c_str() },
-	{ SDL_SCANCODE_KP_9, SDL_SCANCODE_KP_9, CLIENT_KEY_ACTION_MOVE_UP_RIGHT.c_str() },
-	{ SDL_SCANCODE_KP_1, SDL_SCANCODE_KP_1, CLIENT_KEY_ACTION_MOVE_DOWN_LEFT.c_str() },
-	{ SDL_SCANCODE_KP_3, SDL_SCANCODE_KP_3, CLIENT_KEY_ACTION_MOVE_DOWN_RIGHT.c_str() },
+	{ SDL_SCANCODE_UP, SDL_SCANCODE_UP, 0, -1 },
+	{ SDL_SCANCODE_KP_8, SDL_SCANCODE_KP_8, 0, -1 },
+	{ SDL_SCANCODE_DOWN, SDL_SCANCODE_DOWN, 0, 1 },
+	{ SDL_SCANCODE_KP_2, SDL_SCANCODE_KP_2, 0, 1 },
+	{ SDL_SCANCODE_LEFT, SDL_SCANCODE_LEFT, -1, 0 },
+	{ SDL_SCANCODE_KP_4, SDL_SCANCODE_KP_4, -1, 0 },
+	{ SDL_SCANCODE_RIGHT, SDL_SCANCODE_RIGHT, 1, 0 },
+	{ SDL_SCANCODE_KP_6, SDL_SCANCODE_KP_6, 1, 0 },
+	{ SDL_SCANCODE_KP_7, SDL_SCANCODE_KP_7, -1, -1 },
+	{ SDL_SCANCODE_KP_9, SDL_SCANCODE_KP_9, 1, -1 },
+	{ SDL_SCANCODE_KP_1, SDL_SCANCODE_KP_1, -1, 1 },
+	{ SDL_SCANCODE_KP_3, SDL_SCANCODE_KP_3, 1, 1 },
 };
+
+static std::set<SDL_Scancode> pressedMovementKeys;
+static std::vector<std::string> currentMovementActions;
+
+/*****************************************************************************/
+static int clamp_movement_component(const int value)
+{
+	if (value < 0)
+	{
+		return -1;
+	}
+	if (value > 0)
+	{
+		return 1;
+	}
+	return 0;
+}
+
+/*****************************************************************************/
+static const std::string& movement_action_key(const int dx, const int dy)
+{
+	static const std::string empty;
+
+	if (dx == 0 && dy == -1)
+	{
+		return CLIENT_KEY_ACTION_MOVE_UP;
+	}
+	if (dx == 0 && dy == 1)
+	{
+		return CLIENT_KEY_ACTION_MOVE_DOWN;
+	}
+	if (dx == -1 && dy == 0)
+	{
+		return CLIENT_KEY_ACTION_MOVE_LEFT;
+	}
+	if (dx == 1 && dy == 0)
+	{
+		return CLIENT_KEY_ACTION_MOVE_RIGHT;
+	}
+	if (dx == -1 && dy == -1)
+	{
+		return CLIENT_KEY_ACTION_MOVE_UP_LEFT;
+	}
+	if (dx == 1 && dy == -1)
+	{
+		return CLIENT_KEY_ACTION_MOVE_UP_RIGHT;
+	}
+	if (dx == -1 && dy == 1)
+	{
+		return CLIENT_KEY_ACTION_MOVE_DOWN_LEFT;
+	}
+	if (dx == 1 && dy == 1)
+	{
+		return CLIENT_KEY_ACTION_MOVE_DOWN_RIGHT;
+	}
+
+	return empty;
+}
+
+/*****************************************************************************/
+static bool read_movement_action(const int dx, const int dy, std::string &actionName)
+{
+	actionName.clear();
+
+	const std::string &actionKey = movement_action_key(dx, dy);
+	if (actionKey.empty())
+	{
+		return false;
+	}
+
+	try
+	{
+		actionName = getDataManager().get<std::string>("", CLIENT_CONF_FILE, { actionKey });
+	} catch (...)
+	{
+		return false;
+	}
+
+	return actionName.empty() == false;
+}
+
+/*****************************************************************************/
+static bool movement_action_listed(const std::vector<std::string> &actions, const std::string &actionName)
+{
+	return std::find(actions.begin(), actions.end(), actionName) != actions.end();
+}
+
+/*****************************************************************************/
+static void update_movement_action()
+{
+	int dx = 0;
+	int dy = 0;
+
+	for (const SDL_Scancode scancode : pressedMovementKeys)
+	{
+		for (const MovementKey &key : movementKeys)
+		{
+			if (key.down == scancode)
+			{
+				dx += key.dx;
+				dy += key.dy;
+				break;
+			}
+		}
+	}
+
+	dx = clamp_movement_component(dx);
+	dy = clamp_movement_component(dy);
+
+	std::vector<std::string> nextMovementActions;
+	std::string actionName;
+	if (dx != 0 || dy != 0)
+	{
+		if (read_movement_action(dx, dy, actionName))
+		{
+			nextMovementActions.push_back(actionName);
+		}
+		else if (dx != 0 && dy != 0)
+		{
+			// Games without a configured diagonal action retain per-axis movement.
+			if (read_movement_action(dx, 0, actionName))
+			{
+				nextMovementActions.push_back(actionName);
+			}
+			if (read_movement_action(0, dy, actionName))
+			{
+				if (movement_action_listed(nextMovementActions, actionName) == false)
+				{
+					nextMovementActions.push_back(actionName);
+				}
+			}
+		}
+	}
+
+	if (nextMovementActions == currentMovementActions)
+	{
+		return;
+	}
+
+	Context *ctx = context_get_player();
+	if (ctx == nullptr)
+	{
+		return;
+	}
+	Connection *connection = ctx->getConnection();
+	if (connection == nullptr)
+	{
+		return;
+	}
+
+	// Stop removed actions first, then start newly required actions. Actions
+	// already running (including one axis of a per-axis diagonal) are left alone.
+	for (const std::string &currentAction : currentMovementActions)
+	{
+		if (movement_action_listed(nextMovementActions, currentAction) == false)
+		{
+			network_send_action_stop(*connection, currentAction);
+		}
+	}
+	for (const std::string &nextAction : nextMovementActions)
+	{
+		if (movement_action_listed(currentMovementActions, nextAction) == false)
+		{
+			network_send_action(*connection, nextAction, {});
+		}
+	}
+
+	currentMovementActions = nextMovementActions;
+}
 
 /*****************************************************************************/
 static int compose_attribute(Context *ctx, ItemArray &itemArray)
@@ -709,28 +881,16 @@ static void main_compose(Context *ctx, ItemArray &itemArray)
 	sdl_add_down_key_cb(screen_sdl_context(), SDL_SCANCODE_I, show_inventory);
 	for (const MovementKey &key : movementKeys)
 	{
-		const char *actionKey = key.actionKey;
-		sdl_add_down_key_cb(screen_sdl_context(), key.down, [actionKey]()
+		const SDL_Scancode scancode = key.down;
+		sdl_add_down_key_cb(screen_sdl_context(), key.down, [scancode]()
 		{
-			Context *ctx = context_get_player();
-			try
-			{
-				network_send_action(*(ctx->getConnection()),
-						getDataManager().get<std::string>("", CLIENT_CONF_FILE, { actionKey }), {});
-			} catch (...)
-			{
-			}
+			pressedMovementKeys.insert(scancode);
+			update_movement_action();
 		});
-		sdl_add_up_key_cb(screen_sdl_context(), key.up, [actionKey]()
+		sdl_add_up_key_cb(screen_sdl_context(), key.up, [scancode]()
 		{
-			Context *ctx = context_get_player();
-			try
-			{
-				network_send_action_stop(*(ctx->getConnection()),
-						getDataManager().get<std::string>("", CLIENT_CONF_FILE, { actionKey }));
-			} catch (...)
-			{
-			}
+			pressedMovementKeys.erase(scancode);
+			update_movement_action();
 		});
 	}
 
