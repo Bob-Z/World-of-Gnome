@@ -44,6 +44,8 @@ void network_unregister_data_connection(Connection & connection);
 Connection * network_find_connection_by_data_token(const std::string & token);
 void network_send_playable_character(Connection & connection, const std::vector<std::string> & id_list);
 void network_send_context_to_context(Context * dest_ctx, Context * src_ctx);
+void network_send_move_start_to_context(Context * dest_ctx, Context * src_ctx, int dx, int dy, int cooldownMs);
+void network_send_move_stop_to_context(Context * dest_ctx, Context * src_ctx);
 void network_send_text(const std::string & id, const std::string & string);
 void network_send_entry_int(Context * context, const char * table, const char * file, const char *path, int value);
 

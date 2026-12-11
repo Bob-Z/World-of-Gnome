@@ -80,6 +80,102 @@ void context_spread(Context * context)
 }
 
 /**************************************
+ Spread a movement start for a context to all in_game context on same map
+ **************************************/
+void context_spread_move_start(Context * context, int dx, int dy, int cooldownMs)
+{
+	Context * ctx = nullptr;
+
+	context_lock_list();
+
+	ctx = context_get_list_start();
+
+	if (ctx == nullptr)
+	{
+		context_unlock_list();
+		return;
+	}
+
+	do
+	{
+		// Skip if not in game
+		if (ctx->isInGame() == false)
+		{
+			continue;
+		}
+
+		if (ctx->isNpc() == true)
+		{
+			continue;
+		}
+
+		if (ctx->getId() == "")
+		{
+			continue;
+		}
+
+		// Skip if not on the same map or previous map
+		if ((context->getMap() != ctx->getMap()) && (context->getPreviousMap() != ctx->getMap()))
+		{
+			continue;
+		}
+
+		network_send_move_start_to_context(ctx, context, dx, dy, cooldownMs);
+
+	} while ((ctx = ctx->m_next) != nullptr);
+
+	context_unlock_list();
+}
+
+/**************************************
+ Spread a movement stop for a context to all in_game context on same map
+ **************************************/
+void context_spread_move_stop(Context * context)
+{
+	Context * ctx = nullptr;
+
+	context_lock_list();
+
+	ctx = context_get_list_start();
+
+	if (ctx == nullptr)
+	{
+		context_unlock_list();
+		return;
+	}
+
+	do
+	{
+		// Skip if not in game
+		if (ctx->isInGame() == false)
+		{
+			continue;
+		}
+
+		if (ctx->isNpc() == true)
+		{
+			continue;
+		}
+
+		if (ctx->getId() == "")
+		{
+			continue;
+		}
+
+		// Skip if not on the same map or previous map
+		if ((context->getMap() != ctx->getMap()) && (context->getPreviousMap() != ctx->getMap()))
+		{
+			continue;
+		}
+
+		network_send_move_stop_to_context(ctx, context);
+
+	} while ((ctx = ctx->m_next) != nullptr);
+
+	context_unlock_list();
+}
+
+/**************************************
  if "map" == "" : server sends a message to all connected client
  if "map" != "" : server sends a message to all connected clients on the map
  **************************************/

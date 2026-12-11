@@ -2253,6 +2253,104 @@ static void async_action(RunningAction *runningAction)
 }
 
 /*****************************************************************************/
+static bool action_get_move_delta(const std::string &actionName,
+		const std::vector<std::string> &parameters, int &dx, int &dy)
+{
+	std::string scriptName;
+	try
+	{
+		scriptName = getDataManager().get<std::string>(ACTION_TABLE, actionName, { ACTION_KEY_SCRIPT });
+	}
+	catch (...)
+	{
+		return false;
+	}
+
+	if (scriptName != "move.lua")
+	{
+		return false;
+	}
+
+	std::vector<std::string> params = parameters;
+	if (params.empty())
+	{
+		getDataManager().tryGet<std::vector<std::string>>(ACTION_TABLE,
+				actionName, { ACTION_KEY_PARAM }, params);
+	}
+
+	if (params.size() < 2)
+	{
+		return false;
+	}
+
+	try
+	{
+		dx = std::stoi(params[0]);
+		dy = std::stoi(params[1]);
+	}
+	catch (...)
+	{
+		return false;
+	}
+
+	return true;
+}
+
+/*****************************************************************************/
+static void async_move_action(RunningAction *runningAction, int dx, int dy, int startDx, int startDy, int startCooldownMs)
+{
+	Context *ctx = runningAction->getContext();
+	const std::string actionName = runningAction->getAction();
+
+	context_spread_move_start(ctx, startDx, startDy, startCooldownMs);
+
+	while (true)
+	{
+		runningAction->beginAction();
+		if (runningAction->isRunning() == true)
+		{
+			LockGuard guard(ctx->getActionLock());
+			const int new_x = ctx->getTileX() + dx;
+			const int new_y = ctx->getTileY() + dy;
+			// Update server-side position without spamming context updates.
+			// If blocked, keep running (client will be corrected on stop sync).
+			character_set_pos(ctx, ctx->getMap(), new_x, new_y, false);
+		}
+		else
+		{
+			break;
+		}
+
+		runningAction->endAction();
+
+		usleep(runningAction->getCoolDownMs() * 1000);
+	}
+
+	// If superseded by a restart of the same action, let the newer instance emit.
+	if (ctx->isRunningActionCurrent(actionName, runningAction))
+	{
+		return;
+	}
+
+	int remainingDx = 0;
+	int remainingDy = 0;
+	int remainingCooldownMs = 0;
+	if (ctx->getRunningMoveDelta(remainingDx, remainingDy, remainingCooldownMs)
+			&& ((remainingDx != 0) || (remainingDy != 0)))
+	{
+		// Other move actions still running: update client with combined direction.
+		context_spread_move_start(ctx, remainingDx, remainingDy, remainingCooldownMs);
+		context_spread(ctx);
+	}
+	else
+	{
+		context_spread_move_stop(ctx);
+		// Final authoritative sync.
+		context_spread(ctx);
+	}
+}
+
+/*****************************************************************************/
 void action_run(Context *context, const std::string &actionName,
 		const std::vector<std::string> &parameters, int coolDownMs)
 {
@@ -2265,6 +2363,33 @@ void action_run(Context *context, const std::string &actionName,
 	std::thread([action = std::move(runningAction)]()
 	{
 		async_action(action.get());
+	}).detach();
+}
+
+/*****************************************************************************/
+static void action_run_move(Context *context, const std::string &actionName,
+		int dx, int dy, int coolDownMs)
+{
+	// Stop the same action if it is already running (key repeat / restart).
+	context->stopRunningAction(actionName);
+
+	auto runningAction = std::make_unique<RunningAction>(context, actionName,
+			std::vector<std::string>{ std::to_string(dx), std::to_string(dy) }, coolDownMs);
+
+	context->addRunningAction(actionName, runningAction.get());
+
+	int combinedDx = dx;
+	int combinedDy = dy;
+	int combinedCooldownMs = coolDownMs;
+	context->getRunningMoveDelta(combinedDx, combinedDy, combinedCooldownMs);
+	if (combinedCooldownMs <= 0)
+	{
+		combinedCooldownMs = coolDownMs;
+	}
+
+	std::thread([action = std::move(runningAction), dx, dy, combinedDx, combinedDy, combinedCooldownMs]()
+	{
+		async_move_action(action.get(), dx, dy, combinedDx, combinedDy, combinedCooldownMs);
 	}).detach();
 }
 
@@ -2289,7 +2414,16 @@ void action_run_or_execute(Context *context, const std::string &actionName,
 	}
 	else
 	{
-		action_run(context, actionName, parameters, coolDownMs);
+		int dx = 0;
+		int dy = 0;
+		if (action_get_move_delta(actionName, parameters, dx, dy))
+		{
+			action_run_move(context, actionName, dx, dy, coolDownMs);
+		}
+		else
+		{
+			action_run(context, actionName, parameters, coolDownMs);
+		}
 	}
 }
 

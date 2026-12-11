@@ -82,6 +82,17 @@ public:
 	Uint32 getNextExecutionTick() const;
 	void setNextExecutionTick(Uint32 nextExecutionTick);
 
+	void setRemoteMove(int dx, int dy, int cooldownMs);
+	void stopRemoteMove();
+	bool isRemoteMoving() const;
+	int getRemoteMoveDx() const;
+	int getRemoteMoveDy() const;
+	int getRemoteMoveCooldownMs() const;
+	Uint32 getRemoteMoveLastStepMs() const;
+	void setRemoteMoveLastStepMs(Uint32 ms);
+	int bumpMoveSeq();
+	int getMoveSeq() const;
+
 	Connection* getConnection() const;
 	void setConnection(Connection* connection);
 
@@ -98,6 +109,9 @@ public:
 
 	void addRunningAction(const std::string & action, RunningAction * runningAction);
 	void stopRunningAction(const std::string & action);
+	void stopAllRunningActions();
+	bool isRunningActionCurrent(const std::string & action, const RunningAction * ra) const;
+	bool getRunningMoveDelta(int &dx, int &dy, int &cooldownMs) const;
 
 	Lock & getLuaVmLock();
 	Lock & getActionLock();
@@ -134,6 +148,13 @@ private:
 	std::thread m_npcThread;
 
 	std::map<std::string, RunningAction *> m_actionRunning;
+
+	bool m_remoteMoving;
+	int m_remoteMoveDx;
+	int m_remoteMoveDy;
+	int m_remoteMoveCooldownMs;
+	Uint32 m_remoteMoveLastStepMs;
+	int m_moveSeq;
 
 public:
 	Context * m_previous;

@@ -36,6 +36,8 @@ public:
 
 	bool isRunning() const;
 	void stop();
+	bool shouldSendStop() const;
+	void suppressStop();
 
 	Context* getContext() const;
 	const std::string& getAction() const;
@@ -45,6 +47,7 @@ public:
 private:
 	Lock m_lock;
 	bool m_running;
+	bool m_sendStop;
 	Context * const m_context;
 	const std::string m_action;
 	const std::vector<std::string> m_params;

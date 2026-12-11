@@ -96,6 +96,8 @@ message ServerMessage
      Entry entry = 8;
      PopUp popup = 9;
      Effect effect = 10;
+     MoveStart move_start = 11;
+     MoveStop move_stop = 12;
   }
 }
 
@@ -167,4 +169,20 @@ message PopUp
 message Effect
 {
 	repeated string  param = 1;
+}
+
+message MoveStart
+{
+	string id = 1;
+	string map = 2;
+	int32 tile_x = 3;
+	int32 tile_y = 4;
+	int32 dx = 5;
+	int32 dy = 6;
+	int32 cooldown_ms = 7;
+}
+
+message MoveStop
+{
+	string id = 1;
 }

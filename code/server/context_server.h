@@ -25,6 +25,8 @@
 class Context;
 
 void context_spread(Context * context);
+void context_spread_move_start(Context * context, int dx, int dy, int cooldownMs);
+void context_spread_move_stop(Context * context);
 void context_broadcast_map(const char * map);
 void context_broadcast_character(const char * character);
 void context_broadcast_text(const std::string & map, const char * text);

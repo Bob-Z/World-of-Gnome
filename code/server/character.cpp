@@ -424,7 +424,7 @@ void character_update_aggro(Context *agressor)
 /*************************************************************
  *************************************************************/
 static void do_set_pos(Context *ctx, const std::string &map, int x, int y,
-		bool change_map)
+		bool change_map, bool spread)
 {
 	ctx->setMap(map);
 	ctx->setTile(x, y);
@@ -433,10 +433,13 @@ static void do_set_pos(Context *ctx, const std::string &map, int x, int y,
 	entry_write_int(CHARACTER_TABLE, ctx->getId(), x, { CHARACTER_KEY_TILE_X });
 	entry_write_int(CHARACTER_TABLE, ctx->getId(), y, { CHARACTER_KEY_TILE_Y });
 
-	context_spread(ctx);
-	if (change_map == true)
+	if (spread)
 	{
-		context_request_other_context(ctx);
+		context_spread(ctx);
+		if (change_map == true)
+		{
+			context_request_other_context(ctx);
+		}
 	}
 }
 
@@ -444,7 +447,7 @@ static void do_set_pos(Context *ctx, const std::string &map, int x, int y,
  Move every context on the same coordinate as platform context
  *************************************************************/
 static void platform_move(Context *platform, const std::string &map, int x,
-		int y, bool change_map)
+		int y, bool change_map, bool spread)
 {
 	Context *current = context_get_first();
 	int is_platform;
@@ -470,7 +473,7 @@ static void platform_move(Context *platform, const std::string &map, int x,
 				&& (platform->getTileY() == current->getTileY())
 				&& (platform->getMap() == current->getMap()))
 		{
-			do_set_pos(current, map, x, y, change_map);
+			do_set_pos(current, map, x, y, change_map, spread);
 		}
 		current = current->m_next;
 	}
@@ -480,7 +483,7 @@ static void platform_move(Context *platform, const std::string &map, int x,
  return 0 if new position OK or if position has not changed.
  return -1 if the position was not set (because tile not allowed or out of bound)
  ******************************************************/
-int character_set_pos(Context *ctx, const std::string &map, int x, int y)
+int character_set_pos(Context *ctx, const std::string &map, int x, int y, bool spread)
 {
 	std::vector<std::string> event_id;
 	std::string script;
@@ -595,9 +598,9 @@ int character_set_pos(Context *ctx, const std::string &map, int x, int y)
 	}
 
 // If this character is a platform, move all characters on it
-	platform_move(ctx, map, x, y, change_map);
+	platform_move(ctx, map, x, y, change_map, spread);
 
-	do_set_pos(ctx, map, x, y, change_map);
+	do_set_pos(ctx, map, x, y, change_map, spread);
 
 	event_id = map_get_event(map, ctx_layer, x, y);
 

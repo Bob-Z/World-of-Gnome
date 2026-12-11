@@ -193,6 +193,55 @@ static int manage_effect(Connection & connection, const pb::Effect& effect)
 	return true;
 }
 
+/**************************************
+ Return false on error
+ **************************************/
+static int manage_move_start(const pb::MoveStart& move_start)
+{
+	context_lock_list();
+	Context *ctx = context_get_first();
+	while (ctx != nullptr)
+	{
+		if (ctx->getId() == move_start.id())
+		{
+			if (ctx->getMap() != move_start.map())
+			{
+				ctx->setMap(move_start.map());
+			}
+			ctx->setTile(move_start.tile_x(), move_start.tile_y());
+			ctx->setRemoteMove(move_start.dx(), move_start.dy(), move_start.cooldown_ms());
+			break;
+		}
+		ctx = ctx->m_next;
+	}
+	context_unlock_list();
+	screen_compose();
+
+	return true;
+}
+
+/**************************************
+ Return false on error
+ **************************************/
+static int manage_move_stop(const pb::MoveStop& move_stop)
+{
+	context_lock_list();
+	Context *ctx = context_get_first();
+	while (ctx != nullptr)
+	{
+		if (ctx->getId() == move_stop.id())
+		{
+			ctx->stopRemoteMove();
+			break;
+		}
+		ctx = ctx->m_next;
+	}
+	context_unlock_list();
+	screen_compose();
+
+	return true;
+}
+
 /***********************************
  Return false on error
  ***********************************/
@@ -255,6 +304,16 @@ int parse_incoming_data(Connection & connection, const std::string & serializedD
 		{
 			LOG("[network] Received effect");
 			manage_effect(connection, message.effect());
+		}
+		else if (message.has_move_start())
+		{
+			LOG("[network] Received move start " + message.move_start().id());
+			manage_move_start(message.move_start());
+		}
+		else if (message.has_move_stop())
+		{
+			LOG("[network] Received move stop " + message.move_stop().id());
+			manage_move_stop(message.move_stop());
 		}
 		else
 		{

@@ -908,9 +908,162 @@ static void compose_select(ItemArray &itemArray)
 	}
 }
 
+static bool scr_play_can_move_to(const std::string &map, int x, int y, int &outX, int &outY)
+{
+	int width = 0;
+	int height = 0;
+	int warpx = 0;
+	int warpy = 0;
+
+	if (entry_read_int(MAP_TABLE, map, &width, { MAP_KEY_WIDTH }) == false)
+	{
+		return false;
+	}
+	if (entry_read_int(MAP_TABLE, map, &height, { MAP_KEY_HEIGHT }) == false)
+	{
+		return false;
+	}
+	entry_read_int(MAP_TABLE, map, &warpx, { MAP_KEY_WARP_X });
+	entry_read_int(MAP_TABLE, map, &warpy, { MAP_KEY_WARP_Y });
+
+	outX = x;
+	outY = y;
+
+	// Mirror server-side bounds/warp checks.
+	if (outX < 0)
+	{
+		if (warpy == 0)
+		{
+			return false;
+		}
+		outX = width - 1;
+	}
+	if (outY < 0)
+	{
+		if (warpy == 0)
+		{
+			return false;
+		}
+		outY = height - 1;
+	}
+	if (outX >= width)
+	{
+		if (warpx == 0)
+		{
+			return false;
+		}
+		outX = 0;
+	}
+	if (outY >= height)
+	{
+		if (warpy == 0)
+		{
+			return false;
+		}
+		outY = 0;
+	}
+
+	return true;
+}
+
+/*****************************************************************************/
+static void scr_play_update_remote_moves()
+{
+	Uint32 now = sdl_get_global_time(screen_sdl_context());
+	bool moved = false;
+
+	context_lock_list();
+	Context *ctx = context_get_first();
+	while (ctx != nullptr)
+	{
+		if (ctx->isRemoteMoving() && (ctx->getMap().empty() == false))
+		{
+			int cooldown = ctx->getRemoteMoveCooldownMs();
+			if (cooldown <= 0)
+			{
+				cooldown = 1;
+			}
+			Uint32 last = ctx->getRemoteMoveLastStepMs();
+			auto try_step = [&](Context *c) -> bool
+			{
+				const int dx = c->getRemoteMoveDx();
+				const int dy = c->getRemoteMoveDy();
+				int nextX = c->getTileX() + dx;
+				int nextY = c->getTileY() + dy;
+				int outX = nextX;
+				int outY = nextY;
+				if (scr_play_can_move_to(c->getMap(), nextX, nextY, outX, outY))
+				{
+					c->setTile(outX, outY);
+					return true;
+				}
+				// Fallback for combined diagonal movement blocked on one axis:
+				// server applies per-axis move loops independently.
+				bool movedAxis = false;
+				if (dx != 0)
+				{
+					int ox = 0;
+					int oy = 0;
+					if (scr_play_can_move_to(c->getMap(), c->getTileX() + dx, c->getTileY(), ox, oy))
+					{
+						c->setTile(ox, oy);
+						movedAxis = true;
+					}
+				}
+				if (dy != 0)
+				{
+					int ox = 0;
+					int oy = 0;
+					if (scr_play_can_move_to(c->getMap(), c->getTileX(), c->getTileY() + dy, ox, oy))
+					{
+						c->setTile(ox, oy);
+						movedAxis = true;
+					}
+				}
+				return movedAxis;
+			};
+
+			if (last == 0)
+			{
+				// First step immediately after start.
+				ctx->setRemoteMoveLastStepMs(now);
+				if (try_step(ctx))
+				{
+					moved = true;
+				}
+			}
+			else if ((now - last) >= (Uint32)cooldown)
+			{
+				int steps = (int)((now - last) / (Uint32)cooldown);
+				if (steps > 4)
+				{
+					steps = 4;
+				}
+				for (int i = 0; i < steps; i++)
+				{
+					if (try_step(ctx) == false)
+					{
+						break;
+					}
+					moved = true;
+				}
+				ctx->setRemoteMoveLastStepMs(last + ((Uint32)steps * (Uint32)cooldown));
+			}
+		}
+		ctx = ctx->m_next;
+	}
+	context_unlock_list();
+
+	if (moved)
+	{
+		screen_compose();
+	}
+}
+
 /*****************************************************************************/
 void scr_play_frame_start(Context *context)
 {
+	scr_play_update_remote_moves();
 }
 
 /*****************************************************************************/
