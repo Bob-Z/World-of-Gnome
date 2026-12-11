@@ -40,15 +40,15 @@
 #include <vector>
 
 /**************************************
- Return false on error
- **************************************/
-static int manage_login_ok(Connection & connection, const pb::LoginOk & login_ok)
+  Handle a server message
+  **************************************/
+static void manage_login_ok(Connection & connection, const pb::LoginOk & login_ok)
 {
 	if (network_scram_verify_server_final(connection, login_ok.server_signature()) == false)
 	{
 		ERR_USER("[network] SCRAM server verification failed");
 		scr_login_login_nok();
-		return false;
+		return;
 	}
 
 	connection.setDataToken(login_ok.data_token());
@@ -56,19 +56,17 @@ static int manage_login_ok(Connection & connection, const pb::LoginOk & login_ok
 	{
 		// Do not leave the LOGIN screen stuck in "Logging in...".
 		scr_login_login_error("Could not open the data connection to the server.");
-		return false;
+		return;
 	}
 	connection.setConnected(true);
 	LOG_USER("Successfully connected");
 	scr_login_login_ok();
-
-	return true;
 }
 
 /**************************************
- Return false on error
- **************************************/
-static int manage_login_nok(Connection & connection, const pb::LoginNok & login_nok)
+  Handle a server message
+  **************************************/
+static void manage_login_nok(Connection & connection, const pb::LoginNok & login_nok)
 {
 	// Keep the connection marked as connected: the TCP socket stays open so
 	// the user can retry from the LOGIN screen. The next LOGIN message on
@@ -76,14 +74,12 @@ static int manage_login_nok(Connection & connection, const pb::LoginNok & login_
 	network_scram_clear(connection);
 	ERR_USER("Check your login and password (they are case sensitive)");
 	scr_login_login_nok();
-
-	return true;
 }
 
 /**************************************
- Return false on error
- **************************************/
-static int manage_playable_character(const pb::PlayableCharacter & playable_character)
+  Handle a server message
+  **************************************/
+static void manage_playable_character(const pb::PlayableCharacter & playable_character)
 {
 	std::vector<std::string> idList;
 	for (int i = 0; i < playable_character.id().size(); i++)
@@ -93,36 +89,30 @@ static int manage_playable_character(const pb::PlayableCharacter & playable_char
 
 	scr_create_add_playable_character(idList);
 	screen_compose();
-
-	return true;
 }
 
 /**************************************
- Return false on error
- **************************************/
-static int manage_file(const pb::File& file)
+  Handle a server message
+  **************************************/
+static void manage_file(const pb::File& file)
 {
 	file_add(file.name(), file.data());
 	screen_compose();
-
-	return true;
 }
 
 /**************************************
- Return false on error
- **************************************/
-static int manage_user_character(const pb::UserCharacter& user_character)
+  Handle a server message
+  **************************************/
+static void manage_user_character(const pb::UserCharacter& user_character)
 {
 	scr_select_add_user_character(user_character.id(), user_character.type(), user_character.name());
 	screen_compose();
-
-	return true;
 }
 
 /**************************************
- Return false on error
- **************************************/
-static int manage_context(const pb::Context& incoming_context)
+  Handle a server message
+  **************************************/
+static void manage_context(const pb::Context& incoming_context)
 {
 	Context receivedContext;
 	receivedContext.setCharacterName(incoming_context.character_name());
@@ -140,38 +130,32 @@ static int manage_context(const pb::Context& incoming_context)
 
 	context_add_or_update_from_network_frame(receivedContext);
 	screen_compose();
-
-	return true;
 }
 
 /**************************************
- Return false on error
- **************************************/
-static int manage_text(const pb::Text& text)
+  Handle a server message
+  **************************************/
+static void manage_text(const pb::Text& text)
 {
 	textview_add_line(text.text());
 	screen_compose();
-
-	return true;
 }
 
 /**************************************
- Return false on error
- **************************************/
-static int manage_entry(const pb::Entry& entry)
+  Handle a server message
+  **************************************/
+static void manage_entry(const pb::Entry& entry)
 {
 	if (entry_update(entry.type(), entry.table(), entry.file(), entry.path(), entry.value()) != -1)
 	{
 		screen_compose();
 	}
-
-	return true;
 }
 
 /**************************************
- Return false on error
- **************************************/
-static int manage_popup(const pb::PopUp& popup)
+  Handle a server message
+  **************************************/
+static void manage_popup(const pb::PopUp& popup)
 {
 	std::vector<std::string> data;
 	for (int i = 0; i < popup.data().size(); i++)
@@ -181,14 +165,12 @@ static int manage_popup(const pb::PopUp& popup)
 
 	ui_play_popup_add(data);
 	screen_compose();
-
-	return true;
 }
 
 /**************************************
- Return false on error
- **************************************/
-static int manage_effect(Connection & connection, const pb::Effect& effect)
+  Handle a server message
+  **************************************/
+static void manage_effect(Connection & connection, const pb::Effect& effect)
 {
 	std::vector<std::string> params;
 	for (int i = 0; i < effect.param().size(); i++)
@@ -197,13 +179,11 @@ static int manage_effect(Connection & connection, const pb::Effect& effect)
 	}
 
 	EffectManager::processEffectFrame(connection, params);
-
-	return true;
 }
 
 /***********************************
- Return false on error
- ***********************************/
+  Handle one serialized server message
+  ***********************************/
 int parse_incoming_data(Connection & connection, const std::string & serializedData)
 {
 	pb::ServerMessage message;

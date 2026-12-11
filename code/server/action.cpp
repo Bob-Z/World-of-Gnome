@@ -51,6 +51,30 @@
 
 #define LUAVM_CONTEXT "wog_context"
 
+/**************************************
+  Access the Context stored in the LUA VM
+  **************************************/
+static Context *lua_get_vm_context(lua_State *L)
+{
+	lua_getglobal(L, LUAVM_CONTEXT);
+	Context *context = static_cast<Context *>(lua_touserdata(L, -1));
+	lua_pop(L, 1);
+	return context;
+}
+
+/**************************************
+  Find a context by ID and log a design error when missing
+  **************************************/
+static Context *lua_find_context(const std::string &id)
+{
+	Context *target = context_find(id);
+	if (target == nullptr)
+	{
+		ERR_DESIGN("Cannot find context with ID " + id);
+	}
+	return target;
+}
+
 // LUA script functions
 
 /* player_get_id
@@ -61,9 +85,7 @@ static int l_player_get_id(lua_State *L)
 {
 	Context *context;
 
-	lua_getglobal(L, LUAVM_CONTEXT);
-	context = (Context*) lua_touserdata(L, -1);
-	lua_pop(L, 1);
+	context = lua_get_vm_context(L);
 	lua_pushstring(L, context->getId().c_str());
 	return 1;  // number of results
 }
@@ -88,9 +110,7 @@ static int l_character_create_from_template(lua_State *L)
 
 	Context *ctx;
 
-	lua_getglobal(L, LUAVM_CONTEXT);
-	ctx = (Context*) lua_touserdata(L, -1);
-	lua_pop(L, 1);
+	ctx = lua_get_vm_context(L);
 
 	mytemplate = luaL_checkstring(L, -5);
 	map = luaL_checkstring(L, -4);
@@ -115,10 +135,9 @@ static int l_character_get_selected_map_tile_x(lua_State *L)
 	const char *id;
 
 	id = luaL_checkstring(L, -1);
-	target = context_find(std::string(id));
+	target = lua_find_context(id);
 	if (target == nullptr)
 	{
-		ERR_DESIGN("Cannot find context with ID " + std::string(id));
 		return 0;  // number of results
 	}
 	lua_pushnumber(L, target->getSelectionMapTx());
@@ -136,10 +155,9 @@ static int l_character_get_selected_map_tile_y(lua_State *L)
 	const char *id;
 
 	id = luaL_checkstring(L, -1);
-	target = context_find(std::string(id));
+	target = lua_find_context(id);
 	if (target == nullptr)
 	{
-		ERR_DESIGN("Cannot find context with ID " + std::string(id));
 		return 0;  // number of results
 	}
 	lua_pushnumber(L, target->getSelectionMapTy());
@@ -157,10 +175,9 @@ static int l_character_get_selected_map(lua_State *L)
 	const char *id;
 
 	id = luaL_checkstring(L, -1);
-	target = context_find(std::string(id));
+	target = lua_find_context(id);
 	if (target == nullptr)
 	{
-		ERR_DESIGN("Cannot find context with ID " + std::string(id));
 		return 0;  // number of results
 	}
 	lua_pushstring(L, target->getSelectionMap().c_str());
@@ -188,10 +205,9 @@ static int l_character_set_selected_tile(lua_State *L)
 	tx = luaL_checknumber(L, -2);
 	ty = luaL_checknumber(L, -1);
 
-	target = context_find(std::string(id));
+	target = lua_find_context(id);
 	if (target == nullptr)
 	{
-		ERR_DESIGN("Cannot find context with ID " + std::string(id));
 		return 0;  // number of results
 	}
 
@@ -213,10 +229,9 @@ static int l_character_get_selected_inventory_id(lua_State *L)
 	const char *id;
 
 	id = luaL_checkstring(L, -1);
-	target = context_find(std::string(id));
+	target = lua_find_context(id);
 	if (target == nullptr)
 	{
-		ERR_DESIGN("Cannot find context with ID " + std::string(id));
 		return 0;  // number of results
 	}
 	lua_pushstring(L, target->getSelectionInventory().c_str());
@@ -238,10 +253,9 @@ static int l_character_set_selected_inventory_id(lua_State *L)
 	id = luaL_checkstring(L, -2);
 	selected_item = luaL_checkstring(L, -1);
 
-	target = context_find(std::string(id));
+	target = lua_find_context(id);
 	if (target == nullptr)
 	{
-		ERR_DESIGN("Cannot find context with ID " + std::string(id));
 		return 0;  // number of results
 	}
 
@@ -263,10 +277,9 @@ static int l_character_get_selected_equipment_slot(lua_State *L)
 	const char *id;
 
 	id = luaL_checkstring(L, -1);
-	target = context_find(std::string(id));
+	target = lua_find_context(id);
 	if (target == nullptr)
 	{
-		ERR_DESIGN("Cannot find context with ID " + std::string(id));
 		return 0;  // number of results
 	}
 	lua_pushstring(L, target->getSelectionEquipment().c_str());
@@ -288,10 +301,9 @@ static int l_character_set_selected_equipment_slot(lua_State *L)
 	id = luaL_checkstring(L, -2);
 	selected_equipment = luaL_checkstring(L, -1);
 
-	target = context_find(std::string(id));
+	target = lua_find_context(id);
 	if (target == nullptr)
 	{
-		ERR_DESIGN("Cannot find context with ID " + std::string(id));
 		return 0;  // number of results
 	}
 
@@ -313,10 +325,9 @@ static int l_character_get_selected_character_id(lua_State *L)
 	const char *id;
 
 	id = luaL_checkstring(L, -1);
-	target = context_find(std::string(id));
+	target = lua_find_context(id);
 	if (target == nullptr)
 	{
-		ERR_DESIGN("Cannot find context with ID " + std::string(id));
 		return 0;  // number of results
 	}
 	lua_pushstring(L, target->getSelectionContextId().c_str());
@@ -338,10 +349,9 @@ static int l_character_set_selected_character_id(lua_State *L)
 	id = luaL_checkstring(L, -2);
 	selected_id = luaL_checkstring(L, -1);
 
-	target = context_find(std::string(id));
+	target = lua_find_context(id);
 	if (target == nullptr)
 	{
-		ERR_DESIGN("Cannot find context with ID " + std::string(id));
 		return 0;  // number of results
 	}
 
@@ -363,10 +373,9 @@ static int l_character_get_map(lua_State *L)
 	const char *id;
 
 	id = luaL_checkstring(L, -1);
-	target = context_find(std::string(id));
+	target = lua_find_context(id);
 	if (target == nullptr)
 	{
-		ERR_DESIGN("Cannot find context with ID " + std::string(id));
 		return 0;  // number of results
 	}
 	lua_pushstring(L, target->getMap().c_str());
@@ -420,10 +429,9 @@ static int l_character_get_x(lua_State *L)
 	const char *id;
 
 	id = luaL_checkstring(L, -1);
-	target = context_find(std::string(id));
+	target = lua_find_context(id);
 	if (target == nullptr)
 	{
-		ERR_DESIGN("Cannot find context with ID " + std::string(id));
 		return 0;  // number of results
 	}
 	lua_pushnumber(L, target->getTileX());
@@ -441,10 +449,9 @@ static int l_character_get_y(lua_State *L)
 	const char *id;
 
 	id = luaL_checkstring(L, -1);
-	target = context_find(std::string(id));
+	target = lua_find_context(id);
 	if (target == nullptr)
 	{
-		ERR_DESIGN("Cannot find context with ID " + std::string(id));
 		return 0;  // number of results
 	}
 	lua_pushnumber(L, target->getTileY());
@@ -462,10 +469,9 @@ static int l_character_get_name(lua_State *L)
 	const char *id;
 
 	id = luaL_checkstring(L, -1);
-	target = context_find(std::string(id));
+	target = lua_find_context(id);
 	if (target == nullptr)
 	{
-		ERR_DESIGN("Cannot find context with ID " + std::string(id));
 		return 0;  // number of results
 	}
 	lua_pushstring(L, target->getCharacterName().c_str());
@@ -483,10 +489,9 @@ static int l_character_get_type(lua_State *L)
 	const char *id;
 
 	id = luaL_checkstring(L, -1);
-	target = context_find(std::string(id));
+	target = lua_find_context(id);
 	if (target == nullptr)
 	{
-		ERR_DESIGN("Cannot find context with ID " + std::string(id));
 		return 0;  // number of results
 	}
 	lua_pushstring(L, target->getType().c_str());
@@ -949,6 +954,21 @@ static int l_map_delete_layer(lua_State *L)
 	return 1;  // number of results
 }
 
+/**************************************
+  Set a tile in a map, optionally broadcasting it
+  **************************************/
+static int l_map_set_tile_impl(lua_State *L, const bool network_broadcast)
+{
+	const char *map = luaL_checkstring(L, -5);
+	const int layer = luaL_checknumber(L, -4);
+	const char *tile = luaL_checkstring(L, -3);
+	const int x = luaL_checknumber(L, -2);
+	const int y = luaL_checknumber(L, -1);
+	const int res = map_set_tile(map, layer, tile, x, y, network_broadcast);
+	lua_pushnumber(L, res);
+	return 1;  // number of results
+}
+
 /* map_set_tile
 
  Set a tile in a map
@@ -964,21 +984,7 @@ static int l_map_delete_layer(lua_State *L)
  */
 static int l_map_set_tile(lua_State *L)
 {
-	const char *map;
-	int layer;
-	const char *tile;
-	int x;
-	int y;
-	int res;
-
-	map = luaL_checkstring(L, -5);
-	layer = luaL_checknumber(L, -4);
-	tile = luaL_checkstring(L, -3);
-	x = luaL_checknumber(L, -2);
-	y = luaL_checknumber(L, -1);
-	res = map_set_tile(map, layer, tile, x, y, true);
-	lua_pushnumber(L, res);
-	return 1;  // number of results
+	return l_map_set_tile_impl(L, true);
 }
 
 /* map_set_tile_no_update
@@ -997,21 +1003,7 @@ static int l_map_set_tile(lua_State *L)
  */
 static int l_map_set_tile_no_update(lua_State *L)
 {
-	const char *map;
-	int layer;
-	const char *tile;
-	int x;
-	int y;
-	int res;
-
-	map = luaL_checkstring(L, -5);
-	layer = luaL_checknumber(L, -4);
-	tile = luaL_checkstring(L, -3);
-	x = luaL_checknumber(L, -2);
-	y = luaL_checknumber(L, -1);
-	res = map_set_tile(map, layer, tile, x, y, false);
-	lua_pushnumber(L, res);
-	return 1;  // number of results
+	return l_map_set_tile_impl(L, false);
 }
 
 /* map_set_tile_array
@@ -1051,6 +1043,21 @@ static int l_map_set_tile_array(lua_State *L)
 	return 1;  // number of results
 }
 
+/**************************************
+  Set a tile type in a map, optionally broadcasting it
+  **************************************/
+static int l_map_set_tile_type_impl(lua_State *L, const bool network_broadcast)
+{
+	const char *map = luaL_checkstring(L, -5);
+	const int layer = luaL_checknumber(L, -4);
+	const char *type = luaL_checkstring(L, -3);
+	const int x = luaL_checknumber(L, -2);
+	const int y = luaL_checknumber(L, -1);
+	const int res = map_set_tile_type(map, layer, type, x, y, network_broadcast);
+	lua_pushnumber(L, res);
+	return 1;  // number of results
+}
+
 /* map_set_tile_type
 
  Set a type in a map
@@ -1065,21 +1072,7 @@ static int l_map_set_tile_array(lua_State *L)
  */
 static int l_map_set_tile_type(lua_State *L)
 {
-	const char *map;
-	int layer;
-	const char *type;
-	int x;
-	int y;
-	int res;
-
-	map = luaL_checkstring(L, -5);
-	layer = luaL_checknumber(L, -4);
-	type = luaL_checkstring(L, -3);
-	x = luaL_checknumber(L, -2);
-	y = luaL_checknumber(L, -1);
-	res = map_set_tile_type(map, layer, type, x, y, true);
-	lua_pushnumber(L, res);
-	return 1;  // number of results
+	return l_map_set_tile_type_impl(L, true);
 }
 
 /* map_set_tile_type_no_update
@@ -1097,21 +1090,7 @@ static int l_map_set_tile_type(lua_State *L)
  */
 static int l_map_set_tile_type_no_update(lua_State *L)
 {
-	const char *map;
-	int layer;
-	const char *type;
-	int x;
-	int y;
-	int res;
-
-	map = luaL_checkstring(L, -5);
-	layer = luaL_checknumber(L, -4);
-	type = luaL_checkstring(L, -3);
-	x = luaL_checknumber(L, -2);
-	y = luaL_checknumber(L, -1);
-	res = map_set_tile_type(map, layer, type, x, y, true);
-	lua_pushnumber(L, res);
-	return 1;  // number of results
+	return l_map_set_tile_type_impl(L, false);
 }
 
 /* map_broadcast
@@ -1707,9 +1686,7 @@ static int l_resource_set_quantity(lua_State *L)
 	int res;
 	Context *context;
 
-	lua_getglobal(L, LUAVM_CONTEXT);
-	context = (Context*) lua_touserdata(L, -1);
-	lua_pop(L, 1);
+	context = lua_get_vm_context(L);
 
 	resource = luaL_checkstring(L, -2);
 	quantity = luaL_checknumber(L, -1);
@@ -1881,9 +1858,7 @@ static int l_character_attribute_change(lua_State *L)
 	attribute = luaL_checkstring(L, -2);
 	value = luaL_checknumber(L, -1);
 
-	lua_getglobal(L, LUAVM_CONTEXT);
-	context = (Context*) lua_touserdata(L, -1);
-	lua_pop(L, 1);
+	context = lua_get_vm_context(L);
 
 	res = attribute_change(context, CHARACTER_TABLE.c_str(), id, attribute,
 			value);
@@ -2007,9 +1982,7 @@ static int l_map_attribute_change(lua_State *L)
 	attribute = luaL_checkstring(L, -2);
 	value = luaL_checknumber(L, -1);
 
-	lua_getglobal(L, LUAVM_CONTEXT);
-	context = (Context*) lua_touserdata(L, -1);
-	lua_pop(L, 1);
+	context = lua_get_vm_context(L);
 
 	res = attribute_change(context, MAP_TABLE.c_str(), id, attribute, value);
 	lua_pushnumber(L, res);
@@ -2382,9 +2355,7 @@ static int l_call_script(lua_State *L)
 	int res;
 	Context *context;
 
-	lua_getglobal(L, LUAVM_CONTEXT);
-	context = (Context*) lua_touserdata(L, -1);
-	lua_pop(L, 1);
+	context = lua_get_vm_context(L);
 
 	num_arg = lua_gettop(L);
 	script = luaL_checkstring(L, -num_arg);
@@ -2416,9 +2387,7 @@ static int l_call_action(lua_State *L)
 	int res;
 	Context *context;
 
-	lua_getglobal(L, LUAVM_CONTEXT);
-	context = (Context*) lua_touserdata(L, -1);
-	lua_pop(L, 1);
+	context = lua_get_vm_context(L);
 
 	int num_arg;
 	num_arg = lua_gettop(L);
@@ -2449,190 +2418,122 @@ void register_lua_functions(Context *context)
 
 	lua_State *L = context->getLuaVm();
 
-// player functions
-	lua_pushcfunction(L, l_player_get_id);
-	lua_setglobal(L, "player_get_id");
-// character functions
-	lua_pushcfunction(L, l_character_create_from_template);
-	lua_setglobal(L, "character_create_from_template");
-	lua_pushcfunction(L, l_character_get_selected_map);
-	lua_setglobal(L, "character_get_selected_map");
-	lua_pushcfunction(L, l_character_get_selected_map_tile_x);
-	lua_setglobal(L, "character_get_selected_map_tile_x");
-	lua_pushcfunction(L, l_character_get_selected_map_tile_y);
-	lua_setglobal(L, "character_get_selected_map_tile_y");
-	lua_pushcfunction(L, l_character_set_selected_tile);
-	lua_setglobal(L, "character_set_selected_tile");
-	lua_pushcfunction(L, l_character_get_selected_inventory_id);
-	lua_setglobal(L, "character_get_selected_inventory_id");
-	lua_pushcfunction(L, l_character_set_selected_inventory_id);
-	lua_setglobal(L, "character_set_selected_inventory_id");
-	lua_pushcfunction(L, l_character_get_selected_equipment_slot);
-	lua_setglobal(L, "character_get_selected_equipment_slot");
-	lua_pushcfunction(L, l_character_set_selected_equipment_slot);
-	lua_setglobal(L, "character_set_selected_equipment_slot");
-	lua_pushcfunction(L, l_character_get_selected_character_id);
-	lua_setglobal(L, "character_get_selected_character_id");
-	lua_pushcfunction(L, l_character_set_selected_character_id);
-	lua_setglobal(L, "character_set_selected_character_id");
-	lua_pushcfunction(L, l_character_get_map);
-	lua_setglobal(L, "character_get_map");
-	lua_pushcfunction(L, l_character_get_map_w);
-	lua_setglobal(L, "character_get_map_w");
-	lua_pushcfunction(L, l_character_get_map_h);
-	lua_setglobal(L, "character_get_map_h");
-	lua_pushcfunction(L, l_character_get_x);
-	lua_setglobal(L, "character_get_x");
-	lua_pushcfunction(L, l_character_get_y);
-	lua_setglobal(L, "character_get_y");
-	lua_pushcfunction(L, l_character_get_name);
-	lua_setglobal(L, "character_get_name");
-	lua_pushcfunction(L, l_character_get_type);
-	lua_setglobal(L, "character_get_type");
-	lua_pushcfunction(L, l_character_set_pos);
-	lua_setglobal(L, "character_set_pos");
-	lua_pushcfunction(L, l_character_set_npc);
-	lua_setglobal(L, "character_set_npc");
-	lua_pushcfunction(L, l_character_get_npc);
-	lua_setglobal(L, "character_get_npc");
-	lua_pushcfunction(L, l_character_get_portrait);
-	lua_setglobal(L, "character_get_portrait");
-	lua_pushcfunction(L, l_character_set_portrait);
-	lua_setglobal(L, "character_set_portrait");
-	lua_pushcfunction(L, l_character_set_ai_script);
-	lua_setglobal(L, "character_set_ai_script");
-	lua_pushcfunction(L, l_character_set_sprite);
-	lua_setglobal(L, "character_set_sprite");
-	lua_pushcfunction(L, l_character_set_sprite_dir);
-	lua_setglobal(L, "character_set_sprite_dir");
-	lua_pushcfunction(L, l_character_set_sprite_move);
-	lua_setglobal(L, "character_set_sprite_move");
-	lua_pushcfunction(L, l_character_wake_up);
-	lua_setglobal(L, "character_wake_up");
-	lua_pushcfunction(L, l_character_out_of_game);
-	lua_setglobal(L, "character_out_of_game");
-	lua_pushcfunction(L, l_character_disconnect);
-	lua_setglobal(L, "character_disconnect");
-	lua_pushcfunction(L, l_character_delete);
-	lua_setglobal(L, "character_delete");
-	lua_pushcfunction(L, l_character_broadcast);
-	lua_setglobal(L, "character_broadcast");
-	lua_pushcfunction(L, l_character_effect);
-	lua_setglobal(L, "character_effect");
-// map functions
-	lua_pushcfunction(L, l_map_new);
-	lua_setglobal(L, "map_new");
-	lua_pushcfunction(L, l_map_add_layer);
-	lua_setglobal(L, "map_add_layer");
-	lua_pushcfunction(L, l_map_delete_layer);
-	lua_setglobal(L, "map_delete_layer");
-	lua_pushcfunction(L, l_map_set_tile);
-	lua_setglobal(L, "map_set_tile");
-	lua_pushcfunction(L, l_map_set_tile_no_update);
-	lua_setglobal(L, "map_set_tile_no_update");
-	lua_pushcfunction(L, l_map_set_tile_array);
-	lua_setglobal(L, "map_set_tile_array");
-	lua_pushcfunction(L, l_map_set_tile_type);
-	lua_setglobal(L, "map_set_tile_type");
-	lua_pushcfunction(L, l_map_set_tile_type_no_update);
-	lua_setglobal(L, "map_set_tile_type_no_update");
-	lua_pushcfunction(L, l_map_broadcast);
-	lua_setglobal(L, "map_broadcast");
-	lua_pushcfunction(L, l_map_set_offscreen);
-	lua_setglobal(L, "map_set_offscreen");
-	lua_pushcfunction(L, l_map_set_custom_column);
-	lua_setglobal(L, "map_set_custom_column");
-	lua_pushcfunction(L, l_map_set_custom_row);
-	lua_setglobal(L, "map_set_custom_row");
-	lua_pushcfunction(L, l_map_add_item);
-	lua_setglobal(L, "map_add_item");
-	lua_pushcfunction(L, l_map_delete_item);
-	lua_setglobal(L, "map_delete_item");
-	lua_pushcfunction(L, l_map_get_tile);
-	lua_setglobal(L, "map_get_tile");
-	lua_pushcfunction(L, l_map_get_tile_type);
-	lua_setglobal(L, "map_get_tile_type");
-	lua_pushcfunction(L, l_map_get_character);
-	lua_setglobal(L, "map_get_character");
-	lua_pushcfunction(L, l_map_get_item);
-	lua_setglobal(L, "map_get_item");
-	lua_pushcfunction(L, l_map_add_event);
-	lua_setglobal(L, "map_add_event");
-	lua_pushcfunction(L, l_map_add_event_param);
-	lua_setglobal(L, "map_add_event_param");
-	lua_pushcfunction(L, l_map_delete_event);
-	lua_setglobal(L, "map_delete_event");
-	lua_pushcfunction(L, l_map_add_scenery);
-	lua_setglobal(L, "map_add_scenery");
-	lua_pushcfunction(L, l_map_effect);
-	lua_setglobal(L, "map_effect");
-// tile functions
-	lua_pushcfunction(L, l_tile_get_x);
-	lua_setglobal(L, "tile_get_x");
-	lua_pushcfunction(L, l_tile_get_y);
-	lua_setglobal(L, "tile_get_y");
-// inventory functions
-	lua_pushcfunction(L, l_inventory_delete);
-	lua_setglobal(L, "inventory_delete");
-	lua_pushcfunction(L, l_inventory_add);
-	lua_setglobal(L, "inventory_add");
-	lua_pushcfunction(L, l_inventory_get_by_name);
-	lua_setglobal(L, "inventory_get_by_name");
-// item functions
-	lua_pushcfunction(L, l_item_create_empty);
-	lua_setglobal(L, "item_create_empty");
-	lua_pushcfunction(L, l_item_create_from_template);
-	lua_setglobal(L, "item_create_from_template");
-	lua_pushcfunction(L, l_resource_new);
-	lua_setglobal(L, "resource_new");
-	lua_pushcfunction(L, l_resource_get_quantity);
-	lua_setglobal(L, "resource_get_quantity");
-	lua_pushcfunction(L, l_resource_set_quantity);
-	lua_setglobal(L, "resource_set_quantity");
-	lua_pushcfunction(L, l_item_destroy);
-	lua_setglobal(L, "item_destroy");
-// character attribute functions
-	lua_pushcfunction(L, l_character_attribute_change);
-	lua_setglobal(L, "character_attribute_change");
-	lua_pushcfunction(L, l_character_attribute_get);
-	lua_setglobal(L, "character_attribute_get");
-	lua_pushcfunction(L, l_character_attribute_set);
-	lua_setglobal(L, "character_attribute_set");
-	lua_pushcfunction(L, l_character_attribute_tag_get);
-	lua_setglobal(L, "character_attribute_tag_get");
-	lua_pushcfunction(L, l_character_attribute_tag_set);
-	lua_setglobal(L, "character_attribute_tag_set");
-// map attribute functions
-	lua_pushcfunction(L, l_map_attribute_change);
-	lua_setglobal(L, "map_attribute_change");
-	lua_pushcfunction(L, l_map_attribute_get);
-	lua_setglobal(L, "map_attribute_get");
-	lua_pushcfunction(L, l_map_attribute_set);
-	lua_setglobal(L, "map_attribute_set");
-// equipment functions
-	lua_pushcfunction(L, l_equipment_slot_set_item);
-	lua_setglobal(L, "equipment_slot_set_item");
-	lua_pushcfunction(L, l_equipment_slot_get_item);
-	lua_setglobal(L, "equipment_slot_get_item");
-// Miscellaneous functions
-	lua_pushcfunction(L, l_get_base_directory);
-	lua_setglobal(L, "get_base_directory");
-	lua_pushcfunction(L, l_popup_send);
-	lua_setglobal(L, "popup_send");
-	lua_pushcfunction(L, l_print_text_id);
-	lua_setglobal(L, "print_text_id");
-	lua_pushcfunction(L, l_print_text_map);
-	lua_setglobal(L, "print_text_map");
-	lua_pushcfunction(L, l_print_text_server);
-	lua_setglobal(L, "print_text_server");
-	lua_pushcfunction(L, l_print_text_debug);
-	lua_setglobal(L, "print_text_debug");
-	lua_pushcfunction(L, l_call_script);
-	lua_setglobal(L, "call_script");
-	lua_pushcfunction(L, l_call_action);
-	lua_setglobal(L, "call_action");
+	static const luaL_Reg wogFunctions[] =
+	{
+		// player functions
+		{ "player_get_id", l_player_get_id },
 
-// push the context on LUA VM stack
+		// character functions
+		{ "character_create_from_template", l_character_create_from_template },
+		{ "character_get_selected_map", l_character_get_selected_map },
+		{ "character_get_selected_map_tile_x", l_character_get_selected_map_tile_x },
+		{ "character_get_selected_map_tile_y", l_character_get_selected_map_tile_y },
+		{ "character_set_selected_tile", l_character_set_selected_tile },
+		{ "character_get_selected_inventory_id", l_character_get_selected_inventory_id },
+		{ "character_set_selected_inventory_id", l_character_set_selected_inventory_id },
+		{ "character_get_selected_equipment_slot", l_character_get_selected_equipment_slot },
+		{ "character_set_selected_equipment_slot", l_character_set_selected_equipment_slot },
+		{ "character_get_selected_character_id", l_character_get_selected_character_id },
+		{ "character_set_selected_character_id", l_character_set_selected_character_id },
+		{ "character_get_map", l_character_get_map },
+		{ "character_get_map_w", l_character_get_map_w },
+		{ "character_get_map_h", l_character_get_map_h },
+		{ "character_get_x", l_character_get_x },
+		{ "character_get_y", l_character_get_y },
+		{ "character_get_name", l_character_get_name },
+		{ "character_get_type", l_character_get_type },
+		{ "character_set_pos", l_character_set_pos },
+		{ "character_set_npc", l_character_set_npc },
+		{ "character_get_npc", l_character_get_npc },
+		{ "character_get_portrait", l_character_get_portrait },
+		{ "character_set_portrait", l_character_set_portrait },
+		{ "character_set_ai_script", l_character_set_ai_script },
+		{ "character_set_sprite", l_character_set_sprite },
+		{ "character_set_sprite_dir", l_character_set_sprite_dir },
+		{ "character_set_sprite_move", l_character_set_sprite_move },
+		{ "character_wake_up", l_character_wake_up },
+		{ "character_out_of_game", l_character_out_of_game },
+		{ "character_disconnect", l_character_disconnect },
+		{ "character_delete", l_character_delete },
+		{ "character_broadcast", l_character_broadcast },
+		{ "character_effect", l_character_effect },
+
+		// map functions
+		{ "map_new", l_map_new },
+		{ "map_add_layer", l_map_add_layer },
+		{ "map_delete_layer", l_map_delete_layer },
+		{ "map_set_tile", l_map_set_tile },
+		{ "map_set_tile_no_update", l_map_set_tile_no_update },
+		{ "map_set_tile_array", l_map_set_tile_array },
+		{ "map_set_tile_type", l_map_set_tile_type },
+		{ "map_set_tile_type_no_update", l_map_set_tile_type_no_update },
+		{ "map_broadcast", l_map_broadcast },
+		{ "map_set_offscreen", l_map_set_offscreen },
+		{ "map_set_custom_column", l_map_set_custom_column },
+		{ "map_set_custom_row", l_map_set_custom_row },
+		{ "map_add_item", l_map_add_item },
+		{ "map_delete_item", l_map_delete_item },
+		{ "map_get_tile", l_map_get_tile },
+		{ "map_get_tile_type", l_map_get_tile_type },
+		{ "map_get_character", l_map_get_character },
+		{ "map_get_item", l_map_get_item },
+		{ "map_add_event", l_map_add_event },
+		{ "map_add_event_param", l_map_add_event_param },
+		{ "map_delete_event", l_map_delete_event },
+		{ "map_add_scenery", l_map_add_scenery },
+		{ "map_effect", l_map_effect },
+
+		// tile functions
+		{ "tile_get_x", l_tile_get_x },
+		{ "tile_get_y", l_tile_get_y },
+
+		// inventory functions
+		{ "inventory_delete", l_inventory_delete },
+		{ "inventory_add", l_inventory_add },
+		{ "inventory_get_by_name", l_inventory_get_by_name },
+
+		// item functions
+		{ "item_create_empty", l_item_create_empty },
+		{ "item_create_from_template", l_item_create_from_template },
+		{ "resource_new", l_resource_new },
+		{ "resource_get_quantity", l_resource_get_quantity },
+		{ "resource_set_quantity", l_resource_set_quantity },
+		{ "item_destroy", l_item_destroy },
+
+		// character attribute functions
+		{ "character_attribute_change", l_character_attribute_change },
+		{ "character_attribute_get", l_character_attribute_get },
+		{ "character_attribute_set", l_character_attribute_set },
+		{ "character_attribute_tag_get", l_character_attribute_tag_get },
+		{ "character_attribute_tag_set", l_character_attribute_tag_set },
+
+		// map attribute functions
+		{ "map_attribute_change", l_map_attribute_change },
+		{ "map_attribute_get", l_map_attribute_get },
+		{ "map_attribute_set", l_map_attribute_set },
+
+		// equipment functions
+		{ "equipment_slot_set_item", l_equipment_slot_set_item },
+		{ "equipment_slot_get_item", l_equipment_slot_get_item },
+
+		// miscellaneous functions
+		{ "get_base_directory", l_get_base_directory },
+		{ "popup_send", l_popup_send },
+		{ "print_text_id", l_print_text_id },
+		{ "print_text_map", l_print_text_map },
+		{ "print_text_server", l_print_text_server },
+		{ "print_text_debug", l_print_text_debug },
+		{ "call_script", l_call_script },
+		{ "call_action", l_call_action },
+
+		{ nullptr, nullptr }
+	};
+
+	lua_pushglobaltable(L);
+	luaL_setfuncs(L, wogFunctions, 0);
+	lua_pop(L, 1);
+
+	// push the context on LUA VM stack
 	lua_pushlightuserdata(L, context);
 	lua_setglobal(L, LUAVM_CONTEXT);
 }

@@ -38,6 +38,18 @@ static lua_State *luaVm = nullptr;
 static Lock luaVmLock;
 
 /***********************************
+  Read a userdata pointer stored in a LUA global
+  ***********************************/
+template<typename T>
+static T *lua_get_global_userdata(lua_State *luaState, const char *name)
+{
+	lua_getglobal(luaState, name);
+	T *value = static_cast<T *>(lua_touserdata(luaState, -1));
+	lua_pop(luaState, 1);
+	return value;
+}
+
+/***********************************
  player_get_id
  Input:
  Output: ID of the current context
@@ -60,9 +72,7 @@ static int l_context_get_id(lua_State *luaState)
 {
 	Context *context;
 
-	lua_getglobal(luaState, "current_context");
-	context = (Context*) lua_touserdata(luaState, -1);
-	lua_pop(luaState, 1);
+	context = lua_get_global_userdata<Context>(luaState, "current_context");
 
 	lua_pushstring(luaState, context->getId().c_str());
 	return 1; // number of results
@@ -77,9 +87,7 @@ static int l_context_get_npc(lua_State *luaState)
 {
 	Context *context;
 
-	lua_getglobal(luaState, "current_context");
-	context = (Context*) lua_touserdata(luaState, -1);
-	lua_pop(luaState, 1);
+	context = lua_get_global_userdata<Context>(luaState, "current_context");
 
 	lua_pushnumber(luaState, context->isNpc());
 	return 1; // number of results
@@ -94,9 +102,7 @@ static int l_context_get_map(lua_State *luaState)
 {
 	Context *context;
 
-	lua_getglobal(luaState, "current_context");
-	context = (Context*) lua_touserdata(luaState, -1);
-	lua_pop(luaState, 1);
+	context = lua_get_global_userdata<Context>(luaState, "current_context");
 
 	lua_pushstring(luaState, context->getMap().c_str());
 	return 1; // number of results
@@ -111,9 +117,7 @@ static int l_item_set_px(lua_State *luaState)
 {
 	SdlItem *item;
 
-	lua_getglobal(luaState, "current_item");
-	item = (SdlItem*) lua_touserdata(luaState, -1);
-	lua_pop(luaState, 1);
+	item = lua_get_global_userdata<SdlItem>(luaState, "current_item");
 
 	int x;
 	x = luaL_checknumber(luaState, -1);
@@ -130,9 +134,7 @@ static int l_item_set_py(lua_State *luaState)
 {
 	SdlItem *item;
 
-	lua_getglobal(luaState, "current_item");
-	item = (SdlItem*) lua_touserdata(luaState, -1);
-	lua_pop(luaState, 1);
+	item = lua_get_global_userdata<SdlItem>(luaState, "current_item");
 
 	int y;
 	y = luaL_checknumber(luaState, -1);
@@ -149,9 +151,7 @@ static int l_item_get_px(lua_State *luaState)
 {
 	SdlItem *item;
 
-	lua_getglobal(luaState, "current_item");
-	item = (SdlItem*) lua_touserdata(luaState, -1);
-	lua_pop(luaState, 1);
+	item = lua_get_global_userdata<SdlItem>(luaState, "current_item");
 
 	lua_pushnumber(luaState, item->getRect().x);
 	return 1; // number of results
@@ -166,9 +166,7 @@ static int l_item_get_py(lua_State *luaState)
 {
 	SdlItem *item;
 
-	lua_getglobal(luaState, "current_item");
-	item = (SdlItem*) lua_touserdata(luaState, -1);
-	lua_pop(luaState, 1);
+	item = lua_get_global_userdata<SdlItem>(luaState, "current_item");
 
 	lua_pushnumber(luaState, item->getRect().y);
 	return 1; // number of results
@@ -183,9 +181,7 @@ static int l_item_get_w(lua_State *luaState)
 {
 	SdlItem *item;
 
-	lua_getglobal(luaState, "current_item");
-	item = (SdlItem*) lua_touserdata(luaState, -1);
-	lua_pop(luaState, 1);
+	item = lua_get_global_userdata<SdlItem>(luaState, "current_item");
 
 	lua_pushnumber(luaState, item->getRect().w);
 	return 1; // number of results
@@ -200,9 +196,7 @@ static int l_item_get_h(lua_State *luaState)
 {
 	SdlItem *item;
 
-	lua_getglobal(luaState, "current_item");
-	item = (SdlItem*) lua_touserdata(luaState, -1);
-	lua_pop(luaState, 1);
+	item = lua_get_global_userdata<SdlItem>(luaState, "current_item");
 
 	lua_pushnumber(luaState, item->getRect().h);
 	return 1; // number of results
@@ -216,9 +210,7 @@ static int l_item_set_anim_start_tick(lua_State *luaState)
 {
 	SdlItem *item;
 
-	lua_getglobal(luaState, "current_item");
-	item = (SdlItem*) lua_touserdata(luaState, -1);
-	lua_pop(luaState, 1);
+	item = lua_get_global_userdata<SdlItem>(luaState, "current_item");
 
 	int tick;
 	tick = luaL_checknumber(luaState, -1);
@@ -236,9 +228,7 @@ static int l_item_set_anim_start_tick(lua_State *luaState)
 static int l_item_set_anim(lua_State *luaState)
 {
 	SdlItem *item;
-	lua_getglobal(luaState, "current_item");
-	item = (SdlItem*) lua_touserdata(luaState, -1);
-	lua_pop(luaState, 1);
+	item = lua_get_global_userdata<SdlItem>(luaState, "current_item");
 
 	const char *fileName = luaL_checkstring(luaState, -1);
 
@@ -372,9 +362,7 @@ static char flip(char orientation)
 static int l_item_set_anim_from_context(lua_State *luaState)
 {
 	SdlItem *item;
-	lua_getglobal(luaState, "current_item");
-	item = (SdlItem*) lua_touserdata(luaState, -1);
-	lua_pop(luaState, 1);
+	item = lua_get_global_userdata<SdlItem>(luaState, "current_item");
 
 	const char *id = luaL_checkstring(luaState, -4);
 	int isMoving = luaL_checknumber(luaState, -3);
@@ -457,9 +445,7 @@ static int l_item_set_anim_from_context(lua_State *luaState)
 static int l_camera_get_screen(lua_State *luaState)
 {
 	Camera *camera;
-	lua_getglobal(luaState, "current_camera");
-	camera = (Camera*) lua_touserdata(luaState, -1);
-	lua_pop(luaState, 1);
+	camera = lua_get_global_userdata<Camera>(luaState, "current_camera");
 
 	lua_pushnumber(luaState, (int) camera->getScreen());
 	return 1; // number of results
@@ -477,9 +463,7 @@ static int l_camera_get_screen(lua_State *luaState)
 static int l_camera_get_zoom(lua_State *luaState)
 {
 	Camera *camera;
-	lua_getglobal(luaState, "current_camera");
-	camera = (Camera*) lua_touserdata(luaState, -1);
-	lua_pop(luaState, 1);
+	camera = lua_get_global_userdata<Camera>(luaState, "current_camera");
 
 	lua_pushnumber(luaState, camera->getZoom());
 	return 1; // number of results
@@ -497,9 +481,7 @@ static int l_camera_get_zoom(lua_State *luaState)
 static int l_camera_get_X(lua_State *luaState)
 {
 	Camera *camera;
-	lua_getglobal(luaState, "current_camera");
-	camera = (Camera*) lua_touserdata(luaState, -1);
-	lua_pop(luaState, 1);
+	camera = lua_get_global_userdata<Camera>(luaState, "current_camera");
 
 	lua_pushnumber(luaState, camera->getX());
 	return 1; // number of results
@@ -517,9 +499,7 @@ static int l_camera_get_X(lua_State *luaState)
 static int l_camera_get_Y(lua_State *luaState)
 {
 	Camera *camera;
-	lua_getglobal(luaState, "current_camera");
-	camera = (Camera*) lua_touserdata(luaState, -1);
-	lua_pop(luaState, 1);
+	camera = lua_get_global_userdata<Camera>(luaState, "current_camera");
 
 	lua_pushnumber(luaState, camera->getY());
 	return 1; // number of results
@@ -621,57 +601,50 @@ static int l_print_text_debug(lua_State *luaState)
 /*****************************************************************************/
 static void register_lua_functions_client(lua_State *l_pLuaVm)
 {
-	// player function
-	lua_pushcfunction(l_pLuaVm, l_player_get_id);
-	lua_setglobal(l_pLuaVm, "player_get_id");
-	// context function
-	lua_pushcfunction(l_pLuaVm, l_context_get_id);
-	lua_setglobal(l_pLuaVm, "context_get_id");
-	lua_pushcfunction(l_pLuaVm, l_context_get_npc);
-	lua_setglobal(l_pLuaVm, "context_get_npc");
-	lua_pushcfunction(l_pLuaVm, l_context_get_map);
-	lua_setglobal(l_pLuaVm, "context_get_map");
-	// item function
-	lua_pushcfunction(l_pLuaVm, l_item_set_px);
-	lua_setglobal(l_pLuaVm, "item_set_px");
-	lua_pushcfunction(l_pLuaVm, l_item_set_py);
-	lua_setglobal(l_pLuaVm, "item_set_py");
-	lua_pushcfunction(l_pLuaVm, l_item_get_px);
-	lua_setglobal(l_pLuaVm, "item_get_px");
-	lua_pushcfunction(l_pLuaVm, l_item_get_py);
-	lua_setglobal(l_pLuaVm, "item_get_py");
-	lua_pushcfunction(l_pLuaVm, l_item_get_w);
-	lua_setglobal(l_pLuaVm, "item_get_w");
-	lua_pushcfunction(l_pLuaVm, l_item_get_h);
-	lua_setglobal(l_pLuaVm, "item_get_h");
-	lua_pushcfunction(l_pLuaVm, l_item_set_anim_start_tick);
-	lua_setglobal(l_pLuaVm, "item_set_anim_start_tick");
-	lua_pushcfunction(l_pLuaVm, l_item_set_anim);
-	lua_setglobal(l_pLuaVm, "item_set_anim");
-	lua_pushcfunction(l_pLuaVm, l_item_set_anim_from_context);
-	lua_setglobal(l_pLuaVm, "item_set_anim_from_context");
-	// camera function
-	lua_pushcfunction(l_pLuaVm, l_camera_get_screen);
-	lua_setglobal(l_pLuaVm, "camera_get_screen");
-	lua_pushcfunction(l_pLuaVm, l_camera_get_zoom);
-	lua_setglobal(l_pLuaVm, "camera_get_zoom");
-	lua_pushcfunction(l_pLuaVm, l_camera_get_X);
-	lua_setglobal(l_pLuaVm, "camera_get_X");
-	lua_pushcfunction(l_pLuaVm, l_camera_get_Y);
-	lua_setglobal(l_pLuaVm, "camera_get_Y");
-	lua_pushcfunction(l_pLuaVm, l_camera_set_zoom);
-	lua_setglobal(l_pLuaVm, "camera_set_zoom");
-	lua_pushcfunction(l_pLuaVm, l_camera_set_coord);
-	lua_setglobal(l_pLuaVm, "camera_set_coord");
-	// sound  function
-	lua_pushcfunction(l_pLuaVm, l_sound_play);
-	lua_setglobal(l_pLuaVm, "sound_play");
-	// utility  function
-	lua_pushcfunction(l_pLuaVm, l_get_tick);
-	lua_setglobal(l_pLuaVm, "get_tick");
-	// debug function
-	lua_pushcfunction(l_pLuaVm, l_print_text_debug);
-	lua_setglobal(l_pLuaVm, "print_text_debug");
+	static const luaL_Reg clientFunctions[] =
+	{
+		// player function
+		{ "player_get_id", l_player_get_id },
+
+		// context functions
+		{ "context_get_id", l_context_get_id },
+		{ "context_get_npc", l_context_get_npc },
+		{ "context_get_map", l_context_get_map },
+
+		// item functions
+		{ "item_set_px", l_item_set_px },
+		{ "item_set_py", l_item_set_py },
+		{ "item_get_px", l_item_get_px },
+		{ "item_get_py", l_item_get_py },
+		{ "item_get_w", l_item_get_w },
+		{ "item_get_h", l_item_get_h },
+		{ "item_set_anim_start_tick", l_item_set_anim_start_tick },
+		{ "item_set_anim", l_item_set_anim },
+		{ "item_set_anim_from_context", l_item_set_anim_from_context },
+
+		// camera functions
+		{ "camera_get_screen", l_camera_get_screen },
+		{ "camera_get_zoom", l_camera_get_zoom },
+		{ "camera_get_X", l_camera_get_X },
+		{ "camera_get_Y", l_camera_get_Y },
+		{ "camera_set_zoom", l_camera_set_zoom },
+		{ "camera_set_coord", l_camera_set_coord },
+
+		// sound function
+		{ "sound_play", l_sound_play },
+
+		// utility function
+		{ "get_tick", l_get_tick },
+
+		// debug function
+		{ "print_text_debug", l_print_text_debug },
+
+		{ nullptr, nullptr }
+	};
+
+	lua_pushglobaltable(l_pLuaVm);
+	luaL_setfuncs(l_pLuaVm, clientFunctions, 0);
+	lua_pop(l_pLuaVm, 1);
 }
 
 /*****************************************************************************/
