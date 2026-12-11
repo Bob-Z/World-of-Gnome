@@ -21,14 +21,49 @@
 #include "log.h"
 #include "network.h"
 #include "screen.h"
+#include "scr_login.h"
+#include "ScramSha256.h"
 #include "wog.pb.h"
 #include <arpa/inet.h>
+#include <memory>
+#include <mutex>
+#include <stdexcept>
 #include <thread>
+#include <unordered_map>
 
 namespace
 {
 std::thread recvThread;
 std::thread dataRecvThread;
+
+std::mutex scramMutex;
+std::unordered_map<Connection *, std::shared_ptr<scram::ClientSession> > scramSessions;
+
+std::shared_ptr<scram::ClientSession> scramFind(Connection & connection)
+{
+	std::lock_guard<std::mutex> guard(scramMutex);
+	const auto it = scramSessions.find(&connection);
+	if (it == scramSessions.end())
+	{
+		return nullptr;
+	}
+	return it->second;
+}
+
+void scramErase(Connection & connection)
+{
+	std::lock_guard<std::mutex> guard(scramMutex);
+	scramSessions.erase(&connection);
+}
+
+void scramSendFinal(Connection & connection, const std::string & nonce,
+		const std::string & proof)
+{
+	pb::ClientMessage message;
+	message.mutable_scram_client_final()->set_nonce(nonce);
+	message.mutable_scram_client_final()->set_proof(proof);
+	network_send_command(connection, message.SerializeAsString(), false);
+}
 }
 
 /*****************************************************************************/
@@ -45,17 +80,89 @@ void network_wait_threads()
 }
 
 /*********************************************************************
- sends a login request, the answer is asynchronously read by async_recv
+ sends a SCRAM-SHA-256 login request, the answer is read asynchronously.
+ The reusable password is used locally to prove knowledge; it is not sent.
  **********************************************************************/
-void network_login(Connection & connection, const std::string & user_name, const std::string & password)
+bool network_login(Connection & connection, const std::string & user_name, const std::string & password)
 {
+	scramErase(connection);
+
+	std::shared_ptr<scram::ClientSession> session;
+	try
+	{
+		session = std::make_shared<scram::ClientSession>(user_name, password);
+	}
+	catch (const std::exception & e)
+	{
+		ERR_USER(std::string("[network] Could not prepare secure login: ") + e.what());
+		scr_login_login_error("Secure login rejected this user name or password.");
+		return false;
+	}
+
+	{
+		std::lock_guard<std::mutex> guard(scramMutex);
+		scramSessions[&connection] = session;
+	}
+
 	pb::ClientMessage message;
-	message.mutable_login()->set_user(user_name);
-	message.mutable_login()->set_password(password);
+	message.mutable_login()->set_user(session->user());
+	message.mutable_login()->set_client_nonce(session->clientNonce());
 	const std::string serialized_data = message.SerializeAsString();
 
-	LOG("[network] Send LOGIN");
+	LOG("[network] Send SCRAM-SHA-256 LOGIN");
 	network_send_command(connection, serialized_data, false);
+	return true;
+}
+
+/*********************************************************************
+ Reply to SCRAM server-first with ClientProof. The password itself is
+ never placed in a network message.
+ **********************************************************************/
+bool network_scram_server_first(Connection & connection, const std::string & nonce,
+		const std::string & salt, unsigned int iterations)
+{
+	const std::shared_ptr<scram::ClientSession> session = scramFind(connection);
+	if (session == nullptr)
+	{
+		ERR_USER("[network] SCRAM server-first without an active client session");
+		return false;
+	}
+
+	try
+	{
+		const std::string proof = session->clientFinalProof(nonce, salt, iterations);
+		scramSendFinal(connection, nonce, proof);
+	}
+	catch (const std::exception & e)
+	{
+		ERR_USER(std::string("[network] SCRAM server-first rejected: ") + e.what());
+		scramErase(connection);
+		return false;
+	}
+
+	return true;
+}
+
+/*********************************************************************
+ Verify server-final (ServerSignature) before considering login complete.
+ **********************************************************************/
+bool network_scram_verify_server_final(Connection & connection,
+		const std::string & serverSignature)
+{
+	const std::shared_ptr<scram::ClientSession> session = scramFind(connection);
+	bool valid = false;
+	if (session != nullptr)
+	{
+		valid = session->verifyServerFinal(serverSignature);
+	}
+	scramErase(connection);
+	return valid;
+}
+
+/*********************************************************************/
+void network_scram_clear(Connection & connection)
+{
+	scramErase(connection);
 }
 
 /*********************************************************************

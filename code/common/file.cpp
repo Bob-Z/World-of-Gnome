@@ -469,7 +469,7 @@ Uint32 file_get_timestamp(const char *table, const char *file_name)
 }
 
 /*****************************************************************************/
-void file_write(const std::string &filePath, const std::string &data)
+bool file_write(const std::string &filePath, const std::string &data)
 {
 	file_lock(filePath);
 
@@ -477,10 +477,13 @@ void file_write(const std::string &filePath, const std::string &data)
 	{
 		std::ofstream stream(base_directory + "/" + filePath);
 		stream << data;
-
+		stream.close();
+		const bool written = stream.good();
+		file_unlock(filePath);
+		return written;
 	} catch (...)
 	{
 		file_unlock(filePath);
+		return false;
 	}
-	file_unlock(filePath);
 }

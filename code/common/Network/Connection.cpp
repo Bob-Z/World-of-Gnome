@@ -30,7 +30,8 @@
 Connection::Connection() :
 		m_io(std::make_shared<SharedIoState>()),
 		m_lockHostName(), m_hostName(), m_lockUserName(), m_userName(),
-		m_connected(std::make_shared<std::atomic<bool> >(false)), m_socketReader(), m_socketDataReader()
+		m_connected(std::make_shared<std::atomic<bool> >(false)), m_authenticated(false),
+		m_socketReader(), m_socketDataReader()
 {
 	m_sendChannel.thread = std::thread(&Connection::sendWorker, this, m_sendChannel.state, m_io, m_connected);
 	m_sendDataChannel.thread = std::thread(&Connection::sendWorker, this, m_sendDataChannel.state, m_io, m_connected);
@@ -105,6 +106,18 @@ void Connection::setConnected(bool connected)
 	{
 		m_connected->store(connected);
 	}
+}
+
+/*****************************************************************************/
+bool Connection::isAuthenticated() const
+{
+	return m_authenticated.load();
+}
+
+/*****************************************************************************/
+void Connection::setAuthenticated(bool authenticated)
+{
+	m_authenticated.store(authenticated);
 }
 
 /*****************************************************************************/
@@ -239,6 +252,7 @@ void Connection::closeSocket(bool isData)
 	LOG("Disconnecting user " + getUserName());
 
 	setConnected(false);
+	setAuthenticated(false);
 	SDLNet_TCP_Close(socket);
 	socket = nullptr;
 }
@@ -247,6 +261,7 @@ void Connection::closeSocket(bool isData)
 void Connection::disconnect()
 {
 	setConnected(false);
+	setAuthenticated(false);
 
 	auto stopChannel = [this](SendChannel & channel)
 	{

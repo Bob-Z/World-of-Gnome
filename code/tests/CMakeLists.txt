@@ -67,6 +67,22 @@ target_link_libraries(test_connection
 
 add_test(NAME connection COMMAND test_connection)
 
+add_executable(test_scram_sha256
+	test_scram_sha256.cpp
+)
+
+target_link_libraries(test_scram_sha256
+	common
+	${SDL2_LIBRARIES}
+	${SDL2NET_LIBRARIES}
+	${SDL2TTF_LIBRARIES}
+	${LUA_LIBRARIES}
+	${Protobuf_LIBRARIES}
+	nlohmann_json::nlohmann_json
+)
+
+add_test(NAME scram_sha256 COMMAND test_scram_sha256)
+
 add_executable(test_context_lifecycle
 	test_context_lifecycle.cpp
 )

@@ -16,13 +16,22 @@ message ClientMessage
      File file = 9;
      FileReqList file_req_list = 10;
      DataLogin data_login = 11;
+     ScramClientFinal scram_client_final = 12;
   }
 }
 
 message Login
 {
   string user = 1;
-  string password = 2;
+  reserved 2;
+  reserved "password";
+  string client_nonce = 3;
+}
+
+message ScramClientFinal
+{
+  string nonce = 1;
+  string proof = 2;
 }
 
 message Start
@@ -96,12 +105,21 @@ message ServerMessage
      Entry entry = 8;
      PopUp popup = 9;
      Effect effect = 10;
+     ScramServerFirst scram_server_first = 11;
   }
 }
 
 message LoginOk
 {
   string data_token = 1;
+  string server_signature = 2;
+}
+
+message ScramServerFirst
+{
+  string nonce = 1;
+  string salt = 2;
+  uint32 iterations = 3;
 }
 
 message LoginNok

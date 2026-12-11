@@ -24,6 +24,7 @@
 #include "DataManager.h"
 #include "global.h"
 #include "network_server.h"
+#include "ScramSha256.h"
 #include <client_server.h>
 #include <cstdint>
 #include <cstring>
@@ -41,45 +42,278 @@
 #include <vector>
 #include <wog.pb.h>
 
-/*****************************************************************************/
-static void manage_login(Connection &connection, const pb::Login &login)
+#include <memory>
+#include <mutex>
+#include <stdexcept>
+#include <unordered_map>
+
+namespace
 {
+
+std::mutex scramServerSessionsMutex;
+std::unordered_map<Connection *, std::shared_ptr<scram::ServerSession> > scramServerSessions;
+
+std::shared_ptr<scram::ServerSession> scramServerFind(Connection & connection)
+{
+	std::lock_guard<std::mutex> guard(scramServerSessionsMutex);
+	const auto it = scramServerSessions.find(&connection);
+	if (it == scramServerSessions.end())
+	{
+		return nullptr;
+	}
+	return it->second;
+}
+
+void scramServerStore(Connection & connection,
+		const std::shared_ptr<scram::ServerSession> & session)
+{
+	std::lock_guard<std::mutex> guard(scramServerSessionsMutex);
+	scramServerSessions[&connection] = session;
+}
+
+void scramServerErase(Connection & connection)
+{
+	std::lock_guard<std::mutex> guard(scramServerSessionsMutex);
+	scramServerSessions.erase(&connection);
+}
+
+json scramVerifierJson(const scram::Verifier & verifier)
+{
+	json result = json::object();
+	result[PASSWD_KEY_SCRAM_SALT] = verifier.salt;
+	result[PASSWD_KEY_SCRAM_ITERATIONS] = verifier.iterations;
+	result[PASSWD_KEY_SCRAM_STORED_KEY] = verifier.storedKey;
+	result[PASSWD_KEY_SCRAM_SERVER_KEY] = verifier.serverKey;
+	return result;
+}
+
+// Convert an existing {"password": "..."} account to a SCRAM verifier.
+// The original password is removed after a new verifier has been generated.
+bool scramMigrateLegacyPassword(const std::string & user)
+{
+	const std::string filePath = PASSWD_TABLE + "/" + user;
+	json & accountRef = getDataManager().getJson(filePath);
+	if (accountRef.is_object() == false)
+	{
+		return false;
+	}
+
+	const auto legacyPassword = accountRef.find(PASSWD_KEY_PASSWORD);
+	if (legacyPassword == accountRef.end())
+	{
+		return true;
+	}
+	if (legacyPassword->is_string() == false)
+	{
+		return false;
+	}
+
+	const std::string password = legacyPassword->get<std::string>();
+	const scram::Verifier verifier = scram::makeVerifier(password);
+	json updated = accountRef;
+	updated.erase(PASSWD_KEY_PASSWORD);
+	updated[PASSWD_KEY_SCRAM] = scramVerifierJson(verifier);
+
+	if (file_write(filePath, updated.dump(2)) == false)
+	{
+		ERR_USER("[network] Could not write migrated SCRAM verifier for user " + user);
+		return false;
+	}
+	accountRef = updated;
+	LOG_USER("[network] Migrated legacy plaintext password for user " + user);
+	return true;
+}
+
+bool scramReadVerifierKey(const json & source, const std::string & key,
+		std::string & output)
+{
+	const auto value = source.find(key);
+	if (value == source.end() || value->is_string() == false)
+	{
+		return false;
+	}
+	output = value->get<std::string>();
+	return true;
+}
+
+bool scramLoadVerifier(const std::string & user, scram::Verifier & verifier)
+{
+	if (scramMigrateLegacyPassword(user) == false)
+	{
+		return false;
+	}
+
+	const json & account = getDataManager().getJson(PASSWD_TABLE + "/" + user);
+	if (account.is_object() == false)
+	{
+		return false;
+	}
+
+	const auto scramJson = account.find(PASSWD_KEY_SCRAM);
+	if (scramJson == account.end() || scramJson->is_object() == false)
+	{
+		return false;
+	}
+
+	if (scramReadVerifierKey(*scramJson, PASSWD_KEY_SCRAM_SALT, verifier.salt) == false
+			|| scramReadVerifierKey(*scramJson, PASSWD_KEY_SCRAM_STORED_KEY,
+					verifier.storedKey) == false
+			|| scramReadVerifierKey(*scramJson, PASSWD_KEY_SCRAM_SERVER_KEY,
+					verifier.serverKey) == false)
+	{
+		return false;
+	}
+
+	const auto iterations = scramJson->find(PASSWD_KEY_SCRAM_ITERATIONS);
+	if (iterations == scramJson->end()
+			|| (iterations->is_number_integer() == false
+					&& iterations->is_number_unsigned() == false))
+	{
+		return false;
+	}
+
+	if (iterations->is_number_unsigned())
+	{
+		const unsigned long long iterationsValue = iterations->get<unsigned long long>();
+		if (iterationsValue == 0ULL || iterationsValue > scram::MAX_ITERATIONS)
+		{
+			return false;
+		}
+		verifier.iterations = static_cast<std::uint32_t>(iterationsValue);
+	}
+	else
+	{
+		const long long iterationsValue = iterations->get<long long>();
+		if (iterationsValue <= 0
+				|| static_cast<unsigned long long>(iterationsValue) > scram::MAX_ITERATIONS)
+		{
+			return false;
+		}
+		verifier.iterations = static_cast<std::uint32_t>(iterationsValue);
+	}
+
 	try
 	{
-		std::string passwd = getDataManager().get<std::string>(PASSWD_TABLE,
-				login.user(),
-				{ PASSWD_KEY_PASSWORD });
-
-		if (passwd != login.password())
+		if (scram::base64Decode(verifier.salt).empty()
+				|| scram::base64Decode(verifier.storedKey).size() != scram::KEY_SIZE
+				|| scram::base64Decode(verifier.serverKey).size() != scram::KEY_SIZE)
 		{
-			ERR_USER("[network] Wrong login for %s" + login.user());
-			network_send_login_nok(connection);
-			return;
+			return false;
 		}
-		else
-		{
-			connection.setUserName(login.user());
-			connection.setConnected(true);
-
-			const std::string dataToken = network_generate_data_token();
-			connection.setDataToken(dataToken);
-			network_register_data_connection(connection);
-
-			network_send_login_ok(connection, dataToken);
-
-			LOG_USER(
-					"[network] Login successful for user "
-							+ connection.getUserName());
-
-			return;
-		}
-
-	} catch (...)
+	}
+	catch (const std::invalid_argument &)
 	{
-		ERR_USER("[network] Password error for user " + login.user());
-		network_send_login_nok(connection);
+		return false;
+	}
+
+	return true;
+}
+
+void scramLoginReject(Connection & connection, const std::string & user,
+		const std::string & reason)
+{
+	scramServerErase(connection);
+	connection.setAuthenticated(false);
+	ERR_USER("[network] " + reason + " for user " + user);
+	network_send_login_nok(connection);
+}
+
+}
+
+void network_scram_server_disconnect(Connection & connection)
+{
+	scramServerErase(connection);
+	connection.setAuthenticated(false);
+}
+
+/*****************************************************************************/
+static void manage_scram_client_first(Connection &connection, const pb::Login &login)
+{
+	std::string user;
+	try
+	{
+		user = scram::saslPrepare(login.user());
+	}
+	catch (const std::exception &)
+	{
+		scramLoginReject(connection, login.user(), "Invalid username");
 		return;
 	}
+
+	scramServerErase(connection);
+	connection.setAuthenticated(false);
+	if (user.empty())
+	{
+		scramLoginReject(connection, user, "Empty username");
+		return;
+	}
+
+	try
+	{
+		scram::Verifier verifier;
+		if (scramLoadVerifier(user, verifier) == false)
+		{
+			scramLoginReject(connection, user, "Unknown user or invalid verifier");
+			return;
+		}
+
+		const std::shared_ptr<scram::ServerSession> session =
+				std::make_shared<scram::ServerSession>(user, login.client_nonce(),
+						verifier);
+		scramServerStore(connection, session);
+		network_send_scram_server_first(connection, session->combinedNonce(),
+				session->saltBase64(), session->iterations());
+	}
+	catch (const std::exception & e)
+	{
+		ERR_USER(std::string("[network] SCRAM login setup failed for user ")
+				+ user + ": " + e.what());
+		scramLoginReject(connection, user, "Secure login failed");
+	}
+}
+
+/*****************************************************************************/
+static void manage_scram_client_final(Connection &connection,
+		const pb::ScramClientFinal &clientFinal)
+{
+	const std::shared_ptr<scram::ServerSession> session = scramServerFind(connection);
+	if (session == nullptr)
+	{
+		scramLoginReject(connection, connection.getUserName(),
+				"SCRAM client-final without client-first");
+		return;
+	}
+
+	bool verified = false;
+	try
+	{
+		verified = session->verifyClientFinal(clientFinal.nonce(), clientFinal.proof());
+	}
+	catch (const std::exception & e)
+	{
+		ERR_USER(std::string("[network] SCRAM verification error: ") + e.what());
+	}
+
+	if (verified == false)
+	{
+		scramLoginReject(connection, session->user(), "Wrong login");
+		return;
+	}
+
+	const std::string serverSignature = session->serverSignatureBase64();
+	scramServerErase(connection);
+
+	connection.setUserName(session->user());
+	connection.setConnected(true);
+	connection.setAuthenticated(true);
+
+	const std::string dataToken = network_generate_data_token();
+	connection.setDataToken(dataToken);
+	network_register_data_connection(connection);
+	network_send_login_ok(connection, dataToken, serverSignature);
+
+	LOG_USER("[network] SCRAM-SHA-256 login successful for user "
+			+ connection.getUserName());
 }
 
 /*****************************************************************************/
@@ -261,7 +495,21 @@ int parse_incoming_data(Connection &connection,
 	}
 	else
 	{
-		if (message.has_file())
+		if (message.has_login())
+		{
+			LOG("[network] Received SCRAM-SHA-256 login request for user " + message.login().user());
+			manage_scram_client_first(connection, message.login());
+		}
+		else if (message.has_scram_client_final())
+		{
+			LOG("[network] Received SCRAM-SHA-256 client-final");
+			manage_scram_client_final(connection, message.scram_client_final());
+		}
+		else if (connection.isAuthenticated() == false)
+		{
+			ERR_USER("Request from not authenticated client, close connection");
+		}
+		else if (message.has_file())
 		{
 			LOG("[network] Received file request for " + message.file().name());
 			manage_file(connection, message.file().name(), message.file().crc());
@@ -276,15 +524,6 @@ int parse_incoming_data(Connection &connection,
 				const pb::FileReq &fileReq = message.file_req_list().file(i);
 				manage_file(connection, fileReq.name(), fileReq.crc());
 			}
-		}
-		else if (message.has_login())
-		{
-			LOG("[network] Received login request for user " + message.login().user());
-			manage_login(connection, message.login());
-		}
-		else if (connection.isConnected() == false)
-		{
-			ERR_USER("Request from not authenticated client, close connection");
 		}
 		else if (message.has_start())
 		{

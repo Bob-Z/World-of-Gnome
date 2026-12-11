@@ -14,7 +14,7 @@
 
 ## Requirements (typical)
 
-Build deps (names vary by distro): CMake, Ninja (or Make), a C++17 toolchain, pkg-config, SDL2/SDL2_net/SDL2_mixer/SDL2_ttf, Lua 5.5 (or compatible per CMake fallbacks in some parts), Protobuf, nlohmann-json, FFmpeg dev libs, libpng, libzip, libgif, plus the git submodule `code/sdl_item`.
+Build deps (names vary by distro): CMake, Ninja (or Make), a C++17 toolchain, pkg-config, SDL2/SDL2_net/SDL2_mixer/SDL2_ttf, Lua 5.5 (or compatible per CMake fallbacks in some parts), Protobuf, nlohmann-json, OpenSSL (libcrypto), ICU (`icu-uc`, for SASLprep), FFmpeg dev libs, libpng, libzip, libgif, plus the git submodule `code/sdl_item`.
 
 Initialize submodules after clone:
 
@@ -52,6 +52,12 @@ Default port is **42520** (see `code/common/const.h`). Useful flags: `-o <port>`
 ```
 
 Common flags: `-o <port>`, `-p <password>`, `-c <character>`, `-a` (auto-login). The client needs a display for normal play; see headless testing below.
+
+### Login authentication
+
+Login uses **SCRAM-SHA-256** (no channel binding). The password is not sent over the network; the client and server exchange a fresh challenge and a proof. Accounts in `passwd/<user>` contain a per-user salt, iteration count, `stored_key`, and `server_key`, rather than a reusable password. Existing `{"password": "..."}` files are converted automatically on that user's first login. A legacy `password` value can also be used to create a verifier, but it is removed from the account JSON after a successful conversion.
+
+SCRAM protects the reusable password from passive disclosure. It does **not** encrypt the rest of the game traffic or provide active-man-in-the-middle protection without TLS channel binding; transport encryption is still required for a hostile network.
 
 ## Testing
 

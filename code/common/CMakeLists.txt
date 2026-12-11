@@ -25,6 +25,11 @@ include_directories(${LUA_INCLUDE_DIR})
 include(FindProtobuf)
 find_package(Protobuf REQUIRED)
 
+# SCRAM-SHA-256 cryptographic primitives and SASLprep
+find_package(OpenSSL REQUIRED)
+pkg_search_module(ICU REQUIRED icu-uc)
+include_directories(${ICU_INCLUDE_DIRS})
+
 # for generated protobuf
 include_directories(${CMAKE_BINARY_DIR}/common/proto)
 
@@ -56,6 +61,7 @@ add_library(
 	Network/Connection.cpp
 	Network/network.cpp
 	RunningAction.cpp
+	ScramSha256.cpp
 	Serializer.cpp
 	Selection.cpp
 	util.cpp
@@ -68,4 +74,6 @@ target_link_libraries (${PROJECT_NAME} PRIVATE
 	${SDL2_LIBRARIES}
 	${SDL2NET_LIBRARIES}
 	nlohmann_json::nlohmann_json
+	OpenSSL::Crypto
+	${ICU_LIBRARIES}
 )

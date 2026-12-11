@@ -40,6 +40,6 @@ bool file_copy(const std::string &src_table, const std::string &src_name,
 int file_create_directory(const std::string &p_rFullName);
 int file_delete(const std::string &table, const std::string &filename);
 Uint32 file_get_timestamp(const char *p_pTable, const char *p_pFilename);
-void file_write(const std::string &filePath, const std::string &data);
+bool file_write(const std::string &filePath, const std::string &data);
 
 #endif

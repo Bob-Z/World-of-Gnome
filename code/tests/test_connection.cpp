@@ -60,6 +60,25 @@ static void test_enqueue_after_disconnect()
 	CHECK(connection.isConnected() == false);
 }
 
+static void test_transport_and_authentication_are_distinct()
+{
+	Connection connection;
+	CHECK(connection.isConnected() == false);
+	CHECK(connection.isAuthenticated() == false);
+
+	connection.setConnected(true);
+	CHECK(connection.isConnected() == true);
+	CHECK(connection.isAuthenticated() == false);
+
+	connection.setAuthenticated(true);
+	CHECK(connection.isAuthenticated() == true);
+
+	connection.setConnected(false);
+	CHECK(connection.isAuthenticated() == true);
+	connection.disconnect();
+	CHECK(connection.isAuthenticated() == false);
+}
+
 int main()
 {
 	if (SDLNet_Init() < 0)
@@ -70,6 +89,7 @@ int main()
 
 	test_disconnect_joins_workers();
 	test_enqueue_after_disconnect();
+	test_transport_and_authentication_are_distinct();
 
 	SDLNet_Quit();
 

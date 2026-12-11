@@ -36,8 +36,12 @@ void network_init(Uint16 port);
 void network_server_stop();
 void network_send_popup(const std::string & p_rCtxId, const std::vector<std::string> & p_rPopupData);
 void network_broadcast_effect(EffectType p_Type, const std::string & p_TargetId, const std::vector<std::string> & p_Param);
-void network_send_login_ok(Connection & connection, const std::string & dataToken);
+void network_send_login_ok(Connection & connection, const std::string & dataToken,
+		const std::string & serverSignature);
 void network_send_login_nok(Connection & connection);
+void network_scram_server_disconnect(Connection & connection);
+void network_send_scram_server_first(Connection & connection,
+		const std::string & nonce, const std::string & salt, unsigned int iterations);
 std::string network_generate_data_token();
 void network_register_data_connection(Connection & connection);
 void network_unregister_data_connection(Connection & connection);

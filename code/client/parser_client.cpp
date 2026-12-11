@@ -44,6 +44,13 @@
  **************************************/
 static int manage_login_ok(Connection & connection, const pb::LoginOk & login_ok)
 {
+	if (network_scram_verify_server_final(connection, login_ok.server_signature()) == false)
+	{
+		ERR_USER("[network] SCRAM server verification failed");
+		scr_login_login_nok();
+		return false;
+	}
+
 	connection.setDataToken(login_ok.data_token());
 	if (network_open_data_connection(connection) == false)
 	{
@@ -66,6 +73,7 @@ static int manage_login_nok(Connection & connection, const pb::LoginNok & login_
 	// Keep the connection marked as connected: the TCP socket stays open so
 	// the user can retry from the LOGIN screen. The next LOGIN message on
 	// this connection replaces the failed attempt.
+	network_scram_clear(connection);
 	ERR_USER("Check your login and password (they are case sensitive)");
 	scr_login_login_nok();
 
@@ -214,6 +222,17 @@ int parse_incoming_data(Connection & connection, const std::string & serializedD
 		{
 			LOG("[network] Received login NOK for user " + connection.getUserName());
 			manage_login_nok(connection, message.login_nok());
+		}
+		else if (message.has_scram_server_first())
+		{
+			LOG("[network] Received SCRAM-SHA-256 server-first");
+			if (network_scram_server_first(connection,
+					message.scram_server_first().nonce(),
+					message.scram_server_first().salt(),
+					message.scram_server_first().iterations()) == false)
+			{
+				scr_login_login_nok();
+			}
 		}
 		else if (message.has_playable_character())
 		{

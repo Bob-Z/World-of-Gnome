@@ -63,6 +63,8 @@ public:
 
 	bool isConnected() const;
 	void setConnected(bool connected);
+	bool isAuthenticated() const;
+	void setAuthenticated(bool authenticated);
 	const std::atomic<bool> * connectedFlag() const;
 
 	std::string getUserName() const;
@@ -99,9 +101,10 @@ private:
 	mutable Lock m_lockDataToken;
 	std::string m_dataToken;
 
-	// User logged with the correct password, or NPC activated. Written from
-	// the GUI thread and read/written by the network threads.
+	// Transport connection. Written from the GUI thread and read/written by
+	// network threads. Authentication is tracked separately.
 	std::shared_ptr<std::atomic<bool> > m_connected;
+	std::atomic<bool> m_authenticated;
 
 	std::thread::id m_socketReader;
 	std::thread::id m_socketDataReader;

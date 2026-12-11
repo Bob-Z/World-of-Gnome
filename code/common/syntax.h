@@ -30,7 +30,17 @@ static const std::string USERS_CHARACTER_LIST
 static const std::string PASSWD_TABLE
 { "passwd" };
 static const std::string PASSWD_KEY_PASSWORD
-{ "password" };
+{ "password" }; // legacy plaintext key, migrated on first login
+static const std::string PASSWD_KEY_SCRAM
+{ "scram_sha256" };
+static const std::string PASSWD_KEY_SCRAM_SALT
+{ "salt" };
+static const std::string PASSWD_KEY_SCRAM_ITERATIONS
+{ "iterations" };
+static const std::string PASSWD_KEY_SCRAM_STORED_KEY
+{ "stored_key" };
+static const std::string PASSWD_KEY_SCRAM_SERVER_KEY
+{ "server_key" };
 
 static const std::string ATTRIBUTE_GROUP
 { "attribute" };

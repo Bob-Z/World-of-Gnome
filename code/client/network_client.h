@@ -25,11 +25,11 @@
 
 class Connection;
 
-void network_login(Connection & connection, const std::string & name, const std::string & password);
+bool network_login(Connection & connection, const std::string & name, const std::string & password);
 void network_request_start(Connection & connection, const std::string & id);
 void network_request_stop(Connection & connection);
 void network_request_character_creation(Connection & connection, const std::string & id, const std::string & name);
-void network_login(Connection & connection, const std::string & user_name, const std::string & password);
+bool network_login(Connection & connection, const std::string & user_name, const std::string & password);
 void network_request_playable_character_list(Connection & connection);
 void network_request_user_character_list(Connection & connection);
 void network_send_action(Connection & connection, const std::string & actionFile,
@@ -37,6 +37,13 @@ void network_send_action(Connection & connection, const std::string & actionFile
 void network_send_action_stop(Connection & connection, const std::string & actionFile);
 int network_connect(Connection & connection, const std::string & host_name, Uint16 port);
 int network_open_data_connection(Connection & connection);
+
+// SCRAM-SHA-256 login exchange. The reusable password is never serialized.
+bool network_scram_server_first(Connection & connection, const std::string & nonce,
+		const std::string & salt, unsigned int iterations);
+bool network_scram_verify_server_final(Connection & connection,
+		const std::string & serverSignature);
+void network_scram_clear(Connection & connection);
 // Join the receive threads so no thread touches global state during shutdown.
 void network_wait_threads();
 

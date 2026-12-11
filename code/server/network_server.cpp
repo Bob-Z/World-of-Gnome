@@ -287,6 +287,8 @@ static void new_connection(TCPsocket socket)
 		}
 	}
 
+	network_scram_server_disconnect(connection);
+
 	if (dataBound == true)
 	{
 		connection.setSocket(0);
@@ -618,13 +620,29 @@ Connection * network_find_connection_by_data_token(const std::string & token)
 }
 
 /*****************************************************************************/
-void network_send_login_ok(Connection & connection, const std::string & dataToken)
+void network_send_login_ok(Connection & connection, const std::string & dataToken,
+		const std::string & serverSignature)
 {
 	pb::ServerMessage message;
 	message.mutable_login_ok()->set_data_token(dataToken);
+	message.mutable_login_ok()->set_server_signature(serverSignature);
 	std::string serialized_data = message.SerializeAsString();
 
 	LOG("[network] Send LOGIN OK");
+	network_send_command(connection, serialized_data, false);
+}
+
+/*****************************************************************************/
+void network_send_scram_server_first(Connection & connection,
+		const std::string & nonce, const std::string & salt, unsigned int iterations)
+{
+	pb::ServerMessage message;
+	message.mutable_scram_server_first()->set_nonce(nonce);
+	message.mutable_scram_server_first()->set_salt(salt);
+	message.mutable_scram_server_first()->set_iterations(iterations);
+	const std::string serialized_data = message.SerializeAsString();
+
+	LOG("[network] Send SCRAM-SHA-256 server-first");
 	network_send_command(connection, serialized_data, false);
 }
 
