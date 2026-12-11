@@ -5,6 +5,7 @@ set(VERSION 0.0.0)
 
 enable_language(CXX)
 set (CMAKE_CXX_STANDARD 17)
+add_compile_options(-Werror)
 set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -Wall -fPIC -g -O0")
 set(CMAKE_CXX_FLAGS_DEBUG "${CMAKE_CXX_FLAGS_DEBUG} -Wall -fPIC -g -O0")
 set(CMAKE_CXX_FLAGS_RELWITHDEBINFO "${CMAKE_CXX_FLAGS_RELWITHDEBINFO} -Wall -fPIC")
