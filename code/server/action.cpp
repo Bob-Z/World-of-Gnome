@@ -82,7 +82,7 @@ using SelectionStringGetter = const std::string& (Context::*)() const;
 using SelectionIntGetter = int (Context::*)() const;
 using SelectionStringSetter = void (Context::*)(const std::string&);
 
-static int l_character_get_selection_string(lua_State *L, const SelectionStringGetter getter)
+static int l_character_get_selection_string(lua_State *L, const SelectionStringGetter & getter)
 {
 	Context *target = lua_find_context(luaL_checkstring(L, -1));
 	if (target == nullptr)
