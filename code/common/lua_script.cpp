@@ -59,6 +59,7 @@ int execute_script(lua_State* lua_vm, const std::string & script, const std::vec
 	{
 		ERR("Error calling lua_pcall: " + std::string(lua_tostring(lua_vm, -1)));
 		lua_pop(lua_vm, 1);
+		return -1;
 	}
 
 	// push f function on LUA VM stack

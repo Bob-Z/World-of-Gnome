@@ -66,6 +66,23 @@ static std::string sfx;
 static bool isMusicPlaying = false;
 
 /*****************************************************************************/
+template<typename Anim>
+static void align_sprite_on_tile(int &x, int &y, const Align align,
+		const Anim &anim, const layer_t &layer, const double zoom)
+{
+	if (align == Align::CENTER)
+	{
+		x -= ((anim.getWidth() * layer.map_zoom * zoom) - layer.tile_width) / 2;
+		y -= ((anim.getHeight() * layer.map_zoom * zoom) - layer.tile_height) / 2;
+	}
+	else if (align == Align::LOWER)
+	{
+		x -= ((anim.getWidth() * layer.map_zoom * zoom) - layer.tile_width) / 2;
+		y -= (anim.getHeight() * layer.map_zoom * zoom) - layer.tile_height;
+	}
+}
+
+/*****************************************************************************/
 int scr_play_get_current_x()
 {
 	return currentMapX;
@@ -320,20 +337,7 @@ static void set_up_sprite(Context *ctx, ItemArray &itemArray)
 	int align = 0;
 	entry_read_int(CHARACTER_TABLE, ctx->getId(), &align, { CHARACTER_KEY_ALIGN });
 	Align spriteAlign = static_cast<Align>(align);
-	if (spriteAlign == Align::CENTER)
-	{
-		px -= ((animArray[0]->getWidth() * defaultLayer->map_zoom * zoom)
-				- defaultLayer->tile_width) / 2;
-		py -= ((animArray[0]->getHeight() * defaultLayer->map_zoom * zoom)
-				- defaultLayer->tile_height) / 2;
-	}
-	if (spriteAlign == Align::LOWER)
-	{
-		px -= ((animArray[0]->getWidth() * defaultLayer->map_zoom * zoom)
-				- defaultLayer->tile_width) / 2;
-		py -= (animArray[0]->getHeight() * defaultLayer->map_zoom * zoom)
-				- defaultLayer->tile_height;
-	}
+	align_sprite_on_tile(px, py, spriteAlign, *animArray[0], *defaultLayer, zoom);
 
 	// Add Y offset
 	int spriteOffsetY = 0;
@@ -537,20 +541,7 @@ static void collect_item(int layerIndex, std::vector<MapDrawJob> &jobs)
 		int sortY = y;
 		int sortX = x;
 		// Align on tile
-		if (spriteAlign == Align::CENTER)
-		{
-			x -= ((anim->getWidth() * defaultLayer->map_zoom)
-					- defaultLayer->tile_width) / 2;
-			y -= ((anim->getHeight() * defaultLayer->map_zoom)
-					- defaultLayer->tile_height) / 2;
-		}
-		if (spriteAlign == Align::LOWER)
-		{
-			x -= ((anim->getWidth() * defaultLayer->map_zoom)
-					- defaultLayer->tile_width) / 2;
-			y -= (anim->getHeight() * defaultLayer->map_zoom)
-					- defaultLayer->tile_height;
-		}
+		align_sprite_on_tile(x, y, spriteAlign, *anim, *defaultLayer, 1.0);
 
 		y += spriteOffsetY;
 

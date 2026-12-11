@@ -93,6 +93,14 @@ static bool groupExists(DataManager &dm, const std::string &table, const std::st
 }
 
 /*****************************************************************************/
+static std::string make_group_tag(const int index)
+{
+	char tag[16];
+	sprintf(tag, "A%05x", index);
+	return std::string(tag);
+}
+
+/*****************************************************************************/
 static std::string __get_unused_group_on_path(const std::string &table, const std::string &file,
 		const std::vector<std::string> &path)
 {
@@ -100,12 +108,10 @@ static std::string __get_unused_group_on_path(const std::string &table, const st
 
 	for (int index = 0;; index++)
 	{
-		char tag[16];
-		sprintf(tag, "A%05x", index);
-
+		const std::string tag = make_group_tag(index);
 		if (!containsKey(dm, table, file, path, tag))
 		{
-			return std::string(tag);
+			return tag;
 		}
 	}
 }
@@ -118,9 +124,7 @@ static std::string __get_unused_group(const std::string &table, const std::strin
 
 	for (int index = 0;; index++)
 	{
-		char tag[16];
-		sprintf(tag, "A%05x", index);
-
+		const std::string tag = make_group_tag(index);
 		if (groupExists(dm, table, file, path)
 				&& containsKey(dm, table, file, path, tag))
 		{
@@ -132,7 +136,7 @@ static std::string __get_unused_group(const std::string &table, const std::strin
 
 		if (dm.set(table, file, fullPath, json::object()))
 		{
-			return std::string(tag);
+			return tag;
 		}
 	}
 }
@@ -351,8 +355,6 @@ int entry_remove_group(const std::string &table, const std::string &file, const 
 std::string entry_get_unused_list_entry(const std::string &table, const std::string &file,
 		const std::vector<std::string> &path)
 {
-	char tag[16];
-
 	DataManager &dm = getDataManager();
 
 	std::vector<std::string> list;
@@ -363,11 +365,12 @@ std::string entry_get_unused_list_entry(const std::string &table, const std::str
 	{
 	}
 
+	std::string tag;
 	int index = 0;
 	for (;; index++)
 	{
-		sprintf(tag, "A%05x", index);
-		if (std::find(list.begin(), list.end(), std::string(tag)) == list.end())
+		tag = make_group_tag(index);
+		if (std::find(list.begin(), list.end(), tag) == list.end())
 		{
 			break;
 		}
@@ -382,7 +385,7 @@ std::string entry_get_unused_list_entry(const std::string &table, const std::str
 		return std::string();
 	}
 
-	return std::string(tag);
+	return tag;
 }
 
 /*****************************************************************************/
