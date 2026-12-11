@@ -36,24 +36,81 @@ DataManager::~DataManager()
 }
 
 /*****************************************************************************/
+json &DataManager::resolvePath(json &root, const std::vector<std::string> &path)
+{
+	json *node = &root;
+	for (const auto &res : path)
+	{
+		node = &node->at(res);
+	}
+	return *node;
+}
+
+/*****************************************************************************/
+const json &DataManager::resolvePath(const json &root, const std::vector<std::string> &path)
+{
+	const json *node = &root;
+	for (const auto &res : path)
+	{
+		node = &node->at(res);
+	}
+	return *node;
+}
+
+/*****************************************************************************/
+json &DataManager::resolveOrCreatePath(json &root, const std::vector<std::string> &path)
+{
+	json *node = &root;
+	for (const auto &res : path)
+	{
+		if (!node->is_object() || !node->contains(res))
+		{
+			(*node)[res] = json::object();
+		}
+		node = &(*node)[res];
+	}
+	return *node;
+}
+
+/*****************************************************************************/
+json &DataManager::resolveParentPath(json &root, const std::vector<std::string> &path)
+{
+	json *node = &root;
+	for (size_t i = 0; i + 1 < path.size(); i++)
+	{
+		node = &node->at(path[i]);
+	}
+	return *node;
+}
+
+/*****************************************************************************/
+const json &DataManager::resolvePathChecked(const json &root,
+		const std::vector<std::string> &path,
+		const std::string &table, const std::string &file)
+{
+	const json *node = &root;
+	for (const auto &res : path)
+	{
+		// Avoid raising a json exception (and noisy ERR log) when the
+		// file/value is not loaded yet (null).
+		if (node->is_null())
+		{
+			throw std::out_of_range("JSON null on table: \"" + table
+					+ "\", file: \"" + file + "\"");
+		}
+		node = &node->at(res);
+	}
+	return *node;
+}
+
+/*****************************************************************************/
 void DataManager::add(const std::string & table, const std::string & file, const std::vector<std::string> & resource, const std::string & toAdd)
 {
-	std::string filePath = getFilePath(table, file);
-
-	LockGuard guard(m_poolLock);
-
-	json &jsonFile = getJson(filePath);
+	LockedJson locked(*this, table, file);
 
 	try
 	{
-		json *reference = &jsonFile;
-
-		for (auto & res : resource)
-		{
-			reference = &reference->at(res);
-		}
-
-		reference->push_back(toAdd);
+		resolvePath(locked.value(), resource).push_back(toAdd);
 	} catch (json::exception& e)
 	{
 		ERR("JSON : " + std::string(e.what()));
@@ -64,29 +121,20 @@ void DataManager::add(const std::string & table, const std::string & file, const
 		throw;
 	}
 
-	file_write(filePath, jsonFile.dump(2));
+	file_write(locked.filePath(), locked.value().dump(2));
 }
 
 /*****************************************************************************/
 std::vector<std::string> DataManager::getKeys(const std::string & table,
 		const std::string & file, const std::vector<std::string> & resourcePath)
 {
-	const std::string filePath = getFilePath(table, file);
-
-	LockGuard guard(m_poolLock);
-
-	json &jsonFile = getJson(filePath);
-
-	json *reference = &jsonFile;
-	for (auto & res : resourcePath)
-	{
-		reference = &(reference->at(res));
-	}
+	LockedJson locked(*this, table, file);
+	const json &node = resolvePath(locked.value(), resourcePath);
 
 	std::vector<std::string> keys;
-	if (reference->is_object())
+	if (node.is_object())
 	{
-		for (auto it = reference->begin(); it != reference->end(); ++it)
+		for (auto it = node.begin(); it != node.end(); ++it)
 		{
 			keys.push_back(it.key());
 		}
@@ -124,12 +172,7 @@ bool DataManager::has(const std::string & table, const std::string & file,
 			jsonFile = &loadJsonFile(filePath);
 		}
 
-		json *reference = jsonFile;
-		for (auto & res : resourcePath)
-		{
-			reference = &(reference->at(res));
-		}
-
+		resolvePath(*jsonFile, resourcePath);
 		return true;
 	} catch (...)
 	{
@@ -141,11 +184,7 @@ bool DataManager::has(const std::string & table, const std::string & file,
 bool DataManager::erase(const std::string & table, const std::string & file,
 		const std::vector<std::string> & resourcePath)
 {
-	const std::string filePath = getFilePath(table, file);
-
-	LockGuard guard(m_poolLock);
-
-	json &jsonFile = getJson(filePath);
+	LockedJson locked(*this, table, file);
 
 	try
 	{
@@ -154,16 +193,12 @@ bool DataManager::erase(const std::string & table, const std::string & file,
 			return false;
 		}
 
-		json *reference = &jsonFile;
-		for (size_t i = 0; i + 1 < resourcePath.size(); i++)
-		{
-			reference = &(reference->at(resourcePath[i]));
-		}
-
-		const bool erased = reference->erase(resourcePath.back()) > 0;
+		json &jsonFile = locked.value();
+		json &parent = resolveParentPath(jsonFile, resourcePath);
+		const bool erased = parent.erase(resourcePath.back()) > 0;
 		if (erased)
 		{
-			file_write(filePath, jsonFile.dump(2));
+			file_write(locked.filePath(), jsonFile.dump(2));
 		}
 
 		return erased;

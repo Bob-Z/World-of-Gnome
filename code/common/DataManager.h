@@ -25,6 +25,7 @@
 #include "file.h"
 #include "log.h"
 #include <nlohmann/json.hpp>
+#include <stdexcept>
 #include <string>
 #include <unordered_map>
 #include <vector>
@@ -48,24 +49,10 @@ public:
 	{
 		try
 		{
-			std::string filePath = getFilePath(table, file);
-
-			LockGuard guard(m_poolLock);
-
-			const json *node = &getJson(filePath);
-
-			for (const auto &res : resourcePath)
-			{
-				// Avoid raising a json exception (and noisy ERR log) when the
-				// file/value is not loaded yet (null).
-				if (node->is_null())
-				{
-					throw std::out_of_range("JSON null on table: \"" + table + "\", file: \"" + file + "\"");
-				}
-				node = &node->at(res);
-			}
-
-			return node->get<T>();
+			LockedJson locked(*this, table, file);
+			const json &node = resolvePathChecked(locked.value(), resourcePath,
+					table, file);
+			return node.get<T>();
 		} catch (json::exception &e)
 		{
 			ERR("JSON error on table: \"" + table + "\", file: \"" + file + "\" : " + std::string(e.what()));
@@ -99,18 +86,8 @@ public:
 	{
 		try
 		{
-			std::string filePath = getFilePath(table, file);
-
-			LockGuard guard(m_poolLock);
-
-			const json *node = &getJson(filePath);
-
-			for (auto &res : resourcePath)
-			{
-				node = &node->at(res);
-			}
-
-			out = node->get<T>();
+			LockedJson locked(*this, table, file);
+			out = resolvePath(locked.value(), resourcePath).get<T>();
 			return true;
 		} catch (...)
 		{
@@ -143,6 +120,34 @@ protected:
 	virtual void requestMissingFile(const std::string &filePath);
 
 private:
+	// Owns the pool lock and the JSON file for the duration of an operation.
+	class LockedJson
+	{
+	public:
+		LockedJson(DataManager &dm, const std::string &table, const std::string &file)
+			: m_guard(dm.m_poolLock),
+			  m_filePath(dm.getFilePath(table, file)),
+			  m_json(dm.getJson(m_filePath))
+		{
+		}
+
+		json & value() { return m_json; }
+		const std::string & filePath() const { return m_filePath; }
+
+	private:
+		LockGuard m_guard;
+		std::string m_filePath;
+		json &m_json;
+	};
+
+	static json &resolvePath(json &root, const std::vector<std::string> &path);
+	static const json &resolvePath(const json &root, const std::vector<std::string> &path);
+	static json &resolveOrCreatePath(json &root, const std::vector<std::string> &path);
+	static json &resolveParentPath(json &root, const std::vector<std::string> &path);
+	static const json &resolvePathChecked(const json &root,
+			const std::vector<std::string> &path,
+			const std::string &table, const std::string &file);
+
 	json& loadJsonFile(const std::string &filePath);
 
 	std::unordered_map<std::string, json> m_jsonPool;
@@ -155,28 +160,14 @@ template<typename T>
 inline bool DataManager::set(const std::string & table, const std::string & file,
 		const std::vector<std::string> & resourcePath, const T & value)
 {
-	const std::string filePath = getFilePath(table, file);
-
-	LockGuard guard(m_poolLock);
-
-	json &jsonFile = getJson(filePath);
+	LockedJson locked(*this, table, file);
 
 	try
 	{
-		json *reference = &jsonFile;
+		json &jsonFile = locked.value();
+		resolveOrCreatePath(jsonFile, resourcePath) = value;
 
-		for (auto & res : resourcePath)
-		{
-			if (!reference->is_object() || !reference->contains(res))
-			{
-				(*reference)[res] = json::object();
-			}
-			reference = &((*reference)[res]);
-		}
-
-		*reference = value;
-
-		file_write(filePath, jsonFile.dump(2));
+		file_write(locked.filePath(), jsonFile.dump(2));
 		return true;
 	} catch (json::exception& e)
 	{
