@@ -175,6 +175,33 @@ ByteArray32 saltedPassword(const std::string & password,
 	return output;
 }
 
+/*****************************************************************************/
+struct DerivedKeys
+{
+	ByteArray32 clientKey {};
+	ByteArray32 storedKey {};
+	ByteArray32 serverKey {};
+
+	~DerivedKeys()
+	{
+		OPENSSL_cleanse(clientKey.data(), clientKey.size());
+		OPENSSL_cleanse(storedKey.data(), storedKey.size());
+		OPENSSL_cleanse(serverKey.data(), serverKey.size());
+	}
+};
+
+DerivedKeys deriveVerifierKeys(const std::string &password,
+		const std::vector<std::uint8_t> &salt, std::uint32_t iterations)
+{
+	ByteArray32 salted = saltedPassword(password, salt, iterations);
+	DerivedKeys keys;
+	keys.clientKey = hmacSha256(salted, CLIENT_KEY);
+	keys.storedKey = sha256(keys.clientKey.data(), keys.clientKey.size());
+	keys.serverKey = hmacSha256(salted, SERVER_KEY);
+	OPENSSL_cleanse(salted.data(), salted.size());
+	return keys;
+}
+
 bool constantTimeEqual(const std::uint8_t * left, const std::uint8_t * right,
 		std::size_t length)
 {
@@ -355,6 +382,47 @@ std::vector<std::uint8_t> base64Decode(const std::string & data)
 	return output;
 }
 
+/*****************************************************************************/
+std::vector<std::uint8_t> decodeSalt(const std::string &saltBase64)
+{
+	std::vector<std::uint8_t> salt;
+	try
+	{
+		salt = base64Decode(saltBase64);
+	}
+	catch (const std::invalid_argument &)
+	{
+		throw std::invalid_argument("SCRAM salt is not valid base64");
+	}
+	if (salt.empty())
+	{
+		throw std::invalid_argument("SCRAM salt is empty");
+	}
+	return salt;
+}
+
+std::vector<std::uint8_t> decodeKey(const std::string &value, const char *name)
+{
+	std::vector<std::uint8_t> key = base64Decode(value);
+	if (key.size() != KEY_SIZE)
+	{
+		throw std::invalid_argument(std::string("SCRAM ") + name
+				+ " has invalid length");
+	}
+	return key;
+}
+
+std::string clientFinalWithoutProof(const std::string &combinedNonce)
+{
+	return std::string("c=") + CHANNEL_BINDING_BASE64 + ",r=" + combinedNonce;
+}
+
+std::string buildAuthMessage(const std::string &clientFirstBare,
+		const std::string &serverFirst, const std::string &clientFinal)
+{
+	return clientFirstBare + "," + serverFirst + "," + clientFinal;
+}
+
 std::string saslPrepare(const std::string & input)
 {
 	if (input.empty())
@@ -424,21 +492,13 @@ Verifier makeVerifierWithSalt(const std::string & password,
 	}
 
 	const std::string preparedPassword = saslPrepare(password);
-	ByteArray32 salted = saltedPassword(preparedPassword, salt, iterations);
-	ByteArray32 clientKey = hmacSha256(salted, CLIENT_KEY);
-	ByteArray32 storedKey = sha256(clientKey.data(), clientKey.size());
-	ByteArray32 serverKey = hmacSha256(salted, SERVER_KEY);
+	const DerivedKeys keys = deriveVerifierKeys(preparedPassword, salt, iterations);
 
 	Verifier verifier;
 	verifier.salt = base64Encode(salt.data(), salt.size());
 	verifier.iterations = iterations;
-	verifier.storedKey = base64Encode(storedKey.data(), storedKey.size());
-	verifier.serverKey = base64Encode(serverKey.data(), serverKey.size());
-
-	OPENSSL_cleanse(salted.data(), salted.size());
-	OPENSSL_cleanse(clientKey.data(), clientKey.size());
-	OPENSSL_cleanse(storedKey.data(), storedKey.size());
-	OPENSSL_cleanse(serverKey.data(), serverKey.size());
+	verifier.storedKey = base64Encode(keys.storedKey.data(), keys.storedKey.size());
+	verifier.serverKey = base64Encode(keys.serverKey.data(), keys.serverKey.size());
 	return verifier;
 }
 
@@ -500,47 +560,26 @@ std::string ClientSession::clientFinalProof(const std::string & combinedNonce,
 	}
 	validateIterations(iterations);
 
-	std::vector<std::uint8_t> salt;
-	try
-	{
-		salt = base64Decode(saltBase64);
-	}
-	catch (const std::invalid_argument &)
-	{
-		throw std::invalid_argument("SCRAM salt is not valid base64");
-	}
-	if (salt.empty())
-	{
-		throw std::invalid_argument("SCRAM salt is empty");
-	}
+	const std::vector<std::uint8_t> salt = decodeSalt(saltBase64);
 
 	serverFirst_ = "r=" + combinedNonce + ",s=" + saltBase64
 			+ ",i=" + std::to_string(iterations);
-	clientFinalWithoutProof_ = std::string("c=") + CHANNEL_BINDING_BASE64
-			+ ",r=" + combinedNonce;
-	authMessage_ = clientFirstBare_ + "," + serverFirst_ + ","
-			+ clientFinalWithoutProof_;
+	clientFinalWithoutProof_ = clientFinalWithoutProof(combinedNonce);
+	authMessage_ = buildAuthMessage(clientFirstBare_, serverFirst_,
+			clientFinalWithoutProof_);
 
-	ByteArray32 salted = saltedPassword(password_, salt, iterations);
-	ByteArray32 clientKey = hmacSha256(salted, CLIENT_KEY);
-	ByteArray32 storedKey = sha256(clientKey.data(), clientKey.size());
-	ByteArray32 clientSignature = hmacSha256(storedKey, authMessage_);
-	ByteArray32 serverKey = hmacSha256(salted, SERVER_KEY);
-	expectedServerSignature_ = hmacSha256(serverKey, authMessage_);
+	const DerivedKeys keys = deriveVerifierKeys(password_, salt, iterations);
+	ByteArray32 clientSignature = hmacSha256(keys.storedKey, authMessage_);
+	expectedServerSignature_ = hmacSha256(keys.serverKey, authMessage_);
 	expectedServerSignatureValid_ = true;
 
 	std::array<std::uint8_t, KEY_SIZE> clientProof {};
 	for (std::size_t i = 0; i < KEY_SIZE; ++i)
 	{
-		clientProof[i] = clientKey[i] ^ clientSignature[i];
+		clientProof[i] = keys.clientKey[i] ^ clientSignature[i];
 	}
 
-	OPENSSL_cleanse(salted.data(), salted.size());
-	OPENSSL_cleanse(clientKey.data(), clientKey.size());
-	OPENSSL_cleanse(storedKey.data(), storedKey.size());
 	OPENSSL_cleanse(clientSignature.data(), clientSignature.size());
-	OPENSSL_cleanse(serverKey.data(), serverKey.size());
-
 	const std::string proofBase64 = base64Encode(clientProof.data(), clientProof.size());
 	OPENSSL_cleanse(clientProof.data(), clientProof.size());
 	return proofBase64;
@@ -555,11 +594,8 @@ bool ClientSession::verifyServerFinal(const std::string & serverSignatureBase64)
 
 	try
 	{
-		const std::vector<std::uint8_t> serverSignature = base64Decode(serverSignatureBase64);
-		if (serverSignature.size() != KEY_SIZE)
-		{
-			return false;
-		}
+		const std::vector<std::uint8_t> serverSignature =
+				decodeKey(serverSignatureBase64, "server signature");
 		return constantTimeEqual(serverSignature,
 				std::vector<std::uint8_t>(expectedServerSignature_.begin(),
 						expectedServerSignature_.end()));
@@ -597,18 +633,12 @@ ServerSession::ServerSession(const std::string & user,
 	serverFirst_ = "r=" + combinedNonce_ + ",s=" + saltBase64_
 			+ ",i=" + std::to_string(iterations_);
 
-	const std::vector<std::uint8_t> salt = base64Decode(saltBase64_);
-	if (salt.empty())
-	{
-		throw std::invalid_argument("SCRAM salt is empty");
-	}
+	decodeSalt(saltBase64_);
 
-	const std::vector<std::uint8_t> storedKey = base64Decode(verifier.storedKey);
-	const std::vector<std::uint8_t> serverKey = base64Decode(verifier.serverKey);
-	if (storedKey.size() != KEY_SIZE || serverKey.size() != KEY_SIZE)
-	{
-		throw std::invalid_argument("SCRAM verifier key has invalid length");
-	}
+	const std::vector<std::uint8_t> storedKey =
+			decodeKey(verifier.storedKey, "stored key");
+	const std::vector<std::uint8_t> serverKey =
+			decodeKey(verifier.serverKey, "server key");
 	std::copy(storedKey.begin(), storedKey.end(), storedKey_.begin());
 	std::copy(serverKey.begin(), serverKey.end(), serverKey_.begin());
 }
@@ -650,21 +680,16 @@ bool ServerSession::verifyClientFinal(const std::string & combinedNonce,
 	std::vector<std::uint8_t> clientProof;
 	try
 	{
-		clientProof = base64Decode(clientProofBase64);
+		clientProof = decodeKey(clientProofBase64, "client proof");
 	}
 	catch (const std::invalid_argument &)
 	{
 		return false;
 	}
-	if (clientProof.size() != KEY_SIZE)
-	{
-		return false;
-	}
 
-	const std::string clientFinalWithoutProof = std::string("c=")
-			+ CHANNEL_BINDING_BASE64 + ",r=" + combinedNonce_;
-	const std::string authMessage = clientFirstBare_ + "," + serverFirst_ + ","
-			+ clientFinalWithoutProof;
+	const std::string finalWithoutProof = clientFinalWithoutProof(combinedNonce_);
+	const std::string authMessage = buildAuthMessage(clientFirstBare_, serverFirst_,
+			finalWithoutProof);
 	const ByteArray32 clientSignature = hmacSha256(storedKey_, authMessage);
 
 	std::array<std::uint8_t, KEY_SIZE> recoveredClientKey {};

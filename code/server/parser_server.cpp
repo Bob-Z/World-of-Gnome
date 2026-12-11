@@ -77,6 +77,12 @@ void scramServerErase(Connection & connection)
 	scramServerSessions.erase(&connection);
 }
 
+void scramReset(Connection & connection)
+{
+	scramServerErase(connection);
+	connection.setAuthenticated(false);
+}
+
 json scramVerifierJson(const scram::Verifier & verifier)
 {
 	json result = json::object();
@@ -212,8 +218,7 @@ bool scramLoadVerifier(const std::string & user, scram::Verifier & verifier)
 void scramLoginReject(Connection & connection, const std::string & user,
 		const std::string & reason)
 {
-	scramServerErase(connection);
-	connection.setAuthenticated(false);
+	scramReset(connection);
 	ERR_USER("[network] " + reason + " for user " + user);
 	network_send_login_nok(connection);
 }
@@ -222,8 +227,7 @@ void scramLoginReject(Connection & connection, const std::string & user,
 
 void network_scram_server_disconnect(Connection & connection)
 {
-	scramServerErase(connection);
-	connection.setAuthenticated(false);
+	scramReset(connection);
 }
 
 /*****************************************************************************/
@@ -240,8 +244,7 @@ static void manage_scram_client_first(Connection &connection, const pb::Login &l
 		return;
 	}
 
-	scramServerErase(connection);
-	connection.setAuthenticated(false);
+	scramReset(connection);
 	if (user.empty())
 	{
 		scramLoginReject(connection, user, "Empty username");
