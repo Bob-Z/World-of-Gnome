@@ -79,10 +79,8 @@ int ChatEditBox::compose(ItemArray &itemArray, const int upperBorderHeight, cons
 		chatBoxHeight = TTF_FontHeight(m_font);
 	}
 
-	int screenWidth = 0;
 	int screenHeight = 0;
 	const SdlSize _sdlOutputSize_1 = sdl_get_output_size(screen_sdl_context());
-	screenWidth = _sdlOutputSize_1.w;
 	screenHeight = _sdlOutputSize_1.h;
 	int chatBoxY = screenHeight - lowerBorderHeight - chatBoxHeight;
 
