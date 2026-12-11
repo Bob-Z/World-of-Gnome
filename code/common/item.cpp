@@ -18,6 +18,7 @@
  */
 
 #include "Context.h"
+#include "item.h"
 #include "entry.h"
 #include "file.h"
 #include "network.h"
@@ -117,6 +118,42 @@ std::string item_is_resource(const std::string &inventory_id)
 	return my_template;
 }
 
+/*****************************************************
+  Read a string field from an item or from its resource template
+  *****************************************************/
+std::string item_get_string(const std::string &item_id, const std::string &key,
+		const std::string &defaultValue)
+{
+	const std::string my_template = item_is_resource(item_id);
+	const std::string &table = my_template.empty() ? ITEM_TABLE : ITEM_TEMPLATE_TABLE;
+	const std::string &entry = my_template.empty() ? item_id : my_template;
+
+	std::string value;
+	if (entry_read_string(table, entry, value, { key }) == false)
+	{
+		return defaultValue;
+	}
+	return value;
+}
+
+/*****************************************************
+  Read an integer field from an item or from its resource template
+  *****************************************************/
+int item_get_int(const std::string &item_id, const std::string &key,
+		const int defaultValue)
+{
+	const std::string my_template = item_is_resource(item_id);
+	const std::string &table = my_template.empty() ? ITEM_TABLE : ITEM_TEMPLATE_TABLE;
+	const std::string &entry = my_template.empty() ? item_id : my_template;
+
+	int value = 0;
+	if (entry_read_int(table, entry, &value, { key }) == false)
+	{
+		return defaultValue;
+	}
+	return value;
+}
+
 /*****************************
  return the quantity of a resource
  return -1 on error
@@ -170,23 +207,5 @@ int resource_set_quantity(Context *context, const std::string &item_id,
  *****************************/
 std::string item_get_name(const std::string &item_id)
 {
-	std::string my_template;
-	std::string name;
-
-	if ((my_template = item_is_resource(item_id)).empty() == false)
-	{
-		if (entry_read_string(ITEM_TEMPLATE_TABLE, my_template, name, { ITEM_NAME }) == true)
-		{
-			return name;
-		}
-	}
-	else
-	{
-		if (entry_read_string(ITEM_TABLE, item_id, name, { ITEM_NAME }) == true)
-		{
-			return name;
-		}
-	}
-
-	return std::string();
+	return item_get_string(item_id, ITEM_NAME);
 }

@@ -597,7 +597,6 @@ static void compose_equipment(Context *ctx, ItemArray &itemArray)
 	std::shared_ptr<SiAnim> anim2;
 	std::shared_ptr<SiAnim> anim3;
 
-	std::string mytemplate;
 #if 0
 	std::string name;
 #endif
@@ -687,30 +686,11 @@ static void compose_equipment(Context *ctx, ItemArray &itemArray)
 			}
 #endif
 			// Get its icon
-			mytemplate = item_is_resource(equippedName);
-
-			if (mytemplate.empty())
+			equippedIconName = item_get_string(equippedName, ITEM_ICON);
+			if (equippedIconName.empty())
 			{
-				try
-				{
-					equippedIconName = getDataManager().get<std::string>(
-							ITEM_TABLE, equippedName, { ITEM_ICON });
-				} catch (...)
-				{
-					ERR_DESIGN("Can't read object " + equippedName + "'s icon in equipment slot " + slot_list[index]);
-				}
-			}
-			else
-			{
-				try
-				{
-					equippedIconName = getDataManager().get<std::string>(
-							ITEM_TEMPLATE_TABLE, mytemplate,
-							{ ITEM_ICON });
-				} catch (...)
-				{
-					ERR_DESIGN("Can't read item " + equippedName + "'s icon in equipment slot " + mytemplate);
-				}
+				ERR_DESIGN("Can't read icon for item " + equippedName
+						+ " in equipment slot " + slot_list[index]);
 			}
 
 			if (equippedIconName.empty() == false)
@@ -772,31 +752,10 @@ static void compose_equipment(Context *ctx, ItemArray &itemArray)
 
 	if (inventory != "")
 	{
-		mytemplate = item_is_resource(inventory);
-
-		if (mytemplate.empty())
+		inventoryIconName = item_get_string(inventory, ITEM_ICON);
+		if (inventoryIconName.empty())
 		{
-			try
-			{
-				inventoryIconName = getDataManager().get<std::string>(
-						ITEM_TABLE, inventory, { ITEM_ICON });
-			} catch (...)
-			{
-				ERR_DESIGN("Can't read item " + inventory + "'s icon name");
-			}
-		}
-		else
-		{
-			try
-			{
-				inventoryIconName = getDataManager().get<std::string>(
-						ITEM_TEMPLATE_TABLE, mytemplate,
-						{ ITEM_ICON });
-			} catch (...)
-			{
-			ERR_DESIGN("Can't read item " + inventory + "'s icon name (template: " + mytemplate + ")");
-			}
-
+			ERR_DESIGN("Can't read item " + inventory + "'s icon name");
 		}
 
 		if (!inventoryIconName.empty())
@@ -941,72 +900,22 @@ static void compose_inventory(Context *ctx, ItemArray &itemArray)
 		inventoryArray.push_back(inventoryList[i]);
 	}
 
-	std::string label;
 	int x = 0;
 
 	for (auto &&inventoryId : inventoryArray)
 	{
-		std::string mytemplate = item_is_resource(inventoryId);
-
 		std::shared_ptr<SiAnim> anim;
-		std::string value;
-		if (mytemplate.empty())
+
+		// Icon is mandatory for now
+		const std::string iconName = item_get_string(inventoryId, ITEM_ICON);
+		if (iconName.empty())
 		{
-			// Icon is mandatory for now
-			if (entry_read_string(ITEM_TABLE, inventoryId, value, { ITEM_ICON }) == false)
-			{
-				continue;
-			}
-			// load image
-			anim = imageDB_get_anim(ctx, value);
-
-			if (entry_read_string(ITEM_TABLE, inventoryId, value, { ITEM_NAME }) == false)
-			{
-				label = inventoryId;
-			}
-			else
-			{
-				label = value;
-			}
-
-			if (entry_read_string(ITEM_TABLE, inventoryId, value, { ITEM_DESC }) == false)
-			{
-				description = "";
-			}
-			else
-			{
-				description = value;
-			}
+			continue;
 		}
-		else
-		{
-			// Icon is mandatory for now
-			if (entry_read_string(ITEM_TEMPLATE_TABLE, mytemplate, value, { ITEM_ICON }) == false)
-			{
-				continue;
-			}
-			// load image
-			anim = imageDB_get_anim(ctx, value);
+		anim = imageDB_get_anim(ctx, iconName);
 
-			if (entry_read_string(ITEM_TEMPLATE_TABLE, mytemplate, value, { ITEM_NAME }) == false)
-			{
-				label = inventoryId;
-			}
-			else
-			{
-				label = value;
-			}
-
-			if (entry_read_string(ITEM_TEMPLATE_TABLE, mytemplate, value, { ITEM_DESC }) == false)
-			{
-				description = "";
-			}
-			else
-			{
-				description = value;
-			}
-
-		}
+		const std::string label = item_get_string(inventoryId, ITEM_NAME, inventoryId);
+		description = item_get_string(inventoryId, ITEM_DESC);
 
 		int quantity = resource_get_quantity(inventoryId);
 
@@ -1083,32 +992,15 @@ static void compose_inventory_select(Context *ctx,
 	}
 
 	int x = 0;
-	std::string mytemplate;
 	bool isItemFound = false;
 	std::shared_ptr<SiAnim> iconAnim;
 
 	for (auto &&inventory : inventoryArray)
 	{
-		mytemplate = item_is_resource(inventory);
-
-		std::string icon_name;
-
-		if (mytemplate.empty())
+		const std::string icon_name = item_get_string(inventory, ITEM_ICON);
+		if (icon_name.empty())
 		{
-			if (entry_read_string(ITEM_TABLE, inventory, icon_name, { ITEM_ICON }) == false)
-			{
-				ERR_DESIGN("Can't read item " + inventory + " icon name");
-			}
-		}
-		else
-		{
-			if (entry_read_string(ITEM_TEMPLATE_TABLE, mytemplate, icon_name, { ITEM_ICON }) == false)
-			{
-				ERR_DESIGN(
-						"Can't read item " + inventory
-								+ " icon name (template: "
-								+ mytemplate);
-			}
+			ERR_DESIGN("Can't read item " + inventory + " icon name");
 		}
 
 		iconAnim = imageDB_get_anim(ctx, icon_name);

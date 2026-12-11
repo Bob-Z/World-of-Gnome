@@ -29,6 +29,10 @@ std::pair<bool, std::string> item_create_from_template(const std::string & my_te
 int item_destroy(const std::string & item_id);
 std::pair<bool, std::string> resource_new(const std::string & my_template, int quantity);
 std::string item_is_resource(const std::string & item_id);
+std::string item_get_string(const std::string & item_id, const std::string & key,
+		const std::string & defaultValue = "");
+int item_get_int(const std::string & item_id, const std::string & key,
+		int defaultValue = 0);
 int resource_get_quantity(const std::string & item_id);
 int resource_set_quantity(Context * context, const std::string & item_id, int quantity);
 std::string item_get_name(const std::string & item_id);

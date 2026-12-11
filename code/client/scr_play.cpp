@@ -509,8 +509,6 @@ static void collect_item(int layerIndex, std::vector<MapDrawJob> &jobs)
 
 	for (size_t i = 0; i < itemId.size(); i++)
 	{
-		Align spriteAlign = Align::CENTER;
-
 		int tileX = 0;
 		if (entry_read_int(MAP_TABLE, ctx->getMap(), &tileX, { layerName, MAP_ENTRY_ITEM_LIST, itemId[i], MAP_ITEM_TILE_X }) == false)
 		{
@@ -523,50 +521,14 @@ static void collect_item(int layerIndex, std::vector<MapDrawJob> &jobs)
 			continue;
 		}
 
-		std::string mytemplate = item_is_resource(itemId[i]);
-
-		std::string spriteName;
-		int spriteOffsetY = 0;
-		int align = 0;
-
-		if (mytemplate.empty())
+		const std::string spriteName = item_get_string(itemId[i], ITEM_SPRITE);
+		if (spriteName.empty())
 		{
-			try
-			{
-				spriteName = getDataManager().get<std::string>(ITEM_TABLE,
-						itemId[i], { ITEM_SPRITE });
-			} catch (...)
-			{
-				continue;
-			}
-
-			align = getDataManager().getNoExcept<int>(ITEM_TABLE,
-					itemId[i], { ITEM_ALIGN }, 0);
-			spriteAlign = static_cast<Align>(align);
-
-			spriteOffsetY = getDataManager().getNoExcept<int>(ITEM_TABLE,
-					itemId[i], { ITEM_OFFSET_Y }, 0);
+			continue;
 		}
-		else
-		{
-			try
-			{
-				spriteName = getDataManager().get<std::string>(
-						ITEM_TEMPLATE_TABLE, mytemplate,
-						{ ITEM_SPRITE });
-			} catch (...)
-			{
-				continue;
-			}
-
-			align = getDataManager().getNoExcept<int>(ITEM_TEMPLATE_TABLE,
-					mytemplate, { ITEM_ALIGN }, 0);
-			spriteAlign = static_cast<Align>(align);
-
-			spriteOffsetY = getDataManager().getNoExcept<int>(
-					ITEM_TEMPLATE_TABLE, mytemplate,
-					{ ITEM_OFFSET_Y }, 0);
-		}
+		const Align spriteAlign = static_cast<Align>(
+				item_get_int(itemId[i], ITEM_ALIGN, 0));
+		const int spriteOffsetY = item_get_int(itemId[i], ITEM_OFFSET_Y, 0);
 
 		std::shared_ptr<SiAnim> anim = imageDB_get_anim(ctx, spriteName);
 

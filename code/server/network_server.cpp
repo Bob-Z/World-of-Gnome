@@ -513,8 +513,17 @@ void network_broadcast_effect(EffectType type, const std::string & targetId, con
 	switch (type)
 	{
 	case EffectType::CONTEXT:
-		target_map = first->getMap();
+	{
+		Context *target = context_find(targetId);
+		if (target == nullptr)
+		{
+			ERR_DESIGN("network_broadcast_effect: Unknown context " + targetId);
+			context_unlock_list();
+			return;
+		}
+		target_map = target->getMap();
 		break;
+	}
 	case EffectType::MAP:
 		target_map = targetId;
 		break;

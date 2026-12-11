@@ -75,6 +75,47 @@ static Context *lua_find_context(const std::string &id)
 	return target;
 }
 
+/**************************************
+  Shared helpers for the selection bindings
+  **************************************/
+using SelectionStringGetter = const std::string& (Context::*)() const;
+using SelectionIntGetter = int (Context::*)() const;
+using SelectionStringSetter = void (Context::*)(const std::string&);
+
+static int l_character_get_selection_string(lua_State *L, const SelectionStringGetter getter)
+{
+	Context *target = lua_find_context(luaL_checkstring(L, -1));
+	if (target == nullptr)
+	{
+		return 0;  // number of results
+	}
+	lua_pushstring(L, (target->*getter)().c_str());
+	return 1;  // number of results
+}
+
+static int l_character_get_selection_int(lua_State *L, const SelectionIntGetter getter)
+{
+	Context *target = lua_find_context(luaL_checkstring(L, -1));
+	if (target == nullptr)
+	{
+		return 0;  // number of results
+	}
+	lua_pushnumber(L, (target->*getter)());
+	return 1;  // number of results
+}
+
+static int l_character_set_selection_string(lua_State *L, const SelectionStringSetter setter)
+{
+	Context *target = lua_find_context(luaL_checkstring(L, -2));
+	if (target == nullptr)
+	{
+		return 0;  // number of results
+	}
+	(target->*setter)(luaL_checkstring(L, -1));
+	network_send_context_to_context(target, target);
+	return 0;  // number of results
+}
+
 // LUA script functions
 
 /* player_get_id
@@ -131,17 +172,7 @@ static int l_character_create_from_template(lua_State *L)
  */
 static int l_character_get_selected_map_tile_x(lua_State *L)
 {
-	Context *target;
-	const char *id;
-
-	id = luaL_checkstring(L, -1);
-	target = lua_find_context(id);
-	if (target == nullptr)
-	{
-		return 0;  // number of results
-	}
-	lua_pushnumber(L, target->getSelectionMapTx());
-	return 1;  // number of results
+	return l_character_get_selection_int(L, &Context::getSelectionMapTx);
 }
 
 /* character_get_selected_map_tile_y
@@ -151,17 +182,7 @@ static int l_character_get_selected_map_tile_x(lua_State *L)
  */
 static int l_character_get_selected_map_tile_y(lua_State *L)
 {
-	Context *target;
-	const char *id;
-
-	id = luaL_checkstring(L, -1);
-	target = lua_find_context(id);
-	if (target == nullptr)
-	{
-		return 0;  // number of results
-	}
-	lua_pushnumber(L, target->getSelectionMapTy());
-	return 1;  // number of results
+	return l_character_get_selection_int(L, &Context::getSelectionMapTy);
 }
 
 /* character_get_selected_map
@@ -171,17 +192,7 @@ static int l_character_get_selected_map_tile_y(lua_State *L)
  */
 static int l_character_get_selected_map(lua_State *L)
 {
-	Context *target;
-	const char *id;
-
-	id = luaL_checkstring(L, -1);
-	target = lua_find_context(id);
-	if (target == nullptr)
-	{
-		return 0;  // number of results
-	}
-	lua_pushstring(L, target->getSelectionMap().c_str());
-	return 1;  // number of results
+	return l_character_get_selection_string(L, &Context::getSelectionMap);
 }
 
 /* character_set_selected_tile
@@ -194,27 +205,14 @@ static int l_character_get_selected_map(lua_State *L)
  */
 static int l_character_set_selected_tile(lua_State *L)
 {
-	Context *target;
-	const char *id;
-	const char *selected_map;
-	int tx;
-	int ty;
-
-	id = luaL_checkstring(L, -4);
-	selected_map = luaL_checkstring(L, -3);
-	tx = luaL_checknumber(L, -2);
-	ty = luaL_checknumber(L, -1);
-
-	target = lua_find_context(id);
+	Context *target = lua_find_context(luaL_checkstring(L, -4));
 	if (target == nullptr)
 	{
 		return 0;  // number of results
 	}
-
-	target->setSelectionTile(std::string(selected_map), tx, ty);
-
+	target->setSelectionTile(luaL_checkstring(L, -3), luaL_checknumber(L, -2),
+			luaL_checknumber(L, -1));
 	network_send_context_to_context(target, target);
-
 	return 0;  // number of results
 }
 
@@ -225,17 +223,7 @@ static int l_character_set_selected_tile(lua_State *L)
  */
 static int l_character_get_selected_inventory_id(lua_State *L)
 {
-	Context *target;
-	const char *id;
-
-	id = luaL_checkstring(L, -1);
-	target = lua_find_context(id);
-	if (target == nullptr)
-	{
-		return 0;  // number of results
-	}
-	lua_pushstring(L, target->getSelectionInventory().c_str());
-	return 1;  // number of results
+	return l_character_get_selection_string(L, &Context::getSelectionInventory);
 }
 
 /* character_set_selected_inventory_id
@@ -246,24 +234,7 @@ static int l_character_get_selected_inventory_id(lua_State *L)
  */
 static int l_character_set_selected_inventory_id(lua_State *L)
 {
-	Context *target;
-	const char *id;
-	const char *selected_item;
-
-	id = luaL_checkstring(L, -2);
-	selected_item = luaL_checkstring(L, -1);
-
-	target = lua_find_context(id);
-	if (target == nullptr)
-	{
-		return 0;  // number of results
-	}
-
-	target->setSelectionInventory(selected_item);
-
-	network_send_context_to_context(target, target);
-
-	return 0;  // number of results
+	return l_character_set_selection_string(L, &Context::setSelectionInventory);
 }
 
 /* character_get_selected_equipment_slot
@@ -273,17 +244,7 @@ static int l_character_set_selected_inventory_id(lua_State *L)
  */
 static int l_character_get_selected_equipment_slot(lua_State *L)
 {
-	Context *target;
-	const char *id;
-
-	id = luaL_checkstring(L, -1);
-	target = lua_find_context(id);
-	if (target == nullptr)
-	{
-		return 0;  // number of results
-	}
-	lua_pushstring(L, target->getSelectionEquipment().c_str());
-	return 1;  // number of results
+	return l_character_get_selection_string(L, &Context::getSelectionEquipment);
 }
 
 /* character_set_selected_equipment_slot
@@ -294,24 +255,7 @@ static int l_character_get_selected_equipment_slot(lua_State *L)
  */
 static int l_character_set_selected_equipment_slot(lua_State *L)
 {
-	Context *target;
-	const char *id;
-	const char *selected_equipment;
-
-	id = luaL_checkstring(L, -2);
-	selected_equipment = luaL_checkstring(L, -1);
-
-	target = lua_find_context(id);
-	if (target == nullptr)
-	{
-		return 0;  // number of results
-	}
-
-	target->setSelectionEquipment(selected_equipment);
-
-	network_send_context_to_context(target, target);
-
-	return 0;  // number of results
+	return l_character_set_selection_string(L, &Context::setSelectionEquipment);
 }
 
 /* character_get_selected_character_id
@@ -321,17 +265,7 @@ static int l_character_set_selected_equipment_slot(lua_State *L)
  */
 static int l_character_get_selected_character_id(lua_State *L)
 {
-	Context *target;
-	const char *id;
-
-	id = luaL_checkstring(L, -1);
-	target = lua_find_context(id);
-	if (target == nullptr)
-	{
-		return 0;  // number of results
-	}
-	lua_pushstring(L, target->getSelectionContextId().c_str());
-	return 1;  // number of results
+	return l_character_get_selection_string(L, &Context::getSelectionContextId);
 }
 
 /* character_set_selected_character_id
@@ -342,24 +276,7 @@ static int l_character_get_selected_character_id(lua_State *L)
  */
 static int l_character_set_selected_character_id(lua_State *L)
 {
-	Context *target;
-	const char *id;
-	const char *selected_id;
-
-	id = luaL_checkstring(L, -2);
-	selected_id = luaL_checkstring(L, -1);
-
-	target = lua_find_context(id);
-	if (target == nullptr)
-	{
-		return 0;  // number of results
-	}
-
-	target->setSelectionContextId(selected_id);
-
-	network_send_context_to_context(target, target);
-
-	return 0;  // number of results
+	return l_character_set_selection_string(L, &Context::setSelectionContextId);
 }
 
 /* character_get_map
@@ -1836,6 +1753,58 @@ static int l_map_get_item(lua_State *L)
 	return res_num;  // number of results
 }
 
+/**************************************
+  Shared helpers for the attribute bindings
+  **************************************/
+static int l_attribute_change_impl(lua_State *L, const std::string &table)
+{
+	const char *id = luaL_checkstring(L, -3);
+	const char *attribute = luaL_checkstring(L, -2);
+	const int value = luaL_checknumber(L, -1);
+	const int res = attribute_change(lua_get_vm_context(L), table.c_str(), id,
+			attribute, value);
+	lua_pushnumber(L, res);
+	return 1;  // number of results
+}
+
+static int l_attribute_get_impl(lua_State *L, const std::string &table)
+{
+	const char *id = luaL_checkstring(L, -2);
+	const char *attribute = luaL_checkstring(L, -1);
+	const int res = attribute_get(table.c_str(), id, attribute);
+	lua_pushnumber(L, res);
+	return 1;  // number of results
+}
+
+static int l_attribute_set_impl(lua_State *L, const std::string &table)
+{
+	const char *id = luaL_checkstring(L, -3);
+	const char *attribute = luaL_checkstring(L, -2);
+	const int value = luaL_checknumber(L, -1);
+	const int res = attribute_set(table.c_str(), id, attribute, value);
+	lua_pushnumber(L, res);
+	return 1;  // number of results
+}
+
+static int l_attribute_tag_get_impl(lua_State *L, const std::string &table)
+{
+	const char *id = luaL_checkstring(L, -2);
+	const char *attribute = luaL_checkstring(L, -1);
+	const std::string res = attribute_tag_get(table.c_str(), id, attribute);
+	lua_pushstring(L, res.c_str());
+	return 1;  // number of results
+}
+
+static int l_attribute_tag_set_impl(lua_State *L, const std::string &table)
+{
+	const char *id = luaL_checkstring(L, -3);
+	const char *attribute = luaL_checkstring(L, -2);
+	const char *value = luaL_checkstring(L, -1);
+	const int res = attribute_tag_set(table.c_str(), id, attribute, value);
+	lua_pushnumber(L, res);
+	return 1;  // number of results
+}
+
 /* character_attribute_change
 
  Add (or remove) a value to the given attribute
@@ -1848,22 +1817,7 @@ static int l_map_get_item(lua_State *L)
  */
 static int l_character_attribute_change(lua_State *L)
 {
-	const char *id;
-	const char *attribute;
-	int value;
-	int res;
-	Context *context;
-
-	id = luaL_checkstring(L, -3);
-	attribute = luaL_checkstring(L, -2);
-	value = luaL_checknumber(L, -1);
-
-	context = lua_get_vm_context(L);
-
-	res = attribute_change(context, CHARACTER_TABLE.c_str(), id, attribute,
-			value);
-	lua_pushnumber(L, res);
-	return 1;  // number of results
+	return l_attribute_change_impl(L, CHARACTER_TABLE);
 }
 
 /* character_attribute_get
@@ -1877,15 +1831,7 @@ static int l_character_attribute_change(lua_State *L)
  */
 static int l_character_attribute_get(lua_State *L)
 {
-	const char *id;
-	const char *attribute;
-	int res;
-
-	id = luaL_checkstring(L, -2);
-	attribute = luaL_checkstring(L, -1);
-	res = attribute_get(CHARACTER_TABLE.c_str(), id, attribute);
-	lua_pushnumber(L, res);
-	return 1;  // number of results
+	return l_attribute_get_impl(L, CHARACTER_TABLE);
 }
 
 /* character_attribute_set
@@ -1900,17 +1846,7 @@ static int l_character_attribute_get(lua_State *L)
  */
 static int l_character_attribute_set(lua_State *L)
 {
-	const char *id;
-	const char *attribute;
-	int value;
-	int res;
-
-	id = luaL_checkstring(L, -3);
-	attribute = luaL_checkstring(L, -2);
-	value = luaL_checknumber(L, -1);
-	res = attribute_set(CHARACTER_TABLE.c_str(), id, attribute, value);
-	lua_pushnumber(L, res);
-	return 1;  // number of results
+	return l_attribute_set_impl(L, CHARACTER_TABLE);
 }
 
 /* character_attribute_tag_get
@@ -1924,15 +1860,7 @@ static int l_character_attribute_set(lua_State *L)
  */
 static int l_character_attribute_tag_get(lua_State *L)
 {
-	const char *id;
-	const char *attribute;
-	std::string res;
-
-	id = luaL_checkstring(L, -2);
-	attribute = luaL_checkstring(L, -1);
-	res = attribute_tag_get(CHARACTER_TABLE.c_str(), id, attribute);
-	lua_pushstring(L, res.c_str());
-	return 1;  // number of results
+	return l_attribute_tag_get_impl(L, CHARACTER_TABLE);
 }
 
 /* character_attribute_tag_set
@@ -1947,17 +1875,7 @@ static int l_character_attribute_tag_get(lua_State *L)
  */
 static int l_character_attribute_tag_set(lua_State *L)
 {
-	const char *id;
-	const char *attribute;
-	const char *value;
-	int res;
-
-	id = luaL_checkstring(L, -3);
-	attribute = luaL_checkstring(L, -2);
-	value = luaL_checkstring(L, -1);
-	res = attribute_tag_set(CHARACTER_TABLE.c_str(), id, attribute, value);
-	lua_pushnumber(L, res);
-	return 1;  // number of results
+	return l_attribute_tag_set_impl(L, CHARACTER_TABLE);
 }
 
 /* map_attribute_change
@@ -1972,21 +1890,7 @@ static int l_character_attribute_tag_set(lua_State *L)
  */
 static int l_map_attribute_change(lua_State *L)
 {
-	const char *id;
-	const char *attribute;
-	int value;
-	int res;
-	Context *context;
-
-	id = luaL_checkstring(L, -3);
-	attribute = luaL_checkstring(L, -2);
-	value = luaL_checknumber(L, -1);
-
-	context = lua_get_vm_context(L);
-
-	res = attribute_change(context, MAP_TABLE.c_str(), id, attribute, value);
-	lua_pushnumber(L, res);
-	return 1;  // number of results
+	return l_attribute_change_impl(L, MAP_TABLE);
 }
 
 /* map_attribute_get
@@ -2000,15 +1904,7 @@ static int l_map_attribute_change(lua_State *L)
  */
 static int l_map_attribute_get(lua_State *L)
 {
-	const char *id;
-	const char *attribute;
-	int res;
-
-	id = luaL_checkstring(L, -2);
-	attribute = luaL_checkstring(L, -1);
-	res = attribute_get(MAP_TABLE.c_str(), id, attribute);
-	lua_pushnumber(L, res);
-	return 1;  // number of results
+	return l_attribute_get_impl(L, MAP_TABLE);
 }
 
 /* map_attribute_set
@@ -2023,17 +1919,7 @@ static int l_map_attribute_get(lua_State *L)
  */
 static int l_map_attribute_set(lua_State *L)
 {
-	const char *id;
-	const char *attribute;
-	int value;
-	int res;
-
-	id = luaL_checkstring(L, -3);
-	attribute = luaL_checkstring(L, -2);
-	value = luaL_checknumber(L, -1);
-	res = attribute_set(MAP_TABLE.c_str(), id, attribute, value);
-	lua_pushnumber(L, res);
-	return 1;  // number of results
+	return l_attribute_set_impl(L, MAP_TABLE);
 }
 
 /* equipment_slot_add_item
