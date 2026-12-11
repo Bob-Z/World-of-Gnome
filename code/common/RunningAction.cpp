@@ -22,7 +22,7 @@
 
 /*****************************************************************************/
 RunningAction::RunningAction(Context * context, const std::string & action, const std::vector<std::string> & params, int coolDownMs) :
-		m_lock(), m_running(true), m_sendStop(true), m_context(context), m_action(action), m_params(params), m_coolDownMs(coolDownMs)
+		m_lock(), m_running(true), m_context(context), m_action(action), m_params(params), m_coolDownMs(coolDownMs)
 {
 }
 
@@ -55,18 +55,6 @@ void RunningAction::stop()
 	LockGuard guard(m_lock);
 
 	m_running = false;
-}
-
-/*****************************************************************************/
-bool RunningAction::shouldSendStop() const
-{
-	return m_sendStop;
-}
-
-/*****************************************************************************/
-void RunningAction::suppressStop()
-{
-	m_sendStop = false;
 }
 
 /*****************************************************************************/

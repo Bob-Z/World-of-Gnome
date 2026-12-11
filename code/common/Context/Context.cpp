@@ -82,7 +82,7 @@ Context::Context() :
 				0), m_positionChanged(false), m_orientation(0), m_direction(0), m_animationTick(
 				0), m_type(), m_id(), m_selection(), m_nextExecutionTick(0), m_luaVm(
 				nullptr), m_luaVmLock(), m_actionLock(), m_condition(SDL_CreateCond()), m_conditionLock(), m_connection(
-				nullptr), m_npcThread(), m_actionRunning(), m_remoteMoving(false), m_remoteMoveDx(0), m_remoteMoveDy(0), m_remoteMoveCooldownMs(0), m_remoteMoveLastStepMs(0), m_moveSeq(0), m_previous(
+				nullptr), m_npcThread(), m_actionRunning(), m_previous(
 				nullptr), m_next(nullptr)
 {
 }
@@ -871,16 +871,6 @@ void Context::stopRunningAction(const std::string &action)
 }
 
 /*****************************************************************************/
-void Context::stopAllRunningActions()
-{
-	for (auto &it : m_actionRunning)
-	{
-		it.second->stop();
-	}
-	m_actionRunning.clear();
-}
-
-/*****************************************************************************/
 Lock& Context::getLuaVmLock()
 {
 	return m_luaVmLock;
@@ -890,143 +880,4 @@ Lock& Context::getLuaVmLock()
 Lock& Context::getActionLock()
 {
 	return m_actionLock;
-}
-
-/*****************************************************************************/
-void Context::setRemoteMove(int dx, int dy, int cooldownMs)
-{
-	LockGuard guard(m_lock);
-	m_remoteMoving = true;
-	m_remoteMoveDx = dx;
-	m_remoteMoveDy = dy;
-	m_remoteMoveCooldownMs = cooldownMs;
-	m_remoteMoveLastStepMs = 0;
-}
-
-/*****************************************************************************/
-void Context::stopRemoteMove()
-{
-	LockGuard guard(m_lock);
-	m_remoteMoving = false;
-	m_remoteMoveDx = 0;
-	m_remoteMoveDy = 0;
-	m_remoteMoveCooldownMs = 0;
-	m_remoteMoveLastStepMs = 0;
-}
-
-/*****************************************************************************/
-bool Context::isRemoteMoving() const
-{
-	LockGuard guard(m_lock);
-	return m_remoteMoving;
-}
-
-/*****************************************************************************/
-int Context::getRemoteMoveDx() const
-{
-	LockGuard guard(m_lock);
-	return m_remoteMoveDx;
-}
-
-/*****************************************************************************/
-int Context::getRemoteMoveDy() const
-{
-	LockGuard guard(m_lock);
-	return m_remoteMoveDy;
-}
-
-/*****************************************************************************/
-int Context::getRemoteMoveCooldownMs() const
-{
-	LockGuard guard(m_lock);
-	return m_remoteMoveCooldownMs;
-}
-
-/*****************************************************************************/
-Uint32 Context::getRemoteMoveLastStepMs() const
-{
-	LockGuard guard(m_lock);
-	return m_remoteMoveLastStepMs;
-}
-
-/*****************************************************************************/
-void Context::setRemoteMoveLastStepMs(Uint32 ms)
-{
-	LockGuard guard(m_lock);
-	m_remoteMoveLastStepMs = ms;
-}
-
-/*****************************************************************************/
-int Context::bumpMoveSeq()
-{
-	LockGuard guard(m_lock);
-	m_moveSeq++;
-	return m_moveSeq;
-}
-
-/*****************************************************************************/
-int Context::getMoveSeq() const
-{
-	LockGuard guard(m_lock);
-	return m_moveSeq;
-}
-
-/*****************************************************************************/
-bool Context::isRunningActionCurrent(const std::string &action, const RunningAction *ra) const
-{
-	auto it = m_actionRunning.find(action);
-	if (it == m_actionRunning.end())
-	{
-		return false;
-	}
-	return it->second == ra;
-}
-
-/*****************************************************************************/
-bool Context::getRunningMoveDelta(int &dx, int &dy, int &cooldownMs) const
-{
-	dx = 0;
-	dy = 0;
-	cooldownMs = 0;
-	bool found = false;
-
-	for (const auto &it : m_actionRunning)
-	{
-		const RunningAction *ra = it.second;
-		if (ra == nullptr)
-		{
-			continue;
-		}
-		const std::vector<std::string> &params = ra->getParams();
-		if (params.size() < 2)
-		{
-			continue;
-		}
-		try
-		{
-			const int mdx = std::stoi(params[0]);
-			const int mdy = std::stoi(params[1]);
-			if (mdx < -1 || mdx > 1 || mdy < -1 || mdy > 1)
-			{
-				continue;
-			}
-			dx += mdx;
-			dy += mdy;
-			if ((cooldownMs == 0) || (ra->getCoolDownMs() < cooldownMs))
-			{
-				cooldownMs = ra->getCoolDownMs();
-			}
-			found = true;
-		}
-		catch (...)
-		{
-		}
-	}
-
-	if (dx < -1) dx = -1;
-	if (dx > 1) dx = 1;
-	if (dy < -1) dy = -1;
-	if (dy > 1) dy = 1;
-
-	return found;
 }
