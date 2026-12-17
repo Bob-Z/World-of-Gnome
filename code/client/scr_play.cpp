@@ -1026,35 +1026,40 @@ void scr_play_compose(Context *context, ItemArray &itemArray)
 	const std::vector<MapDrawPart> parts = compose_get_maps(context);
 	if (parts.empty() == false)
 	{ // Make sure map data are available
-		for (const MapDrawPart & part : parts)
+		for (int layerIndex = 0; layerIndex < MAX_LAYER; layerIndex++)
 		{
-			for (int layerIndex = 0; layerIndex < MAX_LAYER; layerIndex++)
+			for (const MapDrawPart & part : parts)
 			{
 				compose_map_set(layerIndex, part.name, part.layer,
 						part.offsetX, part.offsetY, itemArray);
+			}
 
-				std::vector<MapDrawJob> mapDrawJobs;
+			std::vector<MapDrawJob> mapDrawJobs;
+			for (const MapDrawPart & part : parts)
+			{
 				collect_map_scenery(layerIndex, part.name, part.offsetX,
 						part.offsetY, mapDrawJobs, itemArray);
-
 				collect_item(layerIndex, part.name, part.offsetX, part.offsetY, mapDrawJobs);
 				collect_sprite(layerIndex, part.name, part.offsetX, part.offsetY, mapDrawJobs);
+			}
 
-				std::sort(mapDrawJobs.begin(), mapDrawJobs.end(),
-						[](const MapDrawJob &a, const MapDrawJob &b)
+			std::sort(mapDrawJobs.begin(), mapDrawJobs.end(),
+					[](const MapDrawJob &a, const MapDrawJob &b)
+					{
+						if (a.sortY != b.sortY)
 						{
-							if (a.sortY != b.sortY)
-							{
-								return a.sortY < b.sortY;
-							}
-							return a.sortX < b.sortX;
-						});
+							return a.sortY < b.sortY;
+						}
+						return a.sortX < b.sortX;
+					});
 
-				for (auto &job : mapDrawJobs)
-				{
-					job.emit(itemArray);
-				}
+			for (auto &job : mapDrawJobs)
+			{
+				job.emit(itemArray);
+			}
 
+			for (const MapDrawPart & part : parts)
+			{
 				compose_type(layerIndex, part.name, part.layer,
 						part.offsetX, part.offsetY, itemArray);
 			}

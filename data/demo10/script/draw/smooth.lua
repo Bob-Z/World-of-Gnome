@@ -114,7 +114,14 @@ if( _G.dest_Y[id] ~= item_Y ) then
 end
 
 if( _G.map[id] ~= context_get_map() ) then
-	_G.reset[id] = true
+	-- Smoothly cross auto-map boundaries; only snap on large teleports.
+	local dx = math.abs(item_X - (_G.current_X[id] or item_X))
+	local dy = math.abs(item_Y - (_G.current_Y[id] or item_Y))
+	if( dx > 128 or dy > 128 ) then
+		_G.reset[id] = true
+	else
+		_G.map[id] = context_get_map()
+	end
 end
 
 -- save width for other scripts
