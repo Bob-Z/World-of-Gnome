@@ -36,6 +36,7 @@ add_executable(
 
 	action.cpp
 	attribute.cpp
+	auto_map.cpp
 	character.cpp
 	context_server.cpp
 	equipment.cpp

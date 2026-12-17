@@ -1,0 +1,6 @@
+{
+"auto_map" : {
+	"map_size" : 32,
+	"create_map_script" : "create_map.lua"
+}
+}

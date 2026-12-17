@@ -24,6 +24,7 @@
 #include <vector>
 
 class Context;
+struct lua_State;
 
 void action_parse_frame(Context *context, char *frame);
 void action_run_or_execute(Context *context, const std::string &actionName,
@@ -38,5 +39,7 @@ void action_stop(Context *context, const std::string &actionName);
 int action_execute_script(Context *context, const std::string &scriptName,
 		const std::vector<std::string> &params);
 void register_lua_functions(Context *context);
+// Create a standalone Lua VM with the game bindings, bound to the given context.
+lua_State * action_new_lua_vm(Context *context);
 
 #endif

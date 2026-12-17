@@ -17,6 +17,7 @@
  Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301  USA
  */
 
+#include "auto_map.h"
 #include "client_server.h"
 #include "const.h"
 #include "DataManager.h"
@@ -142,6 +143,10 @@ int main(int argc, char **argv)
 		return -1;
 	}
 	closedir(dir);
+
+	// auto_map must be initialized before any character (player or NPC) is
+	// instantiated: those characters may need their maps to be created.
+	auto_map_init();
 
 	//init non playing character
 	if (npc_allowed == true)

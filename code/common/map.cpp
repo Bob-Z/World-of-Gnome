@@ -24,9 +24,79 @@
 #include "mutex.h"
 #include "syntax.h"
 #include <cstdio>
+#include <string>
 
 // Defined in main_server.cpp / main_client.cpp
 DataManager & getDataManager();
+
+/************************************************
+  Auto-map names: M<X>_<Y>_<Z>
+  ************************************************/
+std::string map_name_from_coords(int x, int y, int z)
+{
+	return "M" + std::to_string(x) + "_" + std::to_string(y) + "_"
+			+ std::to_string(z);
+}
+
+namespace
+{
+bool parse_int_part(const std::string & text, size_t begin, size_t end, int & value)
+{
+	if (begin >= end)
+	{
+		return false;
+	}
+	try
+	{
+		size_t consumed = 0;
+		value = std::stoi(text.substr(begin, end - begin), &consumed);
+		return consumed == end - begin;
+	} catch (...)
+	{
+		return false;
+	}
+}
+}
+
+/************************************************
+  Parse an auto-map name. The legacy two-coordinate form is
+  accepted and reported with z = 0.
+  ************************************************/
+bool map_parse_coords(const std::string & name, int & x, int & y, int & z)
+{
+	if (name.size() < 2 || name[0] != 'M')
+	{
+		return false;
+	}
+
+	const size_t sep1 = name.find('_', 1);
+	if (sep1 == std::string::npos)
+	{
+		return false;
+	}
+	const size_t sep2 = name.find('_', sep1 + 1);
+
+	if (sep2 == std::string::npos)
+	{
+		if (parse_int_part(name, 1, sep1, x)
+				&& parse_int_part(name, sep1 + 1, name.size(), y))
+		{
+			z = 0;
+			return true;
+		}
+		return false;
+	}
+
+	const size_t sep3 = name.find('_', sep2 + 1);
+	if (sep3 != std::string::npos)
+	{
+		return false;
+	}
+
+	return parse_int_part(name, 1, sep1, x)
+			&& parse_int_part(name, sep1 + 1, sep2, y)
+			&& parse_int_part(name, sep2 + 1, name.size(), z);
+}
 
 /************************************************
  create a layer_t struct to be used by t2p_x and t2p_y

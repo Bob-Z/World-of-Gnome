@@ -39,6 +39,8 @@ void network_broadcast_effect(EffectType p_Type, const std::string & p_TargetId,
 void network_send_login_ok(Connection & connection, const std::string & dataToken,
 		const std::string & serverSignature);
 void network_send_login_nok(Connection & connection);
+// Tell the client whether the server runs in auto_map mode.
+void network_send_auto_map(Connection & connection);
 void network_scram_server_disconnect(Connection & connection);
 void network_send_scram_server_first(Connection & connection,
 		const std::string & nonce, const std::string & salt, unsigned int iterations);

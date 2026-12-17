@@ -52,4 +52,9 @@ typedef struct layer
 std::unique_ptr<layer_t> map_layer_new(const std::string & map, int layer_index, const layer_t * default_layer);
 int map_t2p_x(int x, int y, const layer_t * layer);
 int map_t2p_y(int x, int y, const layer_t * layer);
+
+// Auto-map naming helpers. Map names have the form "M<X>_<Y>_<Z>".
+// The shorter legacy form "M<X>_<Y>" is accepted when parsing (Z = 0).
+std::string map_name_from_coords(int x, int y, int z);
+bool map_parse_coords(const std::string & name, int & x, int & y, int & z);
 #endif

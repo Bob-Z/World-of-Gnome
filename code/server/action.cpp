@@ -2298,11 +2298,9 @@ static int l_call_action(lua_State *L)
 
 /***************************************************
  ***************************************************/
-void register_lua_functions(Context *context)
+void register_lua_functions_on(lua_State *L, Context *context)
 {
 	LOG("Registering LUA functions");
-
-	lua_State *L = context->getLuaVm();
 
 	static const luaL_Reg wogFunctions[] =
 	{
@@ -2422,4 +2420,28 @@ void register_lua_functions(Context *context)
 	// push the context on LUA VM stack
 	lua_pushlightuserdata(L, context);
 	lua_setglobal(L, LUAVM_CONTEXT);
+}
+
+/**************************************
+  Register the game bindings on a dedicated Lua VM.
+  **************************************/
+void register_lua_functions(Context *context)
+{
+	register_lua_functions_on(context->getLuaVm(), context);
+}
+
+/**************************************
+  Create a standalone Lua VM for server-side tasks (e.g. auto-map creation).
+  Its bindings are attached to the given context.
+  **************************************/
+lua_State * action_new_lua_vm(Context *context)
+{
+	lua_State *vm = luaL_newstate();
+	if (vm == nullptr)
+	{
+		return nullptr;
+	}
+	luaL_openlibs(vm);
+	register_lua_functions_on(vm, context);
+	return vm;
 }

@@ -43,6 +43,7 @@ add_executable(
 
 	Camera.cpp
 	CharacterMarquee.cpp
+	auto_map_client.cpp
 	client.cpp
 	client_conf.cpp
 	DataManager/DataManagerClient.cpp

@@ -1,0 +1,52 @@
+{
+  "ai": "ai/ai_random.lua",
+  "ai_params": [
+    "1000"
+  ],
+  "align": 1,
+  "draw_script": "draw/smooth.lua",
+  "layer": 15,
+  "map": "M1_0_0",
+  "marquee": "sprite/spider05/marquee.png",
+  "name": "Spider 5",
+  "npc": 1,
+  "sprite": [
+    "sprite/shadow/spider.png",
+    "sprite/spider05/S.png"
+  ],
+  "sprite_e": [
+    "sprite/shadow/spider.png",
+    "sprite/spider05/E.png"
+  ],
+  "sprite_move_e": [
+    "sprite/shadow/spider.png",
+    "sprite/spider05/WC_E.zip"
+  ],
+  "sprite_move_n": [
+    "sprite/shadow/spider.png",
+    "sprite/spider05/WC_N.zip"
+  ],
+  "sprite_move_s": [
+    "sprite/shadow/spider.png",
+    "sprite/spider05/WC_S.zip"
+  ],
+  "sprite_move_w": [
+    "sprite/shadow/spider.png",
+    "sprite/spider05/WC_W.zip"
+  ],
+  "sprite_n": [
+    "sprite/shadow/spider.png",
+    "sprite/spider05/N.png"
+  ],
+  "sprite_s": [
+    "sprite/shadow/spider.png",
+    "sprite/spider05/S.png"
+  ],
+  "sprite_w": [
+    "sprite/shadow/spider.png",
+    "sprite/spider05/W.png"
+  ],
+  "tile_x": 13,
+  "tile_y": 22,
+  "type": "spider"
+}

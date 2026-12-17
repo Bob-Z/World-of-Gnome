@@ -17,6 +17,7 @@
  Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301  USA
  */
 
+#include "auto_map.h"
 #include <atomic>
 #include <const.h>
 #include "Context.h"
@@ -611,6 +612,15 @@ void network_send_login_ok(Connection & connection, const std::string & dataToke
 	message.mutable_login_ok()->set_data_token(dataToken);
 	message.mutable_login_ok()->set_server_signature(serverSignature);
 	send_message(connection, message, "[network] Send LOGIN OK");
+}
+
+/*****************************************************************************/
+void network_send_auto_map(Connection & connection)
+{
+	pb::ServerMessage message;
+	message.mutable_auto_map()->set_enabled(auto_map_enabled());
+	message.mutable_auto_map()->set_map_size(auto_map_get_map_size());
+	send_message(connection, message, "[network] Send AUTO_MAP");
 }
 
 /*****************************************************************************/

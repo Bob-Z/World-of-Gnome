@@ -106,7 +106,14 @@ message ServerMessage
      PopUp popup = 9;
      Effect effect = 10;
      ScramServerFirst scram_server_first = 11;
+     AutoMap auto_map = 12;
   }
+}
+
+message AutoMap
+{
+  bool enabled = 1;
+  int32 map_size = 2;
 }
 
 message LoginOk

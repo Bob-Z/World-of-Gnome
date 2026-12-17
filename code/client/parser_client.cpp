@@ -19,6 +19,7 @@
 
 #include "Connection.h"
 
+#include "auto_map_client.h"
 #include "EffectManager.h"
 #include "entry.h"
 #include "file_client.h"
@@ -229,6 +230,13 @@ int parse_incoming_data(Connection & connection, const std::string & serializedD
 			LOG("[network] Received user " + connection.getUserName() + " character "
 					+ message.user_character().name());
 			manage_user_character(message.user_character());
+		}
+		else if (message.has_auto_map())
+		{
+			LOG("[network] Received auto_map notification (enabled="
+					+ std::string(message.auto_map().enabled() ? "true" : "false") + ")");
+			auto_map_client_set(message.auto_map().enabled(),
+					message.auto_map().map_size());
 		}
 		else if (message.has_context())
 		{

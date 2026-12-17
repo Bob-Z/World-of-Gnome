@@ -53,6 +53,22 @@ Default port is **42520** (see `code/common/const.h`). Useful flags: `-o <port>`
 
 Common flags: `-o <port>`, `-p <password>`, `-c <character>`, `-a` (auto-login). The client needs a display for normal play; see headless testing below.
 
+### Auto-map mode
+
+When the server data root contains a `server.json` with a valid `auto_map`
+object, e.g.
+
+```json
+{ "auto_map": { "map_size": 32, "create_map_script": "create_map.lua" } }
+```
+
+the server generates maps on demand. Maps are named `M<X>_<Y>_<Z>`. Whenever a
+player or NPC appears on a map, the server makes sure that map and its eight
+surrounding maps exist, creating missing ones with the configured Lua script
+(which currently picks randomly among the `script/set_map_*.lua` terrains). The
+client is notified at connection time and draws the character's map together
+with those eight neighbours.
+
 ### Login authentication
 
 Login uses **SCRAM-SHA-256** (no channel binding). The password is not sent over the network; the client and server exchange a fresh challenge and a proof. Accounts in `passwd/<user>` contain a per-user salt, iteration count, `stored_key`, and `server_key`, rather than a reusable password. Existing `{"password": "..."}` files are converted automatically on that user's first login. A legacy `password` value can also be used to create a verifier, but it is removed from the account JSON after a successful conversion.

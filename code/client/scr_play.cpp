@@ -17,6 +17,7 @@
  Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301  USA
  */
 
+#include "auto_map_client.h"
 #include "Camera.h"
 #include <algorithm>
 #include <functional>
@@ -651,19 +652,20 @@ static void compose_map_button(ItemArray &itemArray)
 }
 
 /*****************************************************************************/
-static void compose_map_set(int layerIndex, ItemArray &itemArray)
+static void compose_map_set(int layerIndex, const std::string & mapName,
+		const layer_t * baseLayer, int offsetX, int offsetY, ItemArray &itemArray)
 {
 	Context *ctx = context_get_player();
 
 	std::string layerName = MAP_KEY_LAYER
 			+ std::to_string(layerIndex);
 	std::vector<std::string> tileSet;
-	if (entry_read_list(MAP_TABLE, ctx->getMap(), tileSet, { layerName, MAP_KEY_SET }) == false)
+	if (entry_read_list(MAP_TABLE, mapName, tileSet, { layerName, MAP_KEY_SET }) == false)
 	{
 		return;
 	}
 
-	auto layer = map_layer_new(ctx->getMap(), layerIndex, defaultLayer.get());
+	auto layer = map_layer_new(mapName, layerIndex, baseLayer);
 	if (layer == nullptr)
 	{
 		return;
@@ -678,7 +680,8 @@ static void compose_map_set(int layerIndex, ItemArray &itemArray)
 		{
 			SdlItem *item = &add_item(itemArray);
 
-			item->setPos(map_t2p_x(x, y, layer.get()), map_t2p_y(x, y, layer.get()));
+			item->setPos(map_t2p_x(x, y, layer.get()) + offsetX,
+					map_t2p_y(x, y, layer.get()) + offsetY);
 
 			item->setAnim(imageDB_get_anim(ctx, tileSet[i]));
 		}
@@ -694,7 +697,8 @@ static void compose_map_set(int layerIndex, ItemArray &itemArray)
 }
 
 /*****************************************************************************/
-static void collect_map_scenery(int layerIndex,
+static void collect_map_scenery(int layerIndex, const std::string & mapName,
+		int offsetX, int offsetY,
 		std::vector<MapDrawJob> &jobs,
 		ItemArray &itemArray)
 {
@@ -703,7 +707,7 @@ static void collect_map_scenery(int layerIndex,
 	std::string layerName = MAP_KEY_LAYER
 			+ std::to_string(layerIndex);
 	std::vector<std::string> sceneryList;
-	if (entry_get_group_list(MAP_TABLE, ctx->getMap(), sceneryList, { layerName, MAP_KEY_SCENERY }) == false)
+	if (entry_get_group_list(MAP_TABLE, mapName, sceneryList, { layerName, MAP_KEY_SCENERY }) == false)
 	{
 		return;
 	}
@@ -712,34 +716,36 @@ static void collect_map_scenery(int layerIndex,
 	{
 		int x = 0;
 		int y = 0;
-		if (entry_read_int(MAP_TABLE, ctx->getMap(), &x, { layerName, MAP_KEY_SCENERY, sceneryList[i], MAP_KEY_SCENERY_X }) == false)
+		if (entry_read_int(MAP_TABLE, mapName, &x, { layerName, MAP_KEY_SCENERY, sceneryList[i], MAP_KEY_SCENERY_X }) == false)
 		{
 			continue;
 		}
-		if (entry_read_int(MAP_TABLE, ctx->getMap(), &y, { layerName, MAP_KEY_SCENERY, sceneryList[i], MAP_KEY_SCENERY_Y }) == false)
+		if (entry_read_int(MAP_TABLE, mapName, &y, { layerName, MAP_KEY_SCENERY, sceneryList[i], MAP_KEY_SCENERY_Y }) == false)
 		{
 			continue;
 		}
 
 		std::string imageName;
-		if (entry_read_string(MAP_TABLE, ctx->getMap(), imageName, { layerName, MAP_KEY_SCENERY, sceneryList[i], MAP_KEY_SCENERY_IMAGE }) == false)
+		if (entry_read_string(MAP_TABLE, mapName, imageName, { layerName, MAP_KEY_SCENERY, sceneryList[i], MAP_KEY_SCENERY_IMAGE }) == false)
 		{
 			continue;
 		}
 
 		std::shared_ptr<SiAnim> anim = imageDB_get_anim(ctx, imageName);
+		const int px = x + offsetX;
+		const int py = y + offsetY;
 
 		// Scenery not full screen (i.e. not at origin 0,0) is treated as
 		// character/NPC for sorting order, so it Y-sorts with sprites.
 		if ((x != 0) || (y != 0))
 		{
 			MapDrawJob job;
-			job.sortY = y + anim->getHeight();
-			job.sortX = x;
-			job.emit = [x, y, anim](ItemArray &itemArray)
+			job.sortY = py + anim->getHeight();
+			job.sortX = px;
+			job.emit = [px, py, anim](ItemArray &itemArray)
 			{
 				SdlItem *item = &add_item(itemArray);
-				item->setPos(x, y);
+				item->setPos(px, py);
 				item->setAnim(anim);
 			};
 			jobs.push_back(std::move(job));
@@ -747,14 +753,15 @@ static void collect_map_scenery(int layerIndex,
 		else
 		{
 			SdlItem *item = &add_item(itemArray);
-			item->setPos(x, y);
+			item->setPos(px, py);
 			item->setAnim(anim);
 		}
 	}
 }
 
 /*****************************************************************************/
-static void compose_type(int layerIndex, ItemArray &itemArray)
+static void compose_type(int layerIndex, const std::string & mapName,
+		const layer_t * baseLayer, int offsetX, int offsetY, ItemArray &itemArray)
 {
 	if (client_conf_get().show_tile_type == false)
 	{
@@ -765,7 +772,7 @@ static void compose_type(int layerIndex, ItemArray &itemArray)
 
 	std::string layerName = MAP_KEY_LAYER
 			+ std::to_string(layerIndex);
-	if (entry_exist(MAP_TABLE, ctx->getMap(), { layerName, MAP_KEY_TYPE }) == false)
+	if (entry_exist(MAP_TABLE, mapName, { layerName, MAP_KEY_TYPE }) == false)
 	{
 		return;
 	}
@@ -774,13 +781,13 @@ static void compose_type(int layerIndex, ItemArray &itemArray)
 
 	int x = 0;
 	int y = 0;
-	for (x = 0; x < defaultLayer->map_w; x++)
+	for (x = 0; x < baseLayer->map_w; x++)
 	{
-		for (y = 0; y < defaultLayer->map_h; y++)
+		for (y = 0; y < baseLayer->map_h; y++)
 		{
 			std::string type;
-			if (entry_read_list_index(MAP_TABLE, ctx->getMap(), type,
-					x + y * defaultLayer->map_w, { layerName, MAP_KEY_TYPE }) == false)
+			if (entry_read_list_index(MAP_TABLE, mapName, type,
+					x + y * baseLayer->map_w, { layerName, MAP_KEY_TYPE }) == false)
 			{
 				continue;
 			}
@@ -799,8 +806,8 @@ static void compose_type(int layerIndex, ItemArray &itemArray)
 			const SdlSize _sdlStringSize_1 = sdl_get_string_size(item->getFont(), item->getText());
 			w = _sdlStringSize_1.w;
 			h = _sdlStringSize_1.h;
-			item->setPos(map_t2p_x(x, y, defaultLayer.get()),
-					map_t2p_y(x, y, defaultLayer.get()));
+			item->setPos(map_t2p_x(x, y, baseLayer) + offsetX,
+					map_t2p_y(x, y, baseLayer) + offsetY);
 			item->setShape(w, h);
 		}
 	}
@@ -861,6 +868,70 @@ static void compose_select(ItemArray &itemArray)
 	}
 }
 
+/******************************************************************************
+  In auto_map mode the character's map is drawn together with its eight
+  neighbours. Each neighbour is shifted by the size of the character's map.
+  *****************************************************************************/
+struct MapDrawPart
+{
+	std::string name;
+	int offsetX;
+	int offsetY;
+	const layer_t * layer;
+	std::unique_ptr<layer_t> ownedLayer;
+};
+
+/*****************************************************************************/
+static std::vector<MapDrawPart> compose_get_maps(const Context * context)
+{
+	std::vector<MapDrawPart> parts;
+	if (defaultLayer == nullptr || defaultLayer->active == 0)
+	{
+		return parts;
+	}
+
+	parts.push_back({ context->getMap(), 0, 0, defaultLayer.get(), nullptr });
+
+	if (auto_map_client_enabled() == false)
+	{
+		return parts;
+	}
+
+	int center_x = 0;
+	int center_y = 0;
+	int center_z = 0;
+	if (map_parse_coords(context->getMap(), center_x, center_y, center_z) == false)
+	{
+		return parts;
+	}
+
+	const int mapWidth = defaultLayer->map_w * defaultLayer->col_width_total;
+	const int mapHeight = defaultLayer->map_h * defaultLayer->row_height_total;
+	parts.reserve(9);
+
+	for (int dy = -1; dy <= 1; dy++)
+	{
+		for (int dx = -1; dx <= 1; dx++)
+		{
+			if (dx == 0 && dy == 0)
+			{
+				continue;
+			}
+			const std::string name = map_name_from_coords(center_x + dx,
+					center_y + dy, center_z);
+			auto layer = map_layer_new(name, DEFAULT_LAYER, nullptr);
+			if (layer == nullptr || layer->active == 0)
+			{
+				continue;
+			}
+			parts.push_back({ name, dx * mapWidth, dy * mapHeight,
+					layer.get(), std::move(layer) });
+		}
+	}
+
+	return parts;
+}
+
 /*****************************************************************************/
 void scr_play_frame_start(Context *context)
 {
@@ -907,33 +978,45 @@ void scr_play_compose(Context *context, ItemArray &itemArray)
 		defaultLayer = map_layer_new(context->getMap(), DEFAULT_LAYER, nullptr);
 	}
 
-	if ((defaultLayer != nullptr) && (defaultLayer->active != 0))
+	const std::vector<MapDrawPart> parts = compose_get_maps(context);
+	if (parts.empty() == false)
 	{ // Make sure map data are available
-		for (int layerIndex = 0; layerIndex < MAX_LAYER; layerIndex++)
+		for (const MapDrawPart & part : parts)
 		{
-			compose_map_set(layerIndex, itemArray);
-
-			std::vector<MapDrawJob> mapDrawJobs;
-			collect_map_scenery(layerIndex, mapDrawJobs, itemArray);
-			collect_item(layerIndex, mapDrawJobs);
-			collect_sprite(layerIndex, mapDrawJobs);
-
-			std::sort(mapDrawJobs.begin(), mapDrawJobs.end(),
-					[](const MapDrawJob &a, const MapDrawJob &b)
-					{
-						if (a.sortY != b.sortY)
-						{
-							return a.sortY < b.sortY;
-						}
-						return a.sortX < b.sortX;
-					});
-
-			for (auto &job : mapDrawJobs)
+			for (int layerIndex = 0; layerIndex < MAX_LAYER; layerIndex++)
 			{
-				job.emit(itemArray);
-			}
+				compose_map_set(layerIndex, part.name, part.layer,
+						part.offsetX, part.offsetY, itemArray);
 
-			compose_type(layerIndex, itemArray);
+				std::vector<MapDrawJob> mapDrawJobs;
+				collect_map_scenery(layerIndex, part.name, part.offsetX,
+						part.offsetY, mapDrawJobs, itemArray);
+
+				// Characters and items are only known for the character's map.
+				if (part.name == context->getMap())
+				{
+					collect_item(layerIndex, mapDrawJobs);
+					collect_sprite(layerIndex, mapDrawJobs);
+				}
+
+				std::sort(mapDrawJobs.begin(), mapDrawJobs.end(),
+						[](const MapDrawJob &a, const MapDrawJob &b)
+						{
+							if (a.sortY != b.sortY)
+							{
+								return a.sortY < b.sortY;
+							}
+							return a.sortX < b.sortX;
+						});
+
+				for (auto &job : mapDrawJobs)
+				{
+					job.emit(itemArray);
+				}
+
+				compose_type(layerIndex, part.name, part.layer,
+						part.offsetX, part.offsetY, itemArray);
+			}
 		}
 
 		compose_map_button(itemArray);

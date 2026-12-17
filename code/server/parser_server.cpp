@@ -18,6 +18,7 @@
  */
 
 #include "action.h"
+#include "auto_map.h"
 #include "character.h"
 #include "context_server.h"
 #include "Context.h"
@@ -314,6 +315,8 @@ static void manage_scram_client_final(Connection &connection,
 	connection.setDataToken(dataToken);
 	network_register_data_connection(connection);
 	network_send_login_ok(connection, dataToken, serverSignature);
+	// Notify the client at connection time that maps are generated on the fly.
+	network_send_auto_map(connection);
 
 	LOG_USER("[network] SCRAM-SHA-256 login successful for user "
 			+ connection.getUserName());
@@ -342,6 +345,10 @@ static void manage_start(Connection &connection, const pb::Start &start)
 	}
 
 	context->update_from_file();
+
+	// A player may start on a map that does not exist yet in auto_map mode.
+	auto_map_ensure(context, context->getMap());
+
 	context_spread(context);
 	context_request_other_context(context);
 

@@ -1,0 +1,9 @@
+{
+  "draw_script": "draw/smooth.lua",
+  "sprite": [
+    "scenery/castle.png"
+  ],
+  "name": "Castle",
+  "type": "castle",
+  "ai": "ai/dont_move.lua"
+}

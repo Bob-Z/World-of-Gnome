@@ -18,6 +18,7 @@
  */
 
 #include "action.h"
+#include "auto_map.h"
 #include "client_server.h"
 #include "Context.h"
 #include "entry.h"
@@ -167,6 +168,9 @@ void instantiate_npc(const std::string &id)
 	ctx->setTile(x, y);
 
 	ctx->setId(id);
+
+	// NPCs must always stand on an existing map, even at start-up.
+	auto_map_ensure(ctx, map);
 
 	context_spread(ctx);
 

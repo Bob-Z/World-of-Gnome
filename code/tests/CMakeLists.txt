@@ -98,3 +98,19 @@ target_link_libraries(test_context_lifecycle
 )
 
 add_test(NAME context_lifecycle COMMAND test_context_lifecycle)
+
+add_executable(test_auto_map
+	test_auto_map.cpp
+)
+
+target_link_libraries(test_auto_map
+	common
+	${SDL2_LIBRARIES}
+	${SDL2NET_LIBRARIES}
+	${SDL2TTF_LIBRARIES}
+	${LUA_LIBRARIES}
+	${Protobuf_LIBRARIES}
+	nlohmann_json::nlohmann_json
+)
+
+add_test(NAME auto_map COMMAND test_auto_map)

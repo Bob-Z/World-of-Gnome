@@ -20,6 +20,7 @@
 #include "character.h"
 
 #include "action.h"
+#include "auto_map.h"
 #include "client_server.h"
 #include "const.h"
 #include "context_server.h"
@@ -506,6 +507,10 @@ int character_set_pos(Context *ctx, const std::string &map, int x, int y)
 	{
 		return 0;
 	}
+
+	// In auto_map mode a character may only appear on an existing map.
+	// Create the destination map and its neighbours when needed.
+	auto_map_ensure(ctx, map);
 
 	ctx_layer = 0;
 	entry_read_int(CHARACTER_TABLE, ctx->getId(), &ctx_layer, { CHARACTER_LAYER });

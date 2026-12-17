@@ -1,0 +1,28 @@
+1- Eyes
+2- Nose
+3- Ears
+4- Mustache
+5- Beard
+6- Fiveoclock
+7- Mask
+8- Hair
+9- Shoes
+10- Legs civil
+11- Legs military
+12- Torso civil
+13- Torso military
+14- Belt
+15- Buckles
+16- Arms
+17- Shoulder
+18- Aprons
+19- Tabard
+20- Neck
+21- Bandage
+22- Cape
+23- Head
+24- Weapon
+25- Shield
+26- Quiver
+27- Tail
+28- Wing
