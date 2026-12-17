@@ -18,6 +18,8 @@
  */
 
 #include "Context.h"
+#include "auto_map.h"
+#include "map.h"
 #include <network.h>
 #include <syntax.h>
 #include <stdlib.h>
@@ -25,6 +27,49 @@
 #include <cstring>
 
 #include "network_server.h"
+
+namespace
+{
+// In auto_map mode a player sees their own map and the 8 surrounding maps.
+bool context_map_visible(const std::string & viewerMap, const std::string & otherMap)
+{
+	if (viewerMap.empty() || otherMap.empty())
+	{
+		return false;
+	}
+	if (viewerMap == otherMap)
+	{
+		return true;
+	}
+	if (auto_map_enabled() == false)
+	{
+		return false;
+	}
+
+	int vx = 0;
+	int vy = 0;
+	int vz = 0;
+	int ox = 0;
+	int oy = 0;
+	int oz = 0;
+	if (map_parse_coords(viewerMap, vx, vy, vz) == false)
+	{
+		return false;
+	}
+	if (map_parse_coords(otherMap, ox, oy, oz) == false)
+	{
+		return false;
+	}
+	if (vz != oz)
+	{
+		return false;
+	}
+
+	const int dx = vx - ox;
+	const int dy = vy - oy;
+	return (dx >= -1 && dx <= 1 && dy >= -1 && dy <= 1);
+}
+}
 
 /**************************************
  Spread the data of a context to all in_game context
@@ -61,8 +106,9 @@ void context_spread(Context * context)
 			continue;
 		}
 
-		// Skip if not on the same map or previous map
-		if ((context->getMap() != ctx->getMap()) && (context->getPreviousMap() != ctx->getMap()))
+		// Skip if not on the same/neighboring map (or previous map)
+		if ((context_map_visible(ctx->getMap(), context->getMap()) == false)
+				&& (context_map_visible(ctx->getMap(), context->getPreviousMap()) == false))
 		{
 			continue;
 		}
@@ -253,8 +299,8 @@ void context_request_other_context(Context * context)
 			continue;
 		}
 
-		// Skip if not on the same map
-		if (context->getMap() != ctx->getMap())
+		// Skip if not on the same/neighboring map
+		if (context_map_visible(context->getMap(), ctx->getMap()) == false)
 		{
 			continue;
 		}

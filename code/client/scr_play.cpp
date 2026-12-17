@@ -233,7 +233,8 @@ static std::vector<std::shared_ptr<SiAnim>> select_sprite(Context *ctx)
  Draw a single sprite
  if image_file_name is not nullptr, this file is used as an image rather than the normal sprite image
  *****************************************************************************/
-static void set_up_sprite(Context *ctx, ItemArray &itemArray)
+static void set_up_sprite(Context *ctx, const std::string & mapName,
+		int offsetX, int offsetY, ItemArray &itemArray)
 {
 	if (ctx->getMap().size() == 0)
 	{
@@ -243,7 +244,7 @@ static void set_up_sprite(Context *ctx, ItemArray &itemArray)
 	{
 		return;
 	}
-	if (ctx->getMap() != context_get_player()->getMap())
+	if (ctx->getMap() != mapName)
 	{
 		return;
 	}
@@ -344,6 +345,9 @@ static void set_up_sprite(Context *ctx, ItemArray &itemArray)
 	int spriteOffsetY = 0;
 	entry_read_int(CHARACTER_TABLE, ctx->getId(), &spriteOffsetY, { CHARACTER_KEY_OFFSET_Y });
 	py += spriteOffsetY;
+
+	px += offsetX;
+	py += offsetY;
 
 	// Set sprite to item
 	SdlItem *item = &add_item(itemArray);
@@ -462,7 +466,8 @@ struct MapDrawJob
 	std::function<void(ItemArray &)> emit;
 };
 
-static void collect_sprite(int layerIndex, std::vector<MapDrawJob> &jobs)
+static void collect_sprite(int layerIndex, const std::string & mapName,
+		int offsetX, int offsetY, std::vector<MapDrawJob> &jobs)
 {
 	Context *ctx = context_get_player();
 
@@ -471,12 +476,15 @@ static void collect_sprite(int layerIndex, std::vector<MapDrawJob> &jobs)
 
 	while (ctx != nullptr)
 	{
-		int layer = 0;
-		entry_read_int(CHARACTER_TABLE, ctx->getId(), &layer, { CHARACTER_LAYER });
-
-		if (layer == layerIndex)
+		if (ctx->getMap() == mapName)
 		{
-			sprites.push_back(ctx);
+			int layer = 0;
+			entry_read_int(CHARACTER_TABLE, ctx->getId(), &layer, { CHARACTER_LAYER });
+
+			if (layer == layerIndex)
+			{
+				sprites.push_back(ctx);
+			}
 		}
 		ctx = ctx->m_next;
 	}
@@ -486,18 +494,19 @@ static void collect_sprite(int layerIndex, std::vector<MapDrawJob> &jobs)
 	for (Context *sprite : sprites)
 	{
 		MapDrawJob job;
-		job.sortY = map_t2p_y(sprite->getTileX(), sprite->getTileY(), defaultLayer.get());
-		job.sortX = map_t2p_x(sprite->getTileX(), sprite->getTileY(), defaultLayer.get());
-		job.emit = [sprite](ItemArray &itemArray)
+		job.sortY = map_t2p_y(sprite->getTileX(), sprite->getTileY(), defaultLayer.get()) + offsetY;
+		job.sortX = map_t2p_x(sprite->getTileX(), sprite->getTileY(), defaultLayer.get()) + offsetX;
+		job.emit = [sprite, mapName, offsetX, offsetY](ItemArray &itemArray)
 		{
-			set_up_sprite(sprite, itemArray);
+			set_up_sprite(sprite, mapName, offsetX, offsetY, itemArray);
 		};
 		jobs.push_back(std::move(job));
 	}
 }
 
 /*****************************************************************************/
-static void collect_item(int layerIndex, std::vector<MapDrawJob> &jobs)
+static void collect_item(int layerIndex, const std::string & mapName,
+		int offsetX, int offsetY, std::vector<MapDrawJob> &jobs)
 {
 	Context *ctx = context_get_player();
 
@@ -507,7 +516,7 @@ static void collect_item(int layerIndex, std::vector<MapDrawJob> &jobs)
 	layerName = MAP_KEY_LAYER + std::to_string(layerIndex);
 
 	std::vector<std::string> itemId;
-	if (entry_get_group_list(MAP_TABLE, ctx->getMap(), itemId, { layerName, MAP_ENTRY_ITEM_LIST }) == false)
+	if (entry_get_group_list(MAP_TABLE, mapName, itemId, { layerName, MAP_ENTRY_ITEM_LIST }) == false)
 	{
 		return;
 	}
@@ -515,13 +524,13 @@ static void collect_item(int layerIndex, std::vector<MapDrawJob> &jobs)
 	for (size_t i = 0; i < itemId.size(); i++)
 	{
 		int tileX = 0;
-		if (entry_read_int(MAP_TABLE, ctx->getMap(), &tileX, { layerName, MAP_ENTRY_ITEM_LIST, itemId[i], MAP_ITEM_TILE_X }) == false)
+		if (entry_read_int(MAP_TABLE, mapName, &tileX, { layerName, MAP_ENTRY_ITEM_LIST, itemId[i], MAP_ITEM_TILE_X }) == false)
 		{
 			continue;
 		}
 
 		int tileY = 0;
-		if (entry_read_int(MAP_TABLE, ctx->getMap(), &tileY, { layerName, MAP_ENTRY_ITEM_LIST, itemId[i], MAP_ITEM_TILE_Y }) == false)
+		if (entry_read_int(MAP_TABLE, mapName, &tileY, { layerName, MAP_ENTRY_ITEM_LIST, itemId[i], MAP_ITEM_TILE_Y }) == false)
 		{
 			continue;
 		}
@@ -539,12 +548,14 @@ static void collect_item(int layerIndex, std::vector<MapDrawJob> &jobs)
 
 		int x = map_t2p_x(tileX, tileY, defaultLayer.get());
 		int y = map_t2p_y(tileX, tileY, defaultLayer.get());
-		int sortY = y;
-		int sortX = x;
+		int sortY = y + offsetY;
+		int sortX = x + offsetX;
 		// Align on tile
 		align_sprite_on_tile(x, y, spriteAlign, *anim, *defaultLayer, 1.0);
 
 		y += spriteOffsetY;
+		x += offsetX;
+		y += offsetY;
 
 		std::string text;
 		if (font != nullptr)
@@ -611,6 +622,25 @@ static void cb_over(SdlItem *item)
 	currentMapY = item->getUser2();
 }
 
+static void get_current_map_offset(const Context * context, int & offsetX, int & offsetY)
+{
+	offsetX = 0;
+	offsetY = 0;
+	if (auto_map_client_enabled() == false || defaultLayer == nullptr)
+	{
+		return;
+	}
+	int x = 0;
+	int y = 0;
+	int z = 0;
+	if (map_parse_coords(context->getMap(), x, y, z) == false)
+	{
+		return;
+	}
+	offsetX = x * defaultLayer->map_w * defaultLayer->col_width_total;
+	offsetY = y * defaultLayer->map_h * defaultLayer->row_height_total;
+}
+
 /*****************************************************************************/
 static void compose_map_button(ItemArray &itemArray)
 {
@@ -627,6 +657,10 @@ static void compose_map_button(ItemArray &itemArray)
 	{
 	}
 
+	int offsetX = 0;
+	int offsetY = 0;
+	get_current_map_offset(ctx, offsetX, offsetY);
+
 	int x = 0;
 	int y = 0;
 	for (y = 0; y < defaultLayer->map_h; y++)
@@ -635,8 +669,8 @@ static void compose_map_button(ItemArray &itemArray)
 		{
 			SdlItem *item = &add_item(itemArray);
 
-			item->setPos(map_t2p_x(x, y, defaultLayer.get()),
-					map_t2p_y(x, y, defaultLayer.get()));
+			item->setPos(map_t2p_x(x, y, defaultLayer.get()) + offsetX,
+					map_t2p_y(x, y, defaultLayer.get()) + offsetY);
 			item->setShape(defaultLayer->tile_width, defaultLayer->tile_height);
 			item->setUser1(x);
 			item->setUser2(y);
@@ -841,7 +875,10 @@ static void compose_select(ItemArray &itemArray)
 				// get pixel coordinate from tile coordinate
 				int x = map_t2p_x(pos_tx, pos_ty, defaultLayer.get());
 				int y = map_t2p_y(pos_tx, pos_ty, defaultLayer.get());
-				item->setPos(x, y);
+				int offsetX = 0;
+				int offsetY = 0;
+				get_current_map_offset(ctx, offsetX, offsetY);
+				item->setPos(x + offsetX, y + offsetY);
 			}
 		}
 	}
@@ -890,10 +927,9 @@ static std::vector<MapDrawPart> compose_get_maps(const Context * context)
 		return parts;
 	}
 
-	parts.push_back({ context->getMap(), 0, 0, defaultLayer.get(), nullptr });
-
 	if (auto_map_client_enabled() == false)
 	{
+		parts.push_back({ context->getMap(), 0, 0, defaultLayer.get(), nullptr });
 		return parts;
 	}
 
@@ -902,6 +938,7 @@ static std::vector<MapDrawPart> compose_get_maps(const Context * context)
 	int center_z = 0;
 	if (map_parse_coords(context->getMap(), center_x, center_y, center_z) == false)
 	{
+		parts.push_back({ context->getMap(), 0, 0, defaultLayer.get(), nullptr });
 		return parts;
 	}
 
@@ -913,18 +950,26 @@ static std::vector<MapDrawPart> compose_get_maps(const Context * context)
 	{
 		for (int dx = -1; dx <= 1; dx++)
 		{
+			const int mx = center_x + dx;
+			const int my = center_y + dy;
+			const std::string name = map_name_from_coords(mx, my, center_z);
+			// Use a stable global origin so crossing a map boundary does not
+			// shift every already-visible map/NPC.
+			const int offsetX = mx * mapWidth;
+			const int offsetY = my * mapHeight;
+
 			if (dx == 0 && dy == 0)
 			{
+				parts.push_back({ name, offsetX, offsetY, defaultLayer.get(), nullptr });
 				continue;
 			}
-			const std::string name = map_name_from_coords(center_x + dx,
-					center_y + dy, center_z);
+
 			auto layer = map_layer_new(name, DEFAULT_LAYER, nullptr);
 			if (layer == nullptr || layer->active == 0)
 			{
 				continue;
 			}
-			parts.push_back({ name, dx * mapWidth, dy * mapHeight,
+			parts.push_back({ name, offsetX, offsetY,
 					layer.get(), std::move(layer) });
 		}
 	}
@@ -992,12 +1037,8 @@ void scr_play_compose(Context *context, ItemArray &itemArray)
 				collect_map_scenery(layerIndex, part.name, part.offsetX,
 						part.offsetY, mapDrawJobs, itemArray);
 
-				// Characters and items are only known for the character's map.
-				if (part.name == context->getMap())
-				{
-					collect_item(layerIndex, mapDrawJobs);
-					collect_sprite(layerIndex, mapDrawJobs);
-				}
+				collect_item(layerIndex, part.name, part.offsetX, part.offsetY, mapDrawJobs);
+				collect_sprite(layerIndex, part.name, part.offsetX, part.offsetY, mapDrawJobs);
 
 				std::sort(mapDrawJobs.begin(), mapDrawJobs.end(),
 						[](const MapDrawJob &a, const MapDrawJob &b)
