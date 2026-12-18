@@ -42,7 +42,6 @@ static const constexpr int BORDER = 20;
 
 static std::vector<CharacterMarquee> characterMarqueeArray;
 static long centeredCharacter = -1;
-static std::string sfxFileName;
 static bool isMusicPlaying = false;
 
 /*****************************************************************************/
@@ -90,9 +89,9 @@ static void cb_select(Context * ctx, long characterIndex)
 
 	sdl_free_mousecb(screen_sdl_context());
 
-	if (sfxFileName.size() != 0)
+	if (isMusicPlaying)
 	{
-		sfx_stop(MUSIC_CHANNEL);
+		sfx_fade_out(MUSIC_CHANNEL, MUSIC_FADE_MS);
 		isMusicPlaying = false;
 	}
 

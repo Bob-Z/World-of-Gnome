@@ -493,6 +493,17 @@ extern "C" int Mix_HaltChannel(int channel)
 	return 0;
 }
 
+extern "C" int Mix_FadeOutChannel(int which, int ms)
+{
+	TESTING_REAL(Mix_FadeOutChannel);
+	TESTING_LOG("Mix_FadeOutChannel(which=" << which << ", ms=" << ms << ")");
+	if (testing_headless_enabled() == false)
+	{
+		return real_Mix_FadeOutChannel(which, ms);
+	}
+	return 0;
+}
+
 extern "C" int Mix_Volume(int channel, int volume)
 {
 	TESTING_REAL(Mix_Volume);

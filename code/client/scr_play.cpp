@@ -1161,8 +1161,11 @@ void scr_play_compose(Context *context, ItemArray &itemArray)
 		}
 		else // sfx.empty()
 		{
-			sfx_stop(MUSIC_CHANNEL);
-			isMusicPlaying = false;
+			if (isMusicPlaying)
+			{
+				sfx_fade_out(MUSIC_CHANNEL, MUSIC_FADE_MS);
+				isMusicPlaying = false;
+			}
 		}
 	}
 

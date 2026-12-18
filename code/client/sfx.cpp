@@ -83,6 +83,12 @@ void sfx_stop(int channel)
 }
 
 /*****************************************************************************/
+void sfx_fade_out(int channel, int ms)
+{
+	Mix_FadeOutChannel(channel, ms);
+}
+
+/*****************************************************************************/
 void sfx_set_volume(int channel, int volumePerCent)
 {
 	Mix_Volume(channel, volumePerCent * MIX_MAX_VOLUME / 100);

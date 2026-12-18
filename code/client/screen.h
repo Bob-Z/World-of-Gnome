@@ -44,6 +44,7 @@ const std::unordered_map<enum Screen,std::string> SCREEN_NAME = {
 };
 
 static constexpr int MUSIC_CHANNEL = 0;
+static constexpr int MUSIC_FADE_MS = 1000;
 
 void screen_display(Context * ctx);
 void screen_compose();

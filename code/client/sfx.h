@@ -31,6 +31,7 @@ class Connection;
 
 int sfx_play(Connection & connection, const std::string & fileName, int channel, int loops);
 void sfx_stop(int channel);
+void sfx_fade_out(int channel, int ms);
 void sfx_set_volume(int channel, int volumePerCent);
 
 #endif
