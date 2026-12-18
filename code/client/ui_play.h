@@ -37,6 +37,7 @@ UiType ui_play_get();
 const std::string & ui_play_get_last_action();
 void ui_play_cb_action(const std::string & action);
 void ui_play_compose(Context * ctx, ItemArray &itemArray);
+void ui_play_frame_start();
 void ui_play_init();
 void ui_play_popup_add(const std::vector<std::string> & data);
 

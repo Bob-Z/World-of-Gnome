@@ -39,6 +39,7 @@
 #include "ui_items.h"
 #include "util.h"
 #include <algorithm>
+#include <cmath>
 #include <mutex>
 #include <set>
 #include <stack>
@@ -86,8 +87,15 @@ struct ActionParam
 
 static int popupOffset = 0;
 
-static int firstAction = 0;
-static int numAction = 0;
+// Horizontal action bar scrolling, in pixels. Wheel events move the target
+// offset and the bar eases toward it so it glides instead of jumping.
+static constexpr Uint32 ACTION_SCROLL_DURATION = 160;
+static double actionScrollCurrent = 0.0;
+static double actionScrollFrom = 0.0;
+static double actionScrollTarget = 0.0;
+static Uint32 actionScrollStartTick = 0;
+static int actionScrollMax = 0;
+static int actionScrollStep = 0;
 
 /*****************************************************************************/
 static void draw_background(Context *ctx, ItemArray &itemArray)
@@ -456,21 +464,77 @@ void ui_play_cb_action(const std::string &action)
 }
 
 /*****************************************************************************/
+static void action_scroll_start(const Uint32 tick)
+{
+	actionScrollFrom = actionScrollCurrent;
+	actionScrollStartTick = tick;
+}
+
+/*****************************************************************************/
 static void cb_wheel_up_action()
 {
-	firstAction--;
-	if (firstAction < 0)
+	if (actionScrollTarget <= 0.0)
 	{
-		firstAction = 0;
 		return;
 	}
+
+	actionScrollTarget -= (actionScrollStep > 0) ? actionScrollStep : 1;
+	if (actionScrollTarget < 0.0)
+	{
+		actionScrollTarget = 0.0;
+	}
+
+	action_scroll_start(SDL_GetTicks());
 	screen_compose();
 }
 
 /*****************************************************************************/
 static void cb_wheel_down_action()
 {
-	firstAction++;
+	if (actionScrollTarget >= actionScrollMax)
+	{
+		return;
+	}
+
+	actionScrollTarget += (actionScrollStep > 0) ? actionScrollStep : 1;
+	if (actionScrollTarget > actionScrollMax)
+	{
+		actionScrollTarget = actionScrollMax;
+	}
+
+	action_scroll_start(SDL_GetTicks());
+	screen_compose();
+}
+
+/*****************************************************************************/
+void ui_play_frame_start()
+{
+	if ((currentUi != UiType::MAIN) || (actionScrollCurrent == actionScrollTarget))
+	{
+		return;
+	}
+
+	const Uint32 elapsed = SDL_GetTicks() - actionScrollStartTick;
+	double progress = 1.0;
+	if (ACTION_SCROLL_DURATION > 0)
+	{
+		progress = static_cast<double>(elapsed)
+				/ static_cast<double>(ACTION_SCROLL_DURATION);
+	}
+
+	if (progress >= 1.0)
+	{
+		actionScrollCurrent = actionScrollTarget;
+	}
+	else
+	{
+		// Ease-out cubic: fast start, gentle landing.
+		const double remaining = 1.0 - progress;
+		const double eased = 1.0 - (remaining * remaining * remaining);
+		actionScrollCurrent = actionScrollFrom
+				+ ((actionScrollTarget - actionScrollFrom) * eased);
+	}
+
 	screen_compose();
 }
 
@@ -480,6 +544,7 @@ static int compose_action(Context *ctx, ItemArray &itemArray)
 	int action_bar_height = 0;
 
 	const SdlSize _sdlOutputSize_2 = sdl_get_output_size(screen_sdl_context());
+	const int sw = _sdlOutputSize_2.w;
 	const int sh = _sdlOutputSize_2.h;
 
 	// Read action list for current user
@@ -489,19 +554,16 @@ static int compose_action(Context *ctx, ItemArray &itemArray)
 		return 0;
 	}
 
-	int x = 0;
-	int i = 0;
-	for (i = 0; i < (int)actionArray.size(); i++)
+	struct PlacedAction
 	{
-		if (i < firstAction)
-		{
-			if (i + 1 < (int)actionArray.size())
-			{
-				continue;
-			}
-			firstAction = i;
-		}
+		size_t itemIndex;
+		int width;
+	};
+	std::vector<PlacedAction> placedArray;
+	int totalWidth = 0;
 
+	for (int i = 0; i < (int)actionArray.size(); i++)
+	{
 		std::vector<std::string> iconArray;
 
 		if (getDataManager().tryGet<std::vector<std::string>>(ACTION_TABLE,
@@ -530,6 +592,7 @@ static int compose_action(Context *ctx, ItemArray &itemArray)
 			continue;
 		}
 
+		const size_t itemIndex = itemArray.size();
 		SdlItem &item = add_item(itemArray);
 
 		// icon_layout is optional; default to TOP_LEFT
@@ -555,10 +618,10 @@ static int compose_action(Context *ctx, ItemArray &itemArray)
 		std::vector<std::shared_ptr<SiAnim>> animArray = imageDB_get_anim_array(ctx,
 				iconArrayStd);
 		item.setAnim(animArray);
-		item.setPos(x, sh - animArray[0]->getHeight());
+		item.setPos(0, sh - animArray[0]->getHeight());
 
-		// calculate next icon start X
-		x += animArray[0]->getWidth();
+		placedArray.push_back({ itemIndex, animArray[0]->getWidth() });
+		totalWidth += animArray[0]->getWidth();
 		if (action_bar_height < animArray[0]->getHeight())
 		{
 			action_bar_height = animArray[0]->getHeight();
@@ -598,7 +661,29 @@ static int compose_action(Context *ctx, ItemArray &itemArray)
 
 	}
 
-	numAction = firstAction + i;
+	// Clamp the scroll offset now that the full bar width is known.
+	actionScrollMax = std::max(0, totalWidth - sw);
+	if (actionScrollTarget > actionScrollMax)
+	{
+		actionScrollTarget = actionScrollMax;
+	}
+	if (actionScrollCurrent > actionScrollMax)
+	{
+		actionScrollCurrent = actionScrollMax;
+	}
+	if (placedArray.empty() == false)
+	{
+		actionScrollStep = placedArray[0].width;
+	}
+
+	// Lay the icons out from the current scroll offset.
+	int x = -static_cast<int>(std::lround(actionScrollCurrent));
+	for (const PlacedAction &placed : placedArray)
+	{
+		SdlItem &item = *itemArray[placed.itemIndex];
+		item.setPos(x, item.getRect().y);
+		x += placed.width;
+	}
 
 	return action_bar_height;
 }
@@ -1274,4 +1359,10 @@ void ui_play_compose(Context *ctx, ItemArray &itemArray)
 void ui_play_init()
 {
 	textBuffer.clear();
+	actionScrollCurrent = 0.0;
+	actionScrollFrom = 0.0;
+	actionScrollTarget = 0.0;
+	actionScrollStartTick = 0;
+	actionScrollMax = 0;
+	actionScrollStep = 0;
 }

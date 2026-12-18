@@ -1030,6 +1030,7 @@ static std::vector<MapDrawPart> compose_get_maps(const Context * context)
 /*****************************************************************************/
 void scr_play_frame_start(Context *context)
 {
+	ui_play_frame_start();
 }
 
 /*****************************************************************************/
