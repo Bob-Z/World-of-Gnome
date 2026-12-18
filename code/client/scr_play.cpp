@@ -73,6 +73,17 @@ static bool isMusicPlaying = false;
 static std::mutex neighborLayerCacheMutex;
 static std::unordered_map<std::string, std::shared_ptr<layer_t>> neighborLayerCache;
 
+// One map drawn on screen. In auto_map mode the character's map is drawn
+// together with its eight neighbours, each shifted by the size of a map.
+struct MapDrawPart
+{
+	std::string name;
+	int offsetX = 0;
+	int offsetY = 0;
+	const layer_t * layer = nullptr;
+	std::shared_ptr<layer_t> ownedLayer;
+};
+
 class ScrPlayMapObserver: public FileReceivedObserver
 {
 public:
@@ -628,6 +639,11 @@ static void cb_select_map(SdlItem *item)
 {
 	Context *ctx = context_get_player();
 
+	std::string map = item->getUserString();
+	if (map.empty() == true)
+	{
+		map = ctx->getMap();
+	}
 	std::string x = std::to_string(item->getUser1());
 	std::string y = std::to_string(item->getUser2());
 
@@ -635,7 +651,7 @@ static void cb_select_map(SdlItem *item)
 	{
 		network_send_action(*(ctx->getConnection()),
 				getDataManager().get<std::string>("", CLIENT_CONF_FILE,
-				{ CLIENT_KEY_ACTION_SELECT_TILE }), { ctx->getMap(), x, y });
+				{ CLIENT_KEY_ACTION_SELECT_TILE }), { map, x, y });
 	} catch (...)
 	{
 	}
@@ -660,27 +676,8 @@ static void cb_over(SdlItem *item)
 	currentMapY = item->getUser2();
 }
 
-static void get_current_map_offset(const Context * context, int & offsetX, int & offsetY)
-{
-	offsetX = 0;
-	offsetY = 0;
-	if (auto_map_client_enabled() == false || defaultLayer == nullptr)
-	{
-		return;
-	}
-	int x = 0;
-	int y = 0;
-	int z = 0;
-	if (map_parse_coords(context->getMap(), x, y, z) == false)
-	{
-		return;
-	}
-	offsetX = x * defaultLayer->map_w * defaultLayer->col_width_total;
-	offsetY = y * defaultLayer->map_h * defaultLayer->row_height_total;
-}
-
 /*****************************************************************************/
-static void compose_map_button(ItemArray &itemArray)
+static void compose_map_button(const MapDrawPart & part, ItemArray &itemArray)
 {
 	Context *ctx = context_get_player();
 
@@ -695,23 +692,21 @@ static void compose_map_button(ItemArray &itemArray)
 	{
 	}
 
-	int offsetX = 0;
-	int offsetY = 0;
-	get_current_map_offset(ctx, offsetX, offsetY);
-
+	const layer_t * layer = part.layer;
 	int x = 0;
 	int y = 0;
-	for (y = 0; y < defaultLayer->map_h; y++)
+	for (y = 0; y < layer->map_h; y++)
 	{
-		for (x = 0; x < defaultLayer->map_w; x++)
+		for (x = 0; x < layer->map_w; x++)
 		{
 			SdlItem *item = &add_item(itemArray);
 
-			item->setPos(map_t2p_x(x, y, defaultLayer.get()) + offsetX,
-					map_t2p_y(x, y, defaultLayer.get()) + offsetY);
-			item->setShape(defaultLayer->tile_width, defaultLayer->tile_height);
+			item->setPos(map_t2p_x(x, y, layer) + part.offsetX,
+					map_t2p_y(x, y, layer) + part.offsetY);
+			item->setShape(layer->tile_width, layer->tile_height);
 			item->setUser1(x);
 			item->setUser2(y);
+			item->setUserString(part.name);
 			item->setClickLeftCb([item]()
 			{	cb_select_map(item);});
 			item->setClickRightCb([item]()
@@ -888,7 +883,8 @@ static void compose_type(int layerIndex, const std::string & mapName,
 /******************************************************************************
  Compose select cursor
  *****************************************************************************/
-static void compose_select(ItemArray &itemArray)
+static void compose_select(const std::vector<MapDrawPart> & parts,
+		ItemArray &itemArray)
 {
 	Context *ctx = context_get_player();
 
@@ -899,7 +895,19 @@ static void compose_select(ItemArray &itemArray)
 
 	if (cursor_tile.empty() == false)
 	{
-		if (ctx->getSelectionMap() == ctx->getMap())
+		// Show the cursor on any drawn map, including the neighbours in
+		// auto_map mode.
+		const MapDrawPart * selectionPart = nullptr;
+		for (const MapDrawPart & part : parts)
+		{
+			if (part.name == ctx->getSelectionMap())
+			{
+				selectionPart = &part;
+				break;
+			}
+		}
+
+		if (selectionPart != nullptr)
 		{
 			int pos_tx = ctx->getSelectionMapTx();
 			int pos_ty = ctx->getSelectionMapTy();
@@ -911,12 +919,10 @@ static void compose_select(ItemArray &itemArray)
 				item->setAnim(imageDB_get_anim(ctx, cursor_tile));
 
 				// get pixel coordinate from tile coordinate
-				int x = map_t2p_x(pos_tx, pos_ty, defaultLayer.get());
-				int y = map_t2p_y(pos_tx, pos_ty, defaultLayer.get());
-				int offsetX = 0;
-				int offsetY = 0;
-				get_current_map_offset(ctx, offsetX, offsetY);
-				item->setPos(x + offsetX, y + offsetY);
+				int x = map_t2p_x(pos_tx, pos_ty, selectionPart->layer);
+				int y = map_t2p_y(pos_tx, pos_ty, selectionPart->layer);
+				item->setPos(x + selectionPart->offsetX,
+						y + selectionPart->offsetY);
 			}
 		}
 	}
@@ -947,16 +953,6 @@ static void compose_select(ItemArray &itemArray)
   In auto_map mode the character's map is drawn together with its eight
   neighbours. Each neighbour is shifted by the size of the character's map.
   *****************************************************************************/
-struct MapDrawPart
-{
-	std::string name;
-	int offsetX = 0;
-	int offsetY = 0;
-	const layer_t * layer = nullptr;
-	std::shared_ptr<layer_t> ownedLayer;
-};
-
-/*****************************************************************************/
 static std::vector<MapDrawPart> compose_get_maps(const Context * context)
 {
 	std::vector<MapDrawPart> parts;
@@ -1131,8 +1127,11 @@ void scr_play_compose(Context *context, ItemArray &itemArray)
 			}
 		}
 
-		compose_map_button(itemArray);
-		compose_select(itemArray);
+		for (const MapDrawPart & part : parts)
+		{
+			compose_map_button(part, itemArray);
+		}
+		compose_select(parts, itemArray);
 		ui_play_compose(context, itemArray);
 	}
 
