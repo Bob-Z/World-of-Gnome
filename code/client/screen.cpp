@@ -287,7 +287,13 @@ void screen_display(Context * ctx)
 			}
 			if (sdl_mouse_manager(g_sdlCtx, &event, itemArray) == true)
 			{
-				needCompose = true;
+				// Hover state is applied in place by sdl_mouse_position_manager()
+				// every frame, so mouse motion alone does not change the composed
+				// item list. Buttons/wheel can trigger callbacks that do.
+				if (event.type != SDL_MOUSEMOTION)
+				{
+					needCompose = true;
+				}
 			}
 			if (camera.getScreen() == Screen::LOGIN)
 			{
