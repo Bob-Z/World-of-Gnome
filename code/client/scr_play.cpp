@@ -22,10 +22,14 @@
 #include <algorithm>
 #include <functional>
 #include <memory>
+#include <mutex>
+#include <unordered_map>
 #include "client_conf.h"
 #include "const.h"
 #include "entry.h"
 #include "file.h"
+#include "file_client.h"
+#include "FileReceivedObserver.h"
 #include "font.h"
 #include "global.h"
 #include "imageDB.h"
@@ -65,6 +69,27 @@ static int currentMapY = -1;
 static std::unique_ptr<layer_t> defaultLayer;
 static std::string sfx;
 static bool isMusicPlaying = false;
+
+static std::mutex neighborLayerCacheMutex;
+static std::unordered_map<std::string, std::shared_ptr<layer_t>> neighborLayerCache;
+
+class ScrPlayMapObserver: public FileReceivedObserver
+{
+public:
+	void fileReceived(const std::string &filePath) override
+	{
+		const std::string prefix = MAP_TABLE + "/";
+		if (filePath.rfind(prefix, 0) != 0)
+		{
+			return;
+		}
+		const std::string mapName = filePath.substr(prefix.size());
+		std::lock_guard<std::mutex> guard(neighborLayerCacheMutex);
+		neighborLayerCache.erase(mapName);
+	}
+};
+
+static ScrPlayMapObserver scrPlayMapObserver;
 
 /*****************************************************************************/
 template<typename Anim>
@@ -466,39 +491,52 @@ struct MapDrawJob
 	std::function<void(ItemArray &)> emit;
 };
 
-static void collect_sprite(int layerIndex, const std::string & mapName,
-		int offsetX, int offsetY, std::vector<MapDrawJob> &jobs)
+struct SpriteRef
 {
-	Context *ctx = context_get_player();
+	Context * ctx = nullptr;
+	std::string map;
+	int layer = 0;
+};
 
-	std::vector<Context*> sprites;
+static std::vector<SpriteRef> collect_sprite_refs()
+{
+	std::vector<SpriteRef> refs;
+	Context *ctx = context_get_player();
 	context_lock_list();
 
 	while (ctx != nullptr)
 	{
-		if (ctx->getMap() == mapName)
+		const std::string map = ctx->getMap();
+		if (map.empty() == false)
 		{
 			int layer = 0;
 			entry_read_int(CHARACTER_TABLE, ctx->getId(), &layer, { CHARACTER_LAYER });
-
-			if (layer == layerIndex)
-			{
-				sprites.push_back(ctx);
-			}
+			refs.push_back({ ctx, map, layer });
 		}
 		ctx = ctx->m_next;
 	}
 
 	context_unlock_list();
+	return refs;
+}
 
-	for (Context *sprite : sprites)
+static void collect_sprite(int layerIndex, const std::string & mapName,
+		int offsetX, int offsetY, const std::vector<SpriteRef> & sprites,
+		std::vector<MapDrawJob> &jobs)
+{
+	for (const auto & sprite : sprites)
 	{
-		MapDrawJob job;
-		job.sortY = map_t2p_y(sprite->getTileX(), sprite->getTileY(), defaultLayer.get()) + offsetY;
-		job.sortX = map_t2p_x(sprite->getTileX(), sprite->getTileY(), defaultLayer.get()) + offsetX;
-		job.emit = [sprite, mapName, offsetX, offsetY](ItemArray &itemArray)
+		if (sprite.layer != layerIndex || sprite.map != mapName)
 		{
-			set_up_sprite(sprite, mapName, offsetX, offsetY, itemArray);
+			continue;
+		}
+
+		MapDrawJob job;
+		job.sortY = map_t2p_y(sprite.ctx->getTileX(), sprite.ctx->getTileY(), defaultLayer.get()) + offsetY;
+		job.sortX = map_t2p_x(sprite.ctx->getTileX(), sprite.ctx->getTileY(), defaultLayer.get()) + offsetX;
+		job.emit = [spriteCtx = sprite.ctx, mapName, offsetX, offsetY](ItemArray &itemArray)
+		{
+			set_up_sprite(spriteCtx, mapName, offsetX, offsetY, itemArray);
 		};
 		jobs.push_back(std::move(job));
 	}
@@ -912,10 +950,10 @@ static void compose_select(ItemArray &itemArray)
 struct MapDrawPart
 {
 	std::string name;
-	int offsetX;
-	int offsetY;
-	const layer_t * layer;
-	std::unique_ptr<layer_t> ownedLayer;
+	int offsetX = 0;
+	int offsetY = 0;
+	const layer_t * layer = nullptr;
+	std::shared_ptr<layer_t> ownedLayer;
 };
 
 /*****************************************************************************/
@@ -964,13 +1002,29 @@ static std::vector<MapDrawPart> compose_get_maps(const Context * context)
 				continue;
 			}
 
-			auto layer = map_layer_new(name, DEFAULT_LAYER, nullptr);
-			if (layer == nullptr || layer->active == 0)
+			std::shared_ptr<layer_t> layer;
 			{
-				continue;
+				std::lock_guard<std::mutex> guard(neighborLayerCacheMutex);
+				const auto it = neighborLayerCache.find(name);
+				if (it != neighborLayerCache.end())
+				{
+					layer = it->second;
+				}
 			}
-			parts.push_back({ name, offsetX, offsetY,
-					layer.get(), std::move(layer) });
+
+			if (layer == nullptr)
+			{
+				auto loaded = map_layer_new(name, DEFAULT_LAYER, nullptr);
+				if (loaded == nullptr || loaded->active == 0)
+				{
+					continue;
+				}
+				layer = std::shared_ptr<layer_t>(std::move(loaded));
+				std::lock_guard<std::mutex> guard(neighborLayerCacheMutex);
+				neighborLayerCache[name] = layer;
+			}
+
+			parts.push_back({ name, offsetX, offsetY, layer.get(), layer });
 		}
 	}
 
@@ -985,6 +1039,13 @@ void scr_play_frame_start(Context *context)
 /*****************************************************************************/
 void scr_play_init()
 {
+	static bool observerRegistered = false;
+	if (observerRegistered == false)
+	{
+		file_add_observer(&scrPlayMapObserver);
+		observerRegistered = true;
+	}
+
 	// Register this character to receive server notifications
 	Context *context = context_get_player();
 	network_request_start(*(context->getConnection()), context->getId());
@@ -1014,6 +1075,10 @@ void scr_play_compose(Context *context, ItemArray &itemArray)
 		network_send_req_file(*(context->getConnection()), map_file_path);
 
 		defaultLayer = map_layer_new(context->getMap(), DEFAULT_LAYER, nullptr);
+		{
+			std::lock_guard<std::mutex> guard(neighborLayerCacheMutex);
+			neighborLayerCache.clear();
+		}
 	}
 
 	// The map file may still have been in flight on the first compose (async
@@ -1026,6 +1091,7 @@ void scr_play_compose(Context *context, ItemArray &itemArray)
 	const std::vector<MapDrawPart> parts = compose_get_maps(context);
 	if (parts.empty() == false)
 	{ // Make sure map data are available
+		const std::vector<SpriteRef> spriteRefs = collect_sprite_refs();
 		for (int layerIndex = 0; layerIndex < MAX_LAYER; layerIndex++)
 		{
 			for (const MapDrawPart & part : parts)
@@ -1040,7 +1106,7 @@ void scr_play_compose(Context *context, ItemArray &itemArray)
 				collect_map_scenery(layerIndex, part.name, part.offsetX,
 						part.offsetY, mapDrawJobs, itemArray);
 				collect_item(layerIndex, part.name, part.offsetX, part.offsetY, mapDrawJobs);
-				collect_sprite(layerIndex, part.name, part.offsetX, part.offsetY, mapDrawJobs);
+				collect_sprite(layerIndex, part.name, part.offsetX, part.offsetY, spriteRefs, mapDrawJobs);
 			}
 
 			std::sort(mapDrawJobs.begin(), mapDrawJobs.end(),
