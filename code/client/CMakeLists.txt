@@ -7,16 +7,10 @@ set(VERSION 0.0.0)
 
 find_package(PkgConfig REQUIRED)
 
-pkg_search_module(SDL2 REQUIRED sdl2)
-pkg_search_module(SDL2NET REQUIRED SDL2_net>=2.0.0)
-pkg_search_module(SDL2MIXER REQUIRED SDL2_mixer>=2.0.0)
-pkg_search_module(SDL2TTF REQUIRED SDL2_ttf>=2.0.12)
-include_directories(
-        ${SDL2_INCLUDE_DIRS}
-        ${SDL2NET_INCLUDE_DIRS}
-        ${SDL2MIXER_INCLUDE_DIRS}
-        ${SDL2TTF}
-)
+pkg_search_module(SDL2 REQUIRED IMPORTED_TARGET sdl2)
+pkg_search_module(SDL2NET REQUIRED IMPORTED_TARGET SDL2_net>=2.0.0)
+pkg_search_module(SDL2MIXER REQUIRED IMPORTED_TARGET SDL2_mixer>=2.0.0)
+pkg_search_module(SDL2TTF REQUIRED IMPORTED_TARGET SDL2_ttf>=2.0.12)
 
 pkg_search_module(LUA REQUIRED lua5.5 lua5.4 lua-5.4 lua54)
 set(LUA_INCLUDE_DIR ${LUA_INCLUDE_DIRS})
@@ -83,15 +77,20 @@ add_custom_command(TARGET ${PROJECT_NAME} POST_BUILD
 		${CMAKE_CURRENT_SOURCE_DIR}/resource/splash.jpg
 		$<TARGET_FILE_DIR:${PROJECT_NAME}>/splash.jpg)
 
+# TestingSdl.cpp defines Mix_*/TTF_* wrappers that satisfy those symbols at
+# link time, so --as-needed would drop the real shared libs. Keep them: the
+# wrappers resolve real implementations at runtime.
+target_link_options(${PROJECT_NAME} PRIVATE "-Wl,--no-as-needed")
+
 target_link_libraries (
 	${PROJECT_NAME}
 	
 	${LUA_LIBRARIES}
 	common
-	${SDL2_LIBRARIES}
-	${SDL2NET_LIBRARIES}
-	${SDL2MIXER_LIBRARIES}
-	${SDL2TTF_LIBRARIES}
+	PkgConfig::SDL2
+	PkgConfig::SDL2NET
+	PkgConfig::SDL2MIXER
+	PkgConfig::SDL2TTF
 	sdl_item
 	${Protobuf_LIBRARIES}
 )
