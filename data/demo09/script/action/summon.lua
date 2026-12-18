@@ -8,7 +8,10 @@ if x == -1 or y == -1 then
         print_text_id(player, "You must choose a tile")
         return
 end
-map = character_get_map(player)
+map = character_get_selected_map(player)
+if map == nil or map == "" then
+        map = character_get_map(player)
+end
 
 id = character_create_from_template(creature_type,map,-1,x,y)
 if id == nil then
