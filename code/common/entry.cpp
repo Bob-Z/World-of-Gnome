@@ -62,17 +62,18 @@ static std::vector<std::string> splitPath(const std::string &path)
 static bool containsKey(DataManager &dm, const std::string &table, const std::string &file,
 		const std::vector<std::string> &path, const std::string &key)
 {
-	try
+	std::vector<std::string> keys;
+	if (dm.tryGetKeys(table, file, path, keys) == false)
 	{
-		for (auto &k : dm.getKeys(table, file, path))
+		return false;
+	}
+
+	for (const auto &k : keys)
+	{
+		if (k == key)
 		{
-			if (k == key)
-			{
-				return true;
-			}
+			return true;
 		}
-	} catch (...)
-	{
 	}
 
 	return false;
@@ -82,14 +83,8 @@ static bool containsKey(DataManager &dm, const std::string &table, const std::st
 static bool groupExists(DataManager &dm, const std::string &table, const std::string &file,
 		const std::vector<std::string> &path)
 {
-	try
-	{
-		dm.getKeys(table, file, path);
-		return true;
-	} catch (...)
-	{
-		return false;
-	}
+	std::vector<std::string> keys;
+	return dm.tryGetKeys(table, file, path, keys);
 }
 
 /*****************************************************************************/
@@ -403,13 +398,11 @@ int entry_get_group_list(const std::string &table, const std::string &file,
 
 	res.clear();
 
-	try
+	std::vector<std::string> keys;
+	if (getDataManager().tryGetKeys(table, file, path, keys) == true)
 	{
-		res = getDataManager().getKeys(table, file, path);
+		res = std::move(keys);
 		ret = (res.empty() == false);
-	} catch (...)
-	{
-		res.clear();
 	}
 
 	return ret;
@@ -513,16 +506,8 @@ int entry_destroy(const std::string &table, const std::string &file)
 static bool __exist(const char *table, const char *file,
 		const std::vector<std::string> &path)
 {
-	DataManager &dm = getDataManager();
-
-	try
-	{
-		dm.getKeys(table, file, path);
-		return true;
-	} catch (...)
-	{
-		return false;
-	}
+	std::vector<std::string> keys;
+	return getDataManager().tryGetKeys(table, file, path, keys);
 }
 
 /*****************************************************************************/

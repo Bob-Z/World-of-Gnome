@@ -58,6 +58,27 @@ const json &DataManager::resolvePath(const json &root, const std::vector<std::st
 }
 
 /*****************************************************************************/
+const json *DataManager::findPath(const json &root, const std::vector<std::string> &path)
+{
+	const json *node = &root;
+	for (const auto &res : path)
+	{
+		if (node->is_object() == false)
+		{
+			return nullptr;
+		}
+
+		const auto it = node->find(res);
+		if (it == node->end())
+		{
+			return nullptr;
+		}
+		node = &(*it);
+	}
+	return node;
+}
+
+/*****************************************************************************/
 json &DataManager::resolveOrCreatePath(json &root, const std::vector<std::string> &path)
 {
 	json *node = &root;
@@ -144,6 +165,30 @@ std::vector<std::string> DataManager::getKeys(const std::string & table,
 }
 
 /*****************************************************************************/
+bool DataManager::tryGetKeys(const std::string &table, const std::string &file,
+		const std::vector<std::string> &resourcePath,
+		std::vector<std::string> &keys)
+{
+	LockedJson locked(*this, table, file);
+	const json *node = findPath(locked.value(), resourcePath);
+	if (node == nullptr)
+	{
+		return false;
+	}
+
+	keys.clear();
+	if (node->is_object())
+	{
+		for (auto it = node->begin(); it != node->end(); ++it)
+		{
+			keys.push_back(it.key());
+		}
+	}
+
+	return true;
+}
+
+/*****************************************************************************/
 bool DataManager::has(const std::string & table, const std::string & file,
 		const std::vector<std::string> & resourcePath)
 {
@@ -172,8 +217,7 @@ bool DataManager::has(const std::string & table, const std::string & file,
 			jsonFile = &loadJsonFile(filePath);
 		}
 
-		resolvePath(*jsonFile, resourcePath);
-		return true;
+		return findPath(*jsonFile, resourcePath) != nullptr;
 	} catch (...)
 	{
 		return false;
@@ -248,11 +292,10 @@ std::string DataManager::getFilePath(const std::string & table, const std::strin
 /*****************************************************************************/
 json & DataManager::getJson(const std::string & filePath)
 {
-	try
+	const auto it = m_jsonPool.find(filePath);
+	if (it != m_jsonPool.end())
 	{
-		return m_jsonPool.at(filePath);
-	} catch (...)
-	{
+		return it->second;
 	}
 
 	requestMissingFile(filePath);
@@ -303,19 +346,12 @@ json & DataManager::loadJsonFile(const std::string & filePath)
 		}
 	}
 
-	try
-	{
-		m_jsonPool.insert(std::pair<std::string, json>(filePath, object));
+	const auto it = m_jsonPool.insert(std::pair<std::string, json>(filePath, object)).first;
 
-		if(object != nullptr)
-		{
-			LOG("[DataManager] File " + filePath + " loaded");
-		}
-
-		return m_jsonPool.at(filePath);
-	} catch (json::exception& e)
+	if(object != nullptr)
 	{
-		ERR("JSON : " + std::string(e.what()));
-		throw;
+		LOG("[DataManager] File " + filePath + " loaded");
 	}
+
+	return it->second;
 }

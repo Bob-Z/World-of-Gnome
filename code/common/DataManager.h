@@ -87,7 +87,14 @@ public:
 		try
 		{
 			LockedJson locked(*this, table, file);
-			out = resolvePath(locked.value(), resourcePath).get<T>();
+
+			const json *node = findPath(locked.value(), resourcePath);
+			if (node == nullptr)
+			{
+				return false;
+			}
+
+			out = node->get<T>();
 			return true;
 		} catch (...)
 		{
@@ -103,6 +110,11 @@ public:
 
 	std::vector<std::string> getKeys(const std::string &table,
 			const std::string &file, const std::vector<std::string> &resourcePath);
+
+	// Non-throwing variant: false when the path does not exist.
+	bool tryGetKeys(const std::string &table, const std::string &file,
+			const std::vector<std::string> &resourcePath,
+			std::vector<std::string> &keys);
 
 	bool erase(const std::string &table, const std::string &file,
 			const std::vector<std::string> &resourcePath);
@@ -142,6 +154,8 @@ private:
 
 	static json &resolvePath(json &root, const std::vector<std::string> &path);
 	static const json &resolvePath(const json &root, const std::vector<std::string> &path);
+	// Non-throwing lookup: nullptr when the path is missing or not traversable.
+	static const json *findPath(const json &root, const std::vector<std::string> &path);
 	static json &resolveOrCreatePath(json &root, const std::vector<std::string> &path);
 	static json &resolveParentPath(json &root, const std::vector<std::string> &path);
 	static const json &resolvePathChecked(const json &root,
